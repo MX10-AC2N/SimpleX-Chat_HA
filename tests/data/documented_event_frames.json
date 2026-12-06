@@ -1,0 +1,485 @@
+{
+  "_comment": "SYNTHETIC frames, written from the official Bot API documentation (bots/api/EVENTS.md, TYPES.md, COMMANDS.md), NOT captured from a CLI. They pin down how the integration reads the documented fields. They are to be replaced by real captures from simplex-bridge T15-T17 on CLI 7.1.5 (docs/T15-T17-validation-spec.md); keep them apart from cli_v7_replay_frames.json, which holds real captures only.",
+  "frames": {
+    "reaction_added_direct": {
+      "corrId": null,
+      "resp": {
+        "type": "chatItemReaction",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "added": true,
+        "reaction": {
+          "chatInfo": {
+            "type": "direct",
+            "contact": {
+              "contactId": 3,
+              "localDisplayName": "AC2N"
+            }
+          },
+          "chatReaction": {
+            "chatDir": {
+              "type": "directRcv"
+            },
+            "chatItem": {
+              "itemId": 16,
+              "meta": {
+                "chatDir": {
+                  "type": "directSnd"
+                },
+                "itemText": "ping de validation"
+              },
+              "content": {
+                "type": "text"
+              }
+            },
+            "sentAt": "2026-12-06T10:00:00Z",
+            "reaction": {
+              "type": "emoji",
+              "emoji": "👍"
+            }
+          }
+        }
+      }
+    },
+    "reaction_removed_direct": {
+      "corrId": null,
+      "resp": {
+        "type": "chatItemReaction",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "added": false,
+        "reaction": {
+          "chatInfo": {
+            "type": "direct",
+            "contact": {
+              "contactId": 3,
+              "localDisplayName": "AC2N"
+            }
+          },
+          "chatReaction": {
+            "chatDir": {
+              "type": "directRcv"
+            },
+            "chatItem": {
+              "itemId": 16,
+              "meta": {
+                "chatDir": {
+                  "type": "directSnd"
+                },
+                "itemText": "ping de validation"
+              },
+              "content": {
+                "type": "text"
+              }
+            },
+            "sentAt": "2026-12-06T10:00:09Z",
+            "reaction": {
+              "type": "emoji",
+              "emoji": "👍"
+            }
+          }
+        }
+      }
+    },
+    "reaction_own_echo": {
+      "corrId": null,
+      "resp": {
+        "type": "chatItemReaction",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "added": true,
+        "reaction": {
+          "chatInfo": {
+            "type": "direct",
+            "contact": {
+              "contactId": 3,
+              "localDisplayName": "AC2N"
+            }
+          },
+          "chatReaction": {
+            "chatDir": {
+              "type": "directSnd"
+            },
+            "chatItem": {
+              "itemId": 16,
+              "meta": {
+                "chatDir": {
+                  "type": "directSnd"
+                },
+                "itemText": "ping de validation"
+              },
+              "content": {
+                "type": "text"
+              }
+            },
+            "sentAt": "2026-12-06T10:00:20Z",
+            "reaction": {
+              "type": "emoji",
+              "emoji": "✅"
+            }
+          }
+        }
+      }
+    },
+    "reaction_in_group": {
+      "corrId": null,
+      "resp": {
+        "type": "chatItemReaction",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "added": true,
+        "reaction": {
+          "chatInfo": {
+            "type": "group",
+            "groupInfo": {
+              "groupId": 7,
+              "localDisplayName": "Famille",
+              "groupProfile": {
+                "displayName": "Famille"
+              }
+            }
+          },
+          "chatReaction": {
+            "chatDir": {
+              "type": "groupRcv",
+              "groupMember": {
+                "groupMemberId": 11,
+                "localDisplayName": "Maman",
+                "memberRole": "member",
+                "memberProfile": {
+                  "displayName": "Maman"
+                }
+              }
+            },
+            "chatItem": {
+              "itemId": 40,
+              "meta": {
+                "itemText": "Qui rentre ce soir ?"
+              },
+              "content": {
+                "type": "text"
+              }
+            },
+            "sentAt": "2026-12-06T10:01:00Z",
+            "reaction": {
+              "type": "emoji",
+              "emoji": "❤️"
+            }
+          }
+        }
+      }
+    },
+    "reaction_unknown_kind": {
+      "corrId": null,
+      "resp": {
+        "type": "chatItemReaction",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "added": true,
+        "reaction": {
+          "chatInfo": {
+            "type": "direct",
+            "contact": {
+              "contactId": 3,
+              "localDisplayName": "AC2N"
+            }
+          },
+          "chatReaction": {
+            "chatDir": {
+              "type": "directRcv"
+            },
+            "chatItem": {
+              "itemId": 16,
+              "meta": {
+                "chatDir": {
+                  "type": "directSnd"
+                },
+                "itemText": "ping de validation"
+              },
+              "content": {
+                "type": "text"
+              }
+            },
+            "sentAt": "2026-12-06T10:02:00Z",
+            "reaction": {
+              "type": "somethingNew",
+              "value": 1
+            }
+          }
+        }
+      }
+    },
+    "reaction_missing_added": {
+      "corrId": null,
+      "resp": {
+        "type": "chatItemReaction",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "reaction": {
+          "chatInfo": {
+            "type": "direct",
+            "contact": {
+              "contactId": 3,
+              "localDisplayName": "AC2N"
+            }
+          },
+          "chatReaction": {
+            "chatDir": {
+              "type": "directRcv"
+            },
+            "chatItem": {
+              "itemId": 16,
+              "meta": {
+                "chatDir": {
+                  "type": "directSnd"
+                },
+                "itemText": "ping de validation"
+              },
+              "content": {
+                "type": "text"
+              }
+            },
+            "reaction": {
+              "type": "emoji",
+              "emoji": "👍"
+            }
+          }
+        }
+      }
+    },
+    "member_joined": {
+      "corrId": null,
+      "resp": {
+        "type": "joinedGroupMember",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "groupInfo": {
+          "groupId": 7,
+          "localDisplayName": "Famille",
+          "groupProfile": {
+            "displayName": "Famille"
+          }
+        },
+        "member": {
+          "groupMemberId": 12,
+          "localDisplayName": "Papa",
+          "memberRole": "member",
+          "memberProfile": {
+            "displayName": "Papa"
+          }
+        }
+      }
+    },
+    "member_left": {
+      "corrId": null,
+      "resp": {
+        "type": "leftMember",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "groupInfo": {
+          "groupId": 7,
+          "localDisplayName": "Famille",
+          "groupProfile": {
+            "displayName": "Famille"
+          }
+        },
+        "member": {
+          "groupMemberId": 12,
+          "localDisplayName": "Papa",
+          "memberRole": "member",
+          "memberProfile": {
+            "displayName": "Papa"
+          }
+        }
+      }
+    },
+    "member_removed": {
+      "corrId": null,
+      "resp": {
+        "type": "deletedMember",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "groupInfo": {
+          "groupId": 7,
+          "localDisplayName": "Famille",
+          "groupProfile": {
+            "displayName": "Famille"
+          }
+        },
+        "byMember": {
+          "groupMemberId": 10,
+          "localDisplayName": "Maman",
+          "memberRole": "owner",
+          "memberProfile": {
+            "displayName": "Maman"
+          }
+        },
+        "deletedMember": {
+          "groupMemberId": 13,
+          "localDisplayName": "Intrus",
+          "memberRole": "member",
+          "memberProfile": {
+            "displayName": "Intrus"
+          }
+        },
+        "withMessages": true
+      }
+    },
+    "member_role_changed": {
+      "corrId": null,
+      "resp": {
+        "type": "memberRole",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "groupInfo": {
+          "groupId": 7,
+          "localDisplayName": "Famille",
+          "groupProfile": {
+            "displayName": "Famille"
+          }
+        },
+        "byMember": {
+          "groupMemberId": 10,
+          "localDisplayName": "Maman",
+          "memberRole": "owner",
+          "memberProfile": {
+            "displayName": "Maman"
+          }
+        },
+        "member": {
+          "groupMemberId": 12,
+          "localDisplayName": "Papa",
+          "memberRole": "admin",
+          "memberProfile": {
+            "displayName": "Papa"
+          }
+        },
+        "fromRole": "member",
+        "toRole": "admin"
+      }
+    },
+    "member_event_without_group": {
+      "corrId": null,
+      "resp": {
+        "type": "joinedGroupMember",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "member": {
+          "groupMemberId": 12,
+          "localDisplayName": "Papa",
+          "memberRole": "member",
+          "memberProfile": {
+            "displayName": "Papa"
+          }
+        }
+      }
+    },
+    "voice_incoming": {
+      "corrId": null,
+      "resp": {
+        "type": "newChatItems",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "chatItems": [
+          {
+            "chatInfo": {
+              "type": "direct",
+              "contact": {
+                "contactId": 3,
+                "localDisplayName": "AC2N"
+              }
+            },
+            "chatItem": {
+              "itemId": 51,
+              "meta": {
+                "chatDir": {
+                  "type": "directRcv"
+                },
+                "itemText": "voice message (0:07)",
+                "itemFile": {
+                  "fileId": 9,
+                  "fileName": "voice_1.m4a",
+                  "fileSize": 24576
+                }
+              },
+              "content": {
+                "type": "rcvMsgContent",
+                "msgContent": {
+                  "type": "voice",
+                  "text": "",
+                  "duration": 7
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "voice_without_duration": {
+      "corrId": null,
+      "resp": {
+        "type": "newChatItems",
+        "user": {
+          "userId": 1,
+          "localDisplayName": "SimpleX Bridge"
+        },
+        "chatItems": [
+          {
+            "chatInfo": {
+              "type": "direct",
+              "contact": {
+                "contactId": 3,
+                "localDisplayName": "AC2N"
+              }
+            },
+            "chatItem": {
+              "itemId": 52,
+              "meta": {
+                "chatDir": {
+                  "type": "directRcv"
+                },
+                "itemText": "voice message",
+                "itemFile": {
+                  "fileId": 10,
+                  "fileName": "voice_2.m4a",
+                  "fileSize": 100
+                }
+              },
+              "content": {
+                "type": "rcvMsgContent",
+                "msgContent": {
+                  "type": "voice",
+                  "text": ""
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
