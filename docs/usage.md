@@ -55,6 +55,44 @@ data:
 The path must be readable by the `simplex-chat` process — use a volume
 shared with the bridge container (see [DOCKER.md](../DOCKER.md)).
 
+### Send a voice message
+
+```yaml
+action: simplex.send_voice
+data:
+  alias: Alice
+  file_path: /config/simplex_outbox/alert.m4a
+  duration: 12          # seconds, required
+```
+
+`duration` is required because the CLI does not measure the file. Use AAC
+in a `.m4a` container: it is what the mobile apps play; other codecs are
+not guaranteed to. The path must be readable by the `simplex-chat` process,
+like for `send_file`. A voice message is never silently downgraded to a
+plain file: if the CLI refuses it, the service fails.
+
+> **Status:** the command follows the official Bot API, but the codec
+> support is still to be confirmed on a real CLI 7.1.5 (bridge test T16).
+
+### React to a message
+
+```yaml
+action: simplex.send_reaction
+data:
+  alias: Alice
+  item_id: 17            # the item_id of the message
+  emoji: "👍"
+  add: true              # false to take the reaction away
+```
+
+Instead of `emoji` you can give `reaction`: the raw object found in the
+`reaction` field of a `simplex_reaction_received` event, which sends a
+reaction back exactly as it was received.
+
+> **Status:** the exact JSON of an emoji reaction on the wire is still to
+> be confirmed on a real CLI 7.1.5 (bridge test T15). Until then, prefer
+> `reaction` when answering a received reaction.
+
 ### Search across every conversation
 
 ```yaml
@@ -145,6 +183,60 @@ automation:
 | `timestamp`    | Message timestamp                           |
 | `edited`       | Whether the message was edited              |
 | `file`         | Attachment metadata (name, size, media URL) |
+
+A voice message arrives as a normal message whose `file.kind` is `voice`;
+its length in seconds is in `file.duration` when the CLI provides it.
+
+### Reactions
+
+`simplex_reaction_received` fires when a contact or a group member adds or
+removes a reaction:
+
+| Key         | Description                                                    |
+|-------------|----------------------------------------------------------------|
+| `added`     | `true` when put on the message, `false` when taken off         |
+| `emoji`     | The emoji, or empty for a reaction kind that is not an emoji   |
+| `reaction`  | The raw reaction object (can be sent back with `send_reaction`)|
+| `item_id`   | Id of the message that was reacted to                          |
+| `alias`, `chat_ref`, `display_name`, `type` | The chat, as for messages  |
+| `sender`    | Who reacted (the group member in a group)                      |
+| `direction` | `outgoing` for your own reaction, `incoming` otherwise         |
+| `timestamp` | When the reaction was sent                                     |
+| `raw`       | The untouched CLI event                                        |
+
+A thumbs-up used as an acknowledgement:
+
+```yaml
+automation:
+  - alias: "Acknowledge an alert with a thumbs-up"
+    trigger:
+      - platform: event
+        event_type: simplex_reaction_received
+        event_data:
+          emoji: "👍"
+          added: true
+          direction: incoming
+    action:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.alarm_pending
+```
+
+### Group membership
+
+`simplex_group_member_changed` fires when the membership of a group
+changes:
+
+| Key           | Description                                              |
+|---------------|----------------------------------------------------------|
+| `event`       | `joined`, `left`, `removed` or `role_changed`            |
+| `alias`, `chat_ref`, `group_name` | The group                            |
+| `member`      | The member concerned                                     |
+| `member_id`, `member_role` | Their id and current role                   |
+| `by_member`   | Who did it (removals and role changes)                   |
+| `from_role`, `to_role` | Only for `role_changed`                         |
+| `with_messages` | Only for `removed`: their messages were deleted too    |
+| `raw`         | The untouched CLI event                                  |
 
 Other events:
 

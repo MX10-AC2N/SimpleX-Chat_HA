@@ -86,7 +86,25 @@ in `tests/ha_stubs.py`, so the suite runs anywhere Python 3.9+ does.
 - [x] Lovelace cards
 - [x] Chat / message search across conversations
 - [x] Activity statistics
-- [ ] Multi-profile support
+- [x] Group membership events (`simplex_group_member_changed`)
+- [x] Reactions: `simplex_reaction_received` event and `simplex.send_reaction`
+- [x] Voice messages: duration on received voices and `simplex.send_voice`
+- [ ] Validate on a real CLI 7.1.5 and replace the documented-frame fixtures
+      with real captures (bridge tests T15 to T17, see
+      [T15-T17-validation-spec.md](T15-T17-validation-spec.md))
+- [ ] Group management services (create, invite, change a role, remove) and
+      mentions: syntax to read from the official API first
+- [ ] Reactions and voice in the Messenger card
+- [ ] Text-to-speech bridge: any `tts.*` service to a SimpleX voice message
+- [ ] Assist / LLM tools for reactions and voice
+
+Multi-profile support is no longer planned.
+
+> The tests for reactions, group events and voice
+> (`tests/test_reactions_groups_voice.py`) run on frames written from the
+> official Bot API documentation (`tests/data/documented_event_frames.json`),
+> not on real captures. `cli_v7_replay_frames.json` stays the only file of
+> real captures.
 
 ---
 
