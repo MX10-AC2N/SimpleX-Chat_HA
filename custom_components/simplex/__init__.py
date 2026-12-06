@@ -29,7 +29,9 @@ from .const import (
     DOMAIN,
     EVENT_ACTIVITY_UPDATED,
     EVENT_ERROR,
+    EVENT_GROUP_MEMBER_CHANGED,
     EVENT_MESSAGE_RECEIVED,
+    EVENT_REACTION_RECEIVED,
     EVENT_TARGETS_UPDATED,
     PLATFORMS,
     SERVICE_ACCEPT_INVITE,
@@ -42,6 +44,8 @@ from .const import (
     SERVICE_SEARCH,
     SERVICE_SEND_FILE,
     SERVICE_SEND_MESSAGE,
+    SERVICE_SEND_REACTION,
+    SERVICE_SEND_VOICE,
 )
 from .frontend import (
     DashboardInstallError,
@@ -51,7 +55,13 @@ from .frontend import (
 )
 from .http import SimplexMediaView, SimplexUploadView
 from .llm_api import register_llm_api
-from .mapping import normalize_chat_item, pending_incoming_file_id
+from .mapping import (
+    GROUP_MEMBER_EVENTS,
+    normalize_chat_item,
+    normalize_group_member_event,
+    normalize_reaction_event,
+    pending_incoming_file_id,
+)
 from .stats import (
     DEFAULT_WINDOW_DAYS,
     record_message,
@@ -204,6 +214,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # accepted while HA is running shows up without a restart.
         if etype in CONTACT_EVENT_TYPES:
             _handle_contact_event(hass, entry, registry, resp)
+            return
+
+        # Reactions and group membership changes are plain events: they
+        # change no registry state, they only reach automations.
+        if etype == "chatItemReaction":
+            try:
+                _fire_reaction_event(hass, entry.entry_id, resp, entry_data["targets"])
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Failed to process a reaction event")
+            return
+        if etype in GROUP_MEMBER_EVENTS:
+            try:
+                _fire_group_member_event(hass, entry.entry_id, resp, entry_data["targets"])
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Failed to process a group member event")
             return
 
         if etype in ("newChatItems", "chatItemsCreated"):
@@ -383,6 +408,47 @@ def _fire_message_event(
             **normalized,
             "raw": item,
         },
+    )
+    return normalized
+
+
+def _fire_reaction_event(
+    hass: HomeAssistant,
+    entry_id: str,
+    resp: dict[str, Any],
+    targets: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Translate a `chatItemReaction` CLI event into a Home Assistant event.
+
+    Returns the normalized reaction, or None when the frame is unusable (it
+    is then only logged at debug level: a malformed reaction is not worth an
+    error in the user's log).
+    """
+    normalized = normalize_reaction_event(resp, targets)
+    if normalized is None:
+        _LOGGER.debug("Ignoring an unusable chatItemReaction frame")
+        return None
+    hass.bus.async_fire(
+        EVENT_REACTION_RECEIVED,
+        {"entry_id": entry_id, **normalized, "raw": resp},
+    )
+    return normalized
+
+
+def _fire_group_member_event(
+    hass: HomeAssistant,
+    entry_id: str,
+    resp: dict[str, Any],
+    targets: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Translate a group membership CLI event into a Home Assistant event."""
+    normalized = normalize_group_member_event(resp, targets)
+    if normalized is None:
+        _LOGGER.debug("Ignoring an unusable %s frame", resp.get("type"))
+        return None
+    hass.bus.async_fire(
+        EVENT_GROUP_MEMBER_CHANGED,
+        {"entry_id": entry_id, **normalized, "raw": resp},
     )
     return normalized
 
@@ -669,6 +735,28 @@ def _apply_message_to_registry(
 # ------------------------------------------------------------------
 
 
+def _client_and_chat_ref(
+    hass: HomeAssistant, call: ServiceCall
+) -> tuple[SimplexWsClient, str]:
+    """Resolve the client and the chat reference a service call targets.
+
+    Same rules as send_message / send_file: an `alias` (configured or
+    auto-discovered) or a raw `chat_ref`, plus an optional `entry_id`.
+    """
+    alias = call.data.get("alias")
+    chat_ref = call.data.get("chat_ref")
+    data = _get_entry_data_for_alias(hass, alias) if alias else _get_entry_data(
+        hass, call.data.get("entry_id")
+    )
+    if not chat_ref:
+        if not alias:
+            raise HomeAssistantError("Either 'alias' or 'chat_ref' is required")
+        chat_ref = data["targets"][alias].get("chat_ref")
+    if not chat_ref:
+        raise HomeAssistantError(f"Alias '{alias}' has no chat_ref")
+    return data["client"], chat_ref
+
+
 def _register_services(hass: HomeAssistant) -> None:
     """Register domain services."""
 
@@ -711,6 +799,32 @@ def _register_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(f"File not found: {file_path}")
         try:
             await client.send_file(chat_ref, file_path, text=call.data.get("message", ""))
+        except SimplexWsError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def handle_send_voice(call: ServiceCall) -> None:
+        client, chat_ref = _client_and_chat_ref(hass, call)
+        file_path = call.data["file_path"]
+        if not await hass.async_add_executor_job(Path(file_path).is_file):
+            raise HomeAssistantError(f"File not found: {file_path}")
+        try:
+            await client.send_voice(chat_ref, file_path, call.data["duration"])
+        except SimplexWsError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def handle_send_reaction(call: ServiceCall) -> None:
+        client, chat_ref = _client_and_chat_ref(hass, call)
+        emoji = call.data.get("emoji")
+        reaction = call.data.get("reaction")
+        if bool(emoji) == bool(reaction):
+            raise HomeAssistantError("Give either 'emoji' or 'reaction', not both or neither")
+        try:
+            await client.send_reaction(
+                chat_ref,
+                call.data["item_id"],
+                emoji or reaction,
+                add=call.data["add"],
+            )
         except SimplexWsError as err:
             raise HomeAssistantError(str(err)) from err
 
@@ -919,6 +1033,38 @@ def _register_services(hass: HomeAssistant) -> None:
                 vol.Optional("chat_ref"): cv.string,
                 vol.Required("file_path"): cv.string,
                 vol.Optional("message"): cv.string,
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SEND_VOICE,
+        handle_send_voice,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("chat_ref"): cv.string,
+                vol.Required("file_path"): cv.string,
+                vol.Required("duration"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SEND_REACTION,
+        handle_send_reaction,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("chat_ref"): cv.string,
+                vol.Required("item_id"): cv.positive_int,
+                vol.Optional("emoji"): cv.string,
+                vol.Optional("reaction"): dict,
+                vol.Optional("add", default=True): cv.boolean,
                 vol.Optional("entry_id"): cv.string,
             }
         ),

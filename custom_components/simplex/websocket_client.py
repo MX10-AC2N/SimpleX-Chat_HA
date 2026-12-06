@@ -601,6 +601,76 @@ class SimplexWsClient:
             safe_path = file_path.replace('"', '\\"')
             return await self._rpc_cmd(f'/f {chat_ref} "{safe_path}"', timeout=timeout)
 
+    async def send_voice(
+        self,
+        chat_ref: str,
+        file_path: str,
+        duration: int,
+        timeout: float = 120.0,
+    ) -> dict[str, Any]:
+        """Send a local audio file as a SimpleX voice message.
+
+        A voice message is an `/_send` with a composed message whose
+        msgContent is `{"type": "voice", "text": "", "duration": <seconds>}`
+        and a `fileSource` (APISendMessages, official Bot API). `duration`
+        is in whole seconds and is required: the CLI does not measure the
+        file. The mobile apps play AAC in `.m4a`; other codecs are not
+        guaranteed to be playable by the receiving app.
+
+        There is deliberately no fallback to the classic `/f` command: that
+        would send the audio as a plain file, silently changing what the
+        recipient gets.
+        """
+        if isinstance(duration, bool) or not isinstance(duration, int) or duration < 1:
+            raise SimplexWsError("A voice message needs a duration of at least 1 second")
+        composed = [
+            {
+                "fileSource": {"filePath": file_path},
+                "msgContent": {"type": "voice", "text": "", "duration": duration},
+                "mentions": {},
+            }
+        ]
+        cmd = f"/_send {chat_ref} json {json.dumps(composed, separators=(',', ':'))}"
+        return await self._rpc_cmd(cmd, timeout=timeout)
+
+    @staticmethod
+    def build_reaction(emoji: str) -> dict[str, Any]:
+        """Return the MsgReaction object for a plain emoji character."""
+        return {"type": "emoji", "emoji": emoji}
+
+    async def send_reaction(
+        self,
+        chat_ref: str,
+        item_id: int,
+        reaction: str | dict[str, Any],
+        add: bool = True,
+        timeout: float = 30.0,
+    ) -> dict[str, Any]:
+        """Add or remove a reaction on a message (APIChatItemReaction).
+
+        Official syntax:
+          /_reaction <chatRef> <chatItemId> on|off <json(reaction)>
+
+        `reaction` is either an emoji character (wrapped by
+        `build_reaction`) or a ready-made MsgReaction object, e.g. one taken
+        from the `reaction` field of a `simplex_reaction_received` event, so
+        a reaction can be sent back exactly as it was received.
+        """
+        if isinstance(item_id, bool) or not isinstance(item_id, int) or item_id < 1:
+            raise SimplexWsError("A reaction needs the id of the message it applies to")
+        if isinstance(reaction, str):
+            if not reaction:
+                raise SimplexWsError("The reaction emoji is empty")
+            reaction = self.build_reaction(reaction)
+        elif not isinstance(reaction, dict) or not reaction:
+            raise SimplexWsError("The reaction must be an emoji or a MsgReaction object")
+        state = "on" if add else "off"
+        cmd = (
+            f"/_reaction {chat_ref} {item_id} {state} "
+            f"{json.dumps(reaction, separators=(',', ':'))}"
+        )
+        return await self._rpc_cmd(cmd, timeout=timeout)
+
     @staticmethod
     def content_type_for(file_path: str) -> str:
         """Return the SimpleX content type to use for a local file.

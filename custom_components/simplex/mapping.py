@@ -198,6 +198,13 @@ def normalize_chat_item(
                 else "file"  # video maps to "file" so the card needs no change
             ),
         }
+        # Voice messages carry their length in seconds (MsgContent "voice":
+        # {text, duration}). Exposed so automations and the card can show it
+        # without opening the audio file.
+        if msg_type == "voice":
+            duration = content_dict.get("duration")
+            if isinstance(duration, int) and not isinstance(duration, bool):
+                file_info["duration"] = duration
         if inbox_dir:
             file_info["media_url"] = resolve_media_url(file_info, inbox_dir)
 
@@ -309,3 +316,195 @@ def normalize_chat_item(
         "timestamp": meta.get("itemTs") or meta.get("createdAt"),
         "edited": bool(meta.get("itemEdited")),
     }
+
+
+# ---------------------------------------------------------------------------
+# Reactions and group membership events
+# ---------------------------------------------------------------------------
+#
+# Shapes follow the official Bot API (bots/api/EVENTS.md and TYPES.md):
+#
+#   chatItemReaction : {added: bool, reaction: ACIReaction}
+#   ACIReaction      : {chatInfo, chatReaction: CIReaction}
+#   CIReaction       : {chatDir, chatItem, sentAt, reaction: MsgReaction}
+#   joinedGroupMember: {groupInfo, member}
+#   leftMember       : {groupInfo, member}
+#   deletedMember    : {groupInfo, byMember, deletedMember, withMessages}
+#   memberRole       : {groupInfo, byMember, member, fromRole, toRole}
+#
+# Everything here is read defensively: a field that is absent or of an
+# unexpected type yields None rather than an exception, and the untouched
+# frame is always passed along by the caller (`raw`), so a user can still
+# reach what the mapping does not expose.
+
+# CLI event type -> short event name exposed to Home Assistant automations.
+GROUP_MEMBER_EVENTS = {
+    "joinedGroupMember": "joined",
+    "leftMember": "left",
+    "deletedMember": "removed",
+    "memberRole": "role_changed",
+}
+
+
+def member_display_name(member: Any) -> str | None:
+    """Best human name for a GroupMember, or None."""
+    if not isinstance(member, dict):
+        return None
+    return member.get("localDisplayName") or (member.get("memberProfile") or {}).get(
+        "displayName"
+    )
+
+
+def _alias_for(chat_ref: str | None, targets: dict[str, Any], display_name: str | None) -> str | None:
+    """Alias of a chat: configured/discovered first, sanitised name as fallback."""
+    if not chat_ref:
+        return None
+    for alias, data in targets.items():
+        if data.get("chat_ref") == chat_ref:
+            return alias
+    if display_name:
+        return sanitize_alias(display_name, fallback=chat_ref)
+    return None
+
+
+def _chat_from_info(chat_info: Any) -> tuple[str | None, str, str | None]:
+    """Return (chat_ref, chat_type, display_name) of a ChatInfo."""
+    if not isinstance(chat_info, dict):
+        return None, "contact", None
+    contact = chat_info.get("contact")
+    if isinstance(contact, dict) and contact.get("contactId") is not None:
+        return (
+            f"@{contact['contactId']}",
+            "contact",
+            contact.get("localDisplayName")
+            or (contact.get("profile") or {}).get("displayName"),
+        )
+    group = chat_info.get("groupInfo")
+    if isinstance(group, dict) and group.get("groupId") is not None:
+        return (
+            f"#{group['groupId']}",
+            "group",
+            group.get("localDisplayName")
+            or (group.get("groupProfile") or {}).get("displayName"),
+        )
+    return None, "contact", None
+
+
+def reaction_emoji(reaction: Any) -> str | None:
+    """Return the emoji of a MsgReaction, or None for an unknown kind.
+
+    MsgReaction is a tagged union with an `emoji` variant (carrying the
+    character) and an `unknown` fallback. The emoji is read from the
+    `emoji` field whatever the tag, so a reaction kind this code does not
+    know yet simply yields None while staying available in `reaction`.
+    """
+    if isinstance(reaction, dict):
+        value = reaction.get("emoji")
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def normalize_reaction_event(
+    resp: dict[str, Any], targets: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Flatten a `chatItemReaction` event, or return None if it is unusable.
+
+    `added` is True when the reaction was put on the message and False when
+    it was taken off. `direction` is "outgoing" for our own reaction (for
+    example the echo of `simplex.send_reaction`), so automations can ignore
+    it.
+    """
+    if not isinstance(resp, dict) or resp.get("type") != "chatItemReaction":
+        return None
+    added = resp.get("added")
+    if not isinstance(added, bool):
+        return None
+    aci = resp.get("reaction")
+    if not isinstance(aci, dict):
+        return None
+
+    chat_ref, chat_type, display_name = _chat_from_info(aci.get("chatInfo"))
+    if chat_ref is None:
+        return None
+
+    chat_reaction = aci.get("chatReaction")
+    chat_reaction = chat_reaction if isinstance(chat_reaction, dict) else {}
+    msg_reaction = chat_reaction.get("reaction")
+
+    # The reacted-to message. The documented CIReaction carries a ChatItem;
+    # tolerate a wrapper around it and the item id on either level, as
+    # normalize_chat_item does for messages.
+    target = chat_reaction.get("chatItem")
+    target = target if isinstance(target, dict) else {}
+    if isinstance(target.get("chatItem"), dict):
+        target = target["chatItem"]
+    target_meta = target.get("meta") if isinstance(target.get("meta"), dict) else {}
+    item_id = target.get("itemId") or target_meta.get("itemId")
+
+    # Who reacted: chatDir of the reaction (…Rcv = the other side).
+    chat_dir = chat_reaction.get("chatDir")
+    chat_dir = chat_dir if isinstance(chat_dir, dict) else {}
+    outgoing = str(chat_dir.get("type") or "").lower().endswith("snd")
+    sender = None
+    if not outgoing:
+        if chat_type == "group":
+            sender = member_display_name(chat_dir.get("groupMember"))
+        else:
+            sender = display_name
+
+    return {
+        "alias": _alias_for(chat_ref, targets, display_name),
+        "chat_ref": chat_ref,
+        "display_name": display_name,
+        "type": chat_type,
+        "added": added,
+        "emoji": reaction_emoji(msg_reaction),
+        "reaction": msg_reaction,
+        "item_id": item_id,
+        "sender": sender,
+        "direction": "outgoing" if outgoing else "incoming",
+        "timestamp": chat_reaction.get("sentAt"),
+    }
+
+
+def normalize_group_member_event(
+    resp: dict[str, Any], targets: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Flatten a group membership event, or return None if it is unusable."""
+    if not isinstance(resp, dict):
+        return None
+    kind = GROUP_MEMBER_EVENTS.get(resp.get("type"))
+    if kind is None:
+        return None
+    group = resp.get("groupInfo")
+    if not isinstance(group, dict) or group.get("groupId") is None:
+        return None
+
+    chat_ref = f"#{group['groupId']}"
+    group_name = group.get("localDisplayName") or (group.get("groupProfile") or {}).get(
+        "displayName"
+    )
+
+    # `deletedMember` carries the removed member under its own key; the
+    # other three use `member`.
+    member = resp.get("deletedMember") if kind == "removed" else resp.get("member")
+    member = member if isinstance(member, dict) else {}
+
+    result: dict[str, Any] = {
+        "event": kind,
+        "alias": _alias_for(chat_ref, targets, group_name),
+        "chat_ref": chat_ref,
+        "group_name": group_name,
+        "type": "group",
+        "member": member_display_name(member),
+        "member_id": member.get("groupMemberId"),
+        "member_role": member.get("memberRole"),
+        "by_member": member_display_name(resp.get("byMember")),
+    }
+    if kind == "role_changed":
+        result["from_role"] = resp.get("fromRole")
+        result["to_role"] = resp.get("toRole")
+    if kind == "removed":
+        result["with_messages"] = bool(resp.get("withMessages"))
+    return result

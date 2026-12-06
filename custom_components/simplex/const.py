@@ -57,6 +57,13 @@ EVENT_ERROR = f"{DOMAIN}_error"
 # Fired when the activity counters changed (a message, or a history
 # back-fill) so the statistics sensors can refresh.
 EVENT_ACTIVITY_UPDATED = f"{DOMAIN}_activity_updated"
+# Fired when a contact or a group member added / removed a reaction on a
+# message (CLI event `chatItemReaction`).
+EVENT_REACTION_RECEIVED = f"{DOMAIN}_reaction_received"
+# Fired when the membership of a group changed: a member joined, left, was
+# removed, or had their role changed (CLI events `joinedGroupMember`,
+# `leftMember`, `deletedMember`, `memberRole`).
+EVENT_GROUP_MEMBER_CHANGED = f"{DOMAIN}_group_member_changed"
 
 # Services
 SERVICE_SEND_MESSAGE = "send_message"
@@ -69,6 +76,8 @@ SERVICE_REFRESH_CONTACTS = "refresh_contacts"
 SERVICE_MARK_READ = "mark_read"
 SERVICE_SEARCH = "search"
 SERVICE_ACTIVITY_STATS = "activity_stats"
+SERVICE_SEND_REACTION = "send_reaction"
+SERVICE_SEND_VOICE = "send_voice"
 
 # HTTP upload view (tablette → HA) and read-only media view (fichiers reçus)
 UPLOAD_URL_PATH = "/api/simplex/upload"

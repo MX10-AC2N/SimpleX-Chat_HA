@@ -258,3 +258,99 @@ install_dashboard:
       default: false
       selector:
         boolean:
+
+send_voice:
+  name: Send voice message
+  description: Send a local audio file as a SimpleX voice message. The duration in seconds is required because the CLI does not measure the file. The mobile apps play AAC in .m4a; other codecs may not play on the recipient's side. The file must be readable by the simplex-chat CLI process (shared volume if it runs in another container).
+  fields:
+    alias:
+      name: Alias
+      description: The friendly name of the contact/group (configured manually or auto-discovered).
+      required: false
+      example: "alice"
+      selector:
+        text:
+    chat_ref:
+      name: Chat reference
+      description: Raw SimpleX chat reference — "@<contactId>" or "#<groupId>". Used when no alias is given.
+      required: false
+      example: "@3"
+      selector:
+        text:
+    file_path:
+      name: File path
+      description: Absolute path to the audio file to send, as seen by Home Assistant.
+      required: true
+      example: "/config/simplex_outbox/alert.m4a"
+      selector:
+        text:
+    duration:
+      name: Duration
+      description: Length of the recording, in whole seconds.
+      required: true
+      example: 12
+      selector:
+        number:
+          min: 1
+          unit_of_measurement: s
+          mode: box
+    entry_id:
+      name: Config entry ID
+      description: Optional. Required only if you have multiple SimpleX integrations.
+      required: false
+      selector:
+        text:
+
+send_reaction:
+  name: Send reaction
+  description: Add or remove a reaction on a message of a SimpleX contact or group. Give either an emoji, or the raw reaction object taken from a simplex_reaction_received event.
+  fields:
+    alias:
+      name: Alias
+      description: The friendly name of the contact/group (configured manually or auto-discovered).
+      required: false
+      example: "alice"
+      selector:
+        text:
+    chat_ref:
+      name: Chat reference
+      description: Raw SimpleX chat reference — "@<contactId>" or "#<groupId>". Used when no alias is given.
+      required: false
+      example: "@3"
+      selector:
+        text:
+    item_id:
+      name: Message ID
+      description: Id of the message to react to (the item_id of a simplex_message_received event).
+      required: true
+      example: 17
+      selector:
+        number:
+          min: 1
+          mode: box
+    emoji:
+      name: Emoji
+      description: The emoji to react with. Leave empty when giving a raw reaction.
+      required: false
+      example: "👍"
+      selector:
+        text:
+    reaction:
+      name: Raw reaction
+      description: A reaction object copied from a simplex_reaction_received event, sent back as it was received. Leave empty when giving an emoji.
+      required: false
+      selector:
+        object:
+    add:
+      name: Add
+      description: On to put the reaction on the message, off to take it away.
+      required: false
+      default: true
+      selector:
+        boolean:
+    entry_id:
+      name: Config entry ID
+      description: Optional. Required only if you have multiple SimpleX integrations.
+      required: false
+      selector:
+        text:
