@@ -103,8 +103,11 @@ Multi-profile support is no longer planned.
 > The tests for reactions, group events and voice
 > (`tests/test_reactions_groups_voice.py`) run on frames written from the
 > official Bot API documentation (`tests/data/documented_event_frames.json`),
-> not on real captures. `cli_v7_replay_frames.json` stays the only file of
-> real captures.
+> not on real captures. Real, anonymized frames from SimpleX CLI 7.1.5.0
+> (reaction, role change, group rename, received voice message, group system
+> item) are in `tests/data/real_frames_cli_7.1.5.json` and are exercised by
+> `tests/test_real_frames_cli_715.py`. Group joins, leaves and removals are
+> still covered by documented frames only.
 
 ---
 

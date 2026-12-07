@@ -229,13 +229,14 @@ changes:
 
 | Key           | Description                                              |
 |---------------|----------------------------------------------------------|
-| `event`       | `joined`, `left`, `removed` or `role_changed`            |
+| `event`       | `joined`, `left`, `removed`, `role_changed` or `updated` (group renamed / profile changed) |
 | `alias`, `chat_ref`, `group_name` | The group                            |
 | `member`      | The member concerned                                     |
 | `member_id`, `member_role` | Their id and current role                   |
 | `by_member`   | Who did it (removals and role changes)                   |
 | `from_role`, `to_role` | Only for `role_changed`                         |
 | `with_messages` | Only for `removed`: their messages were deleted too    |
+| `previous_group_name` | Only for `updated`: the name before the change   |
 | `raw`         | The untouched CLI event                                  |
 
 Other events:
