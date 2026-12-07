@@ -139,7 +139,7 @@ class TestGroupMemberMapping(unittest.TestCase):
     def test_every_documented_event_is_covered(self) -> None:
         self.assertEqual(
             set(GROUP_MEMBER_EVENTS),
-            {"joinedGroupMember", "leftMember", "deletedMember", "memberRole"},
+            {"joinedGroupMember", "leftMember", "deletedMember", "memberRole", "groupUpdated"},
         )
 
     def test_member_joined(self) -> None:
