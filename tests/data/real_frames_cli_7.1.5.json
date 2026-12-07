@@ -1,0 +1,2352 @@
+{
+ "_comment": "Real frames captured from SimpleX CLI 7.1.5.0 via simplex-bridge ws-validate (run 2026-12-07), anonymized: names replaced, identifiers/keys/links/paths masked, timestamps truncated.",
+ "frames": {
+  "reaction_added_thumbs_up": {
+   "resp": {
+    "type": "chatItemReaction",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "added": true,
+    "reaction": {
+     "chatInfo": {
+      "type": "direct",
+      "contact": {
+       "contactId": 3,
+       "localDisplayName": "Alice",
+       "profile": {
+        "profileId": 3,
+        "displayName": "Alice",
+        "fullName": "",
+        "preferences": {
+         "timedMessages": {
+          "allow": "yes"
+         },
+         "fullDelete": {
+          "allow": "no"
+         },
+         "reactions": {
+          "allow": "yes"
+         },
+         "voice": {
+          "allow": "yes"
+         },
+         "files": {
+          "allow": "always"
+         },
+         "calls": {
+          "allow": "yes"
+         },
+         "sessions": {
+          "allow": "no"
+         },
+         "commands": []
+        },
+        "localAlias": ""
+       },
+       "activeConn": {
+        "connId": 3,
+        "agentConnId": "ANON",
+        "connChatVersion": 19,
+        "peerChatVRange": {
+         "minVersion": 1,
+         "maxVersion": 19
+        },
+        "connLevel": 0,
+        "viaGroupLink": false,
+        "connType": "contact",
+        "connStatus": {
+         "type": "ready"
+        },
+        "contactConnInitiated": false,
+        "localAlias": "",
+        "entityId": 3,
+        "pqSupport": true,
+        "pqEncryption": true,
+        "pqSndEnabled": true,
+        "pqRcvEnabled": true,
+        "authErrCounter": 0,
+        "quotaErrCounter": 0,
+        "createdAt": "2026-12-07T00:00:00Z"
+       },
+       "contactUsed": true,
+       "contactStatus": "active",
+       "chatSettings": {
+        "enableNtfs": "all",
+        "favorite": false
+       },
+       "userPreferences": {},
+       "mergedPreferences": {
+        "timedMessages": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "fullDelete": {
+         "enabled": {
+          "forUser": false,
+          "forContact": false
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "no"
+          }
+         },
+         "contactPreference": {
+          "allow": "no"
+         }
+        },
+        "reactions": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "voice": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "files": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "always"
+          }
+         },
+         "contactPreference": {
+          "allow": "always"
+         }
+        },
+        "calls": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "sessions": {
+         "enabled": {
+          "forUser": false,
+          "forContact": false
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "no"
+          }
+         },
+         "contactPreference": {
+          "allow": "no"
+         }
+        },
+        "commands": []
+       },
+       "createdAt": "2026-12-07T00:00:00Z",
+       "updatedAt": "2026-12-07T00:00:00Z",
+       "chatTs": "2026-12-07T00:00:00Z",
+       "contactGrpInvSent": false,
+       "chatTags": [],
+       "chatDeleted": false
+      }
+     },
+     "chatReaction": {
+      "chatDir": {
+       "type": "directRcv"
+      },
+      "chatItem": {
+       "chatDir": {
+        "type": "directSnd"
+       },
+       "meta": {
+        "itemId": 24,
+        "itemTs": "2026-12-07T00:00:00Z",
+        "itemText": "voice message (00:02)",
+        "itemStatus": {
+         "type": "sndRcvd",
+         "msgRcptStatus": "ok",
+         "sndProgress": "complete"
+        },
+        "sentViaProxy": true,
+        "itemSharedMsgId": "ANON",
+        "itemEdited": false,
+        "userMention": false,
+        "hasLink": false,
+        "deletable": true,
+        "editable": true,
+        "showGroupAsSender": false,
+        "createdAt": "2026-12-07T00:00:00Z",
+        "updatedAt": "2026-12-07T00:00:00Z"
+       },
+       "content": {
+        "type": "sndMsgContent",
+        "msgContent": {
+         "type": "voice",
+         "text": "",
+         "duration": 2
+        }
+       },
+       "mentions": {},
+       "reactions": [
+        {
+         "reaction": {
+          "type": "emoji",
+          "emoji": "👍"
+         },
+         "userReacted": false,
+         "totalReacted": 1
+        }
+       ],
+       "file": {
+        "fileId": 8,
+        "fileName": "voice_anon.m4a",
+        "fileSize": 16834,
+        "fileSource": {
+         "filePath": "ANON"
+        },
+        "fileStatus": {
+         "type": "sndComplete"
+        },
+        "fileProtocol": "xftp",
+        "fileExpires": "2026-12-09T00:00:00Z"
+       }
+      },
+      "sentAt": "2026-12-07T00:00:00Z",
+      "reaction": {
+       "type": "emoji",
+       "emoji": "👍"
+      }
+     }
+    }
+   }
+  },
+  "reaction_added_check": {
+   "resp": {
+    "type": "chatItemReaction",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "added": true,
+    "reaction": {
+     "chatInfo": {
+      "type": "direct",
+      "contact": {
+       "contactId": 3,
+       "localDisplayName": "Alice",
+       "profile": {
+        "profileId": 3,
+        "displayName": "Alice",
+        "fullName": "",
+        "preferences": {
+         "timedMessages": {
+          "allow": "yes"
+         },
+         "fullDelete": {
+          "allow": "no"
+         },
+         "reactions": {
+          "allow": "yes"
+         },
+         "voice": {
+          "allow": "yes"
+         },
+         "files": {
+          "allow": "always"
+         },
+         "calls": {
+          "allow": "yes"
+         },
+         "sessions": {
+          "allow": "no"
+         },
+         "commands": []
+        },
+        "localAlias": ""
+       },
+       "activeConn": {
+        "connId": 3,
+        "agentConnId": "ANON",
+        "connChatVersion": 19,
+        "peerChatVRange": {
+         "minVersion": 1,
+         "maxVersion": 19
+        },
+        "connLevel": 0,
+        "viaGroupLink": false,
+        "connType": "contact",
+        "connStatus": {
+         "type": "ready"
+        },
+        "contactConnInitiated": false,
+        "localAlias": "",
+        "entityId": 3,
+        "pqSupport": true,
+        "pqEncryption": true,
+        "pqSndEnabled": true,
+        "pqRcvEnabled": true,
+        "authErrCounter": 0,
+        "quotaErrCounter": 0,
+        "createdAt": "2026-12-07T00:00:00Z"
+       },
+       "contactUsed": true,
+       "contactStatus": "active",
+       "chatSettings": {
+        "enableNtfs": "all",
+        "favorite": false
+       },
+       "userPreferences": {},
+       "mergedPreferences": {
+        "timedMessages": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "fullDelete": {
+         "enabled": {
+          "forUser": false,
+          "forContact": false
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "no"
+          }
+         },
+         "contactPreference": {
+          "allow": "no"
+         }
+        },
+        "reactions": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "voice": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "files": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "always"
+          }
+         },
+         "contactPreference": {
+          "allow": "always"
+         }
+        },
+        "calls": {
+         "enabled": {
+          "forUser": true,
+          "forContact": true
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "yes"
+          }
+         },
+         "contactPreference": {
+          "allow": "yes"
+         }
+        },
+        "sessions": {
+         "enabled": {
+          "forUser": false,
+          "forContact": false
+         },
+         "userPreference": {
+          "type": "user",
+          "preference": {
+           "allow": "no"
+          }
+         },
+         "contactPreference": {
+          "allow": "no"
+         }
+        },
+        "commands": []
+       },
+       "createdAt": "2026-12-07T00:00:00Z",
+       "updatedAt": "2026-12-07T00:00:00Z",
+       "chatTs": "2026-12-07T00:00:00Z",
+       "contactGrpInvSent": false,
+       "chatTags": [],
+       "chatDeleted": false
+      }
+     },
+     "chatReaction": {
+      "chatDir": {
+       "type": "directRcv"
+      },
+      "chatItem": {
+       "chatDir": {
+        "type": "directSnd"
+       },
+       "meta": {
+        "itemId": 23,
+        "itemTs": "2026-12-07T00:00:00Z",
+        "itemText": "voice message (00:02)",
+        "itemStatus": {
+         "type": "sndRcvd",
+         "msgRcptStatus": "ok",
+         "sndProgress": "complete"
+        },
+        "sentViaProxy": true,
+        "itemSharedMsgId": "ANON",
+        "itemEdited": false,
+        "userMention": false,
+        "hasLink": false,
+        "deletable": true,
+        "editable": true,
+        "showGroupAsSender": false,
+        "createdAt": "2026-12-07T00:00:00Z",
+        "updatedAt": "2026-12-07T00:00:00Z"
+       },
+       "content": {
+        "type": "sndMsgContent",
+        "msgContent": {
+         "type": "voice",
+         "text": "",
+         "duration": 2
+        }
+       },
+       "mentions": {},
+       "reactions": [
+        {
+         "reaction": {
+          "type": "emoji",
+          "emoji": "✅"
+         },
+         "userReacted": false,
+         "totalReacted": 1
+        }
+       ],
+       "file": {
+        "fileId": 7,
+        "fileName": "voice_anon.m4a",
+        "fileSize": 18881,
+        "fileSource": {
+         "filePath": "ANON"
+        },
+        "fileStatus": {
+         "type": "sndComplete"
+        },
+        "fileProtocol": "xftp",
+        "fileExpires": "2026-12-09T00:00:00Z"
+       }
+      },
+      "sentAt": "2026-12-07T00:00:00Z",
+      "reaction": {
+       "type": "emoji",
+       "emoji": "✅"
+      }
+     }
+    }
+   }
+  },
+  "member_role": {
+   "resp": {
+    "type": "memberRole",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "Famille",
+     "groupProfile": {
+      "displayName": "Famille",
+      "fullName": "",
+      "description": "description",
+      "groupPreferences": {
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "off"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "member",
+      "memberCategory": "user",
+      "memberStatus": "connected",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "SimpleX Bridge",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "SimpleX Bridge",
+       "fullName": "",
+       "peerType": "bot",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-07T00:00:00Z",
+      "updatedAt": "2026-12-07T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "chatTs": "2026-12-07T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-07T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 2
+     },
+     "membersRequireAttention": 0
+    },
+    "byMember": {
+     "groupMemberId": 1,
+     "groupId": 1,
+     "indexInGroup": 0,
+     "memberId": "ANON",
+     "memberRole": "owner",
+     "memberCategory": "host",
+     "memberStatus": "connected",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "unknown"
+     },
+     "localDisplayName": "Alice",
+     "memberProfile": {
+      "profileId": 3,
+      "displayName": "Alice",
+      "fullName": "",
+      "preferences": {
+       "timedMessages": {
+        "allow": "yes"
+       },
+       "fullDelete": {
+        "allow": "no"
+       },
+       "reactions": {
+        "allow": "yes"
+       },
+       "voice": {
+        "allow": "yes"
+       },
+       "files": {
+        "allow": "always"
+       },
+       "calls": {
+        "allow": "yes"
+       },
+       "sessions": {
+        "allow": "no"
+       },
+       "commands": []
+      },
+      "localAlias": ""
+     },
+     "memberContactId": 3,
+     "memberContactProfileId": 3,
+     "activeConn": {
+      "connId": 4,
+      "agentConnId": "ANON",
+      "connChatVersion": 19,
+      "peerChatVRange": {
+       "minVersion": 1,
+       "maxVersion": 19
+      },
+      "connLevel": 0,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 1,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-07T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 1,
+      "maxVersion": 19
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z"
+    },
+    "member": {
+     "groupMemberId": 2,
+     "groupId": 1,
+     "indexInGroup": 1,
+     "memberId": "ANON",
+     "memberRole": "member",
+     "memberCategory": "user",
+     "memberStatus": "connected",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "contact",
+      "byContactId": 3
+     },
+     "invitedByGroupMemberId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "memberProfile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "memberContactId": 1,
+     "memberContactProfileId": 1,
+     "memberChatVRange": {
+      "minVersion": 9,
+      "maxVersion": 22
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "memberPubKey": "ANON"
+    },
+    "fromRole": "observer",
+    "toRole": "member"
+   }
+  },
+  "group_updated": {
+   "resp": {
+    "type": "groupUpdated",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "fromGroup": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "Famille",
+     "groupProfile": {
+      "displayName": "Famille",
+      "fullName": "",
+      "groupPreferences": {
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "off"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "observer",
+      "memberCategory": "user",
+      "memberStatus": "connected",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "SimpleX Bridge",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "SimpleX Bridge",
+       "fullName": "",
+       "peerType": "bot",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-07T00:00:00Z",
+      "updatedAt": "2026-12-07T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "chatTs": "2026-12-07T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-07T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 2
+     },
+     "membersRequireAttention": 0
+    },
+    "toGroup": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "Famille",
+     "groupProfile": {
+      "displayName": "Famille",
+      "fullName": "",
+      "description": "description",
+      "groupPreferences": {
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "off"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "observer",
+      "memberCategory": "user",
+      "memberStatus": "connected",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "SimpleX Bridge",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "SimpleX Bridge",
+       "fullName": "",
+       "peerType": "bot",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-07T00:00:00Z",
+      "updatedAt": "2026-12-07T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "chatTs": "2026-12-07T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-07T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 2
+     },
+     "membersRequireAttention": 0
+    },
+    "member_": {
+     "groupMemberId": 1,
+     "groupId": 1,
+     "indexInGroup": 0,
+     "memberId": "ANON",
+     "memberRole": "owner",
+     "memberCategory": "host",
+     "memberStatus": "connected",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "unknown"
+     },
+     "localDisplayName": "Alice",
+     "memberProfile": {
+      "profileId": 3,
+      "displayName": "Alice",
+      "fullName": "",
+      "preferences": {
+       "timedMessages": {
+        "allow": "yes"
+       },
+       "fullDelete": {
+        "allow": "no"
+       },
+       "reactions": {
+        "allow": "yes"
+       },
+       "voice": {
+        "allow": "yes"
+       },
+       "files": {
+        "allow": "always"
+       },
+       "calls": {
+        "allow": "yes"
+       },
+       "sessions": {
+        "allow": "no"
+       },
+       "commands": []
+      },
+      "localAlias": ""
+     },
+     "memberContactId": 3,
+     "memberContactProfileId": 3,
+     "activeConn": {
+      "connId": 4,
+      "agentConnId": "ANON",
+      "connChatVersion": 19,
+      "peerChatVRange": {
+       "minVersion": 1,
+       "maxVersion": 19
+      },
+      "connLevel": 0,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 1,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-07T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 1,
+      "maxVersion": 19
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "group_invitation": {
+   "resp": {
+    "type": "receivedGroupInvitation",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "Famille",
+     "groupProfile": {
+      "displayName": "Famille",
+      "fullName": "",
+      "groupPreferences": {
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "off"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "member",
+      "memberCategory": "user",
+      "memberStatus": "invited",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "SimpleX Bridge",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "SimpleX Bridge",
+       "fullName": "",
+       "peerType": "bot",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-07T00:00:00Z",
+      "updatedAt": "2026-12-07T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "chatTs": "2026-12-07T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-07T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 0
+     },
+     "membersRequireAttention": 0
+    },
+    "contact": {
+     "contactId": 3,
+     "localDisplayName": "Alice",
+     "profile": {
+      "profileId": 3,
+      "displayName": "Alice",
+      "fullName": "",
+      "preferences": {
+       "timedMessages": {
+        "allow": "yes"
+       },
+       "fullDelete": {
+        "allow": "no"
+       },
+       "reactions": {
+        "allow": "yes"
+       },
+       "voice": {
+        "allow": "yes"
+       },
+       "files": {
+        "allow": "always"
+       },
+       "calls": {
+        "allow": "yes"
+       },
+       "sessions": {
+        "allow": "no"
+       },
+       "commands": []
+      },
+      "localAlias": ""
+     },
+     "activeConn": {
+      "connId": 3,
+      "agentConnId": "ANON",
+      "connChatVersion": 19,
+      "peerChatVRange": {
+       "minVersion": 1,
+       "maxVersion": 19
+      },
+      "connLevel": 0,
+      "viaGroupLink": false,
+      "connType": "contact",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 3,
+      "pqSupport": true,
+      "pqEncryption": true,
+      "pqSndEnabled": true,
+      "pqRcvEnabled": true,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-07T00:00:00Z"
+     },
+     "contactUsed": true,
+     "contactStatus": "active",
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "userPreferences": {},
+     "mergedPreferences": {
+      "timedMessages": {
+       "enabled": {
+        "forUser": true,
+        "forContact": true
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "yes"
+        }
+       },
+       "contactPreference": {
+        "allow": "yes"
+       }
+      },
+      "fullDelete": {
+       "enabled": {
+        "forUser": false,
+        "forContact": false
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "no"
+        }
+       },
+       "contactPreference": {
+        "allow": "no"
+       }
+      },
+      "reactions": {
+       "enabled": {
+        "forUser": true,
+        "forContact": true
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "yes"
+        }
+       },
+       "contactPreference": {
+        "allow": "yes"
+       }
+      },
+      "voice": {
+       "enabled": {
+        "forUser": true,
+        "forContact": true
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "yes"
+        }
+       },
+       "contactPreference": {
+        "allow": "yes"
+       }
+      },
+      "files": {
+       "enabled": {
+        "forUser": true,
+        "forContact": true
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "always"
+        }
+       },
+       "contactPreference": {
+        "allow": "always"
+       }
+      },
+      "calls": {
+       "enabled": {
+        "forUser": true,
+        "forContact": true
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "yes"
+        }
+       },
+       "contactPreference": {
+        "allow": "yes"
+       }
+      },
+      "sessions": {
+       "enabled": {
+        "forUser": false,
+        "forContact": false
+       },
+       "userPreference": {
+        "type": "user",
+        "preference": {
+         "allow": "no"
+        }
+       },
+       "contactPreference": {
+        "allow": "no"
+       }
+      },
+      "commands": []
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "chatTs": "2026-12-07T00:00:00Z",
+     "contactGrpInvSent": false,
+     "chatTags": [],
+     "chatDeleted": false
+    },
+    "fromMemberRole": "owner",
+    "memberRole": "observer"
+   }
+  },
+  "user_joined_group": {
+   "resp": {
+    "type": "userJoinedGroup",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "Famille",
+     "groupProfile": {
+      "displayName": "Famille",
+      "fullName": "",
+      "groupPreferences": {
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "off"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "observer",
+      "memberCategory": "user",
+      "memberStatus": "connected",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "SimpleX Bridge",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "SimpleX Bridge",
+       "fullName": "",
+       "peerType": "bot",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-07T00:00:00Z",
+      "updatedAt": "2026-12-07T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z",
+     "chatTs": "2026-12-07T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-07T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 2
+     },
+     "membersRequireAttention": 0
+    },
+    "hostMember": {
+     "groupMemberId": 1,
+     "groupId": 1,
+     "indexInGroup": 0,
+     "memberId": "ANON",
+     "memberRole": "owner",
+     "memberCategory": "host",
+     "memberStatus": "connected",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "unknown"
+     },
+     "localDisplayName": "Alice",
+     "memberProfile": {
+      "profileId": 3,
+      "displayName": "Alice",
+      "fullName": "",
+      "preferences": {
+       "timedMessages": {
+        "allow": "yes"
+       },
+       "fullDelete": {
+        "allow": "no"
+       },
+       "reactions": {
+        "allow": "yes"
+       },
+       "voice": {
+        "allow": "yes"
+       },
+       "files": {
+        "allow": "always"
+       },
+       "calls": {
+        "allow": "yes"
+       },
+       "sessions": {
+        "allow": "no"
+       },
+       "commands": []
+      },
+      "localAlias": ""
+     },
+     "memberContactId": 3,
+     "memberContactProfileId": 3,
+     "activeConn": {
+      "connId": 4,
+      "agentConnId": "ANON",
+      "connChatVersion": 19,
+      "peerChatVRange": {
+       "minVersion": 1,
+       "maxVersion": 19
+      },
+      "connLevel": 0,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 1,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-07T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 1,
+      "maxVersion": 19
+     },
+     "createdAt": "2026-12-07T00:00:00Z",
+     "updatedAt": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "voice_received": {
+   "resp": {
+    "type": "newChatItems",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "chatItems": [
+     {
+      "chatInfo": {
+       "type": "direct",
+       "contact": {
+        "contactId": 3,
+        "localDisplayName": "Alice",
+        "profile": {
+         "profileId": 3,
+         "displayName": "Alice",
+         "fullName": "",
+         "preferences": {
+          "timedMessages": {
+           "allow": "yes"
+          },
+          "fullDelete": {
+           "allow": "no"
+          },
+          "reactions": {
+           "allow": "yes"
+          },
+          "voice": {
+           "allow": "yes"
+          },
+          "files": {
+           "allow": "always"
+          },
+          "calls": {
+           "allow": "yes"
+          },
+          "sessions": {
+           "allow": "no"
+          },
+          "commands": []
+         },
+         "localAlias": ""
+        },
+        "activeConn": {
+         "connId": 3,
+         "agentConnId": "ANON",
+         "connChatVersion": 19,
+         "peerChatVRange": {
+          "minVersion": 1,
+          "maxVersion": 19
+         },
+         "connLevel": 0,
+         "viaGroupLink": false,
+         "connType": "contact",
+         "connStatus": {
+          "type": "ready"
+         },
+         "contactConnInitiated": false,
+         "localAlias": "",
+         "entityId": 3,
+         "pqSupport": true,
+         "pqEncryption": true,
+         "pqSndEnabled": true,
+         "pqRcvEnabled": true,
+         "authErrCounter": 0,
+         "quotaErrCounter": 0,
+         "createdAt": "2026-12-07T00:00:00Z"
+        },
+        "contactUsed": true,
+        "contactStatus": "active",
+        "chatSettings": {
+         "enableNtfs": "all",
+         "favorite": false
+        },
+        "userPreferences": {},
+        "mergedPreferences": {
+         "timedMessages": {
+          "enabled": {
+           "forUser": true,
+           "forContact": true
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "yes"
+           }
+          },
+          "contactPreference": {
+           "allow": "yes"
+          }
+         },
+         "fullDelete": {
+          "enabled": {
+           "forUser": false,
+           "forContact": false
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "no"
+           }
+          },
+          "contactPreference": {
+           "allow": "no"
+          }
+         },
+         "reactions": {
+          "enabled": {
+           "forUser": true,
+           "forContact": true
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "yes"
+           }
+          },
+          "contactPreference": {
+           "allow": "yes"
+          }
+         },
+         "voice": {
+          "enabled": {
+           "forUser": true,
+           "forContact": true
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "yes"
+           }
+          },
+          "contactPreference": {
+           "allow": "yes"
+          }
+         },
+         "files": {
+          "enabled": {
+           "forUser": true,
+           "forContact": true
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "always"
+           }
+          },
+          "contactPreference": {
+           "allow": "always"
+          }
+         },
+         "calls": {
+          "enabled": {
+           "forUser": true,
+           "forContact": true
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "yes"
+           }
+          },
+          "contactPreference": {
+           "allow": "yes"
+          }
+         },
+         "sessions": {
+          "enabled": {
+           "forUser": false,
+           "forContact": false
+          },
+          "userPreference": {
+           "type": "user",
+           "preference": {
+            "allow": "no"
+           }
+          },
+          "contactPreference": {
+           "allow": "no"
+          }
+         },
+         "commands": []
+        },
+        "createdAt": "2026-12-07T00:00:00Z",
+        "updatedAt": "2026-12-07T00:00:00Z",
+        "chatTs": "2026-12-07T00:00:00Z",
+        "contactGrpInvSent": false,
+        "chatTags": [],
+        "chatDeleted": false
+       }
+      },
+      "chatItem": {
+       "chatDir": {
+        "type": "directRcv"
+       },
+       "meta": {
+        "itemId": 19,
+        "itemTs": "2026-12-07T00:00:00Z",
+        "itemText": "voice message (00:06)",
+        "itemStatus": {
+         "type": "rcvNew"
+        },
+        "itemSharedMsgId": "ANON",
+        "itemEdited": false,
+        "userMention": false,
+        "hasLink": false,
+        "deletable": false,
+        "editable": false,
+        "showGroupAsSender": false,
+        "createdAt": "2026-12-07T00:00:00Z",
+        "updatedAt": "2026-12-07T00:00:00Z"
+       },
+       "content": {
+        "type": "rcvMsgContent",
+        "msgContent": {
+         "type": "voice",
+         "text": "",
+         "duration": 6
+        }
+       },
+       "mentions": {},
+       "reactions": [],
+       "file": {
+        "fileId": 5,
+        "fileName": "voice_anon.m4a",
+        "fileSize": 31680,
+        "fileStatus": {
+         "type": "rcvInvitation"
+        },
+        "fileProtocol": "xftp"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "group_system_item": {
+   "resp": {
+    "type": "newChatItems",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "chatItems": [
+     {
+      "chatInfo": {
+       "type": "group",
+       "groupInfo": {
+        "groupId": 1,
+        "useRelays": false,
+        "localDisplayName": "Famille",
+        "groupProfile": {
+         "displayName": "Famille",
+         "fullName": "",
+         "groupPreferences": {
+          "history": {
+           "enable": "on"
+          }
+         }
+        },
+        "localAlias": "",
+        "fullGroupPreferences": {
+         "timedMessages": {
+          "enable": "off",
+          "ttl": 86400
+         },
+         "directMessages": {
+          "enable": "off"
+         },
+         "fullDelete": {
+          "enable": "off"
+         },
+         "reactions": {
+          "enable": "on"
+         },
+         "voice": {
+          "enable": "on"
+         },
+         "files": {
+          "enable": "on"
+         },
+         "simplexLinks": {
+          "enable": "on"
+         },
+         "reports": {
+          "enable": "on"
+         },
+         "history": {
+          "enable": "on"
+         },
+         "support": {
+          "enable": "on"
+         },
+         "sessions": {
+          "enable": "off"
+         },
+         "comments": {
+          "enable": "off"
+         },
+         "signMessages": {
+          "enable": "off"
+         },
+         "commands": []
+        },
+        "membership": {
+         "groupMemberId": 2,
+         "groupId": 1,
+         "indexInGroup": 1,
+         "memberId": "ANON",
+         "memberRole": "observer",
+         "memberCategory": "user",
+         "memberStatus": "connected",
+         "memberSettings": {
+          "showMessages": true
+         },
+         "blockedByAdmin": false,
+         "invitedBy": {
+          "type": "contact",
+          "byContactId": 3
+         },
+         "invitedByGroupMemberId": 1,
+         "localDisplayName": "SimpleX Bridge",
+         "memberProfile": {
+          "profileId": 1,
+          "displayName": "SimpleX Bridge",
+          "fullName": "",
+          "peerType": "bot",
+          "localAlias": ""
+         },
+         "memberContactId": 1,
+         "memberContactProfileId": 1,
+         "memberChatVRange": {
+          "minVersion": 9,
+          "maxVersion": 22
+         },
+         "createdAt": "2026-12-07T00:00:00Z",
+         "updatedAt": "2026-12-07T00:00:00Z",
+         "memberPubKey": "ANON"
+        },
+        "chatSettings": {
+         "enableNtfs": "all",
+         "favorite": false
+        },
+        "createdAt": "2026-12-07T00:00:00Z",
+        "updatedAt": "2026-12-07T00:00:00Z",
+        "chatTs": "2026-12-07T00:00:00Z",
+        "userMemberProfileSentAt": "2026-12-07T00:00:00Z",
+        "chatTags": [],
+        "groupSummary": {
+         "currentMembers": 2
+        },
+        "membersRequireAttention": 0
+       }
+      },
+      "chatItem": {
+       "chatDir": {
+        "type": "groupRcv",
+        "groupMember": {
+         "groupMemberId": 1,
+         "groupId": 1,
+         "indexInGroup": 0,
+         "memberId": "ANON",
+         "memberRole": "owner",
+         "memberCategory": "host",
+         "memberStatus": "connected",
+         "memberSettings": {
+          "showMessages": true
+         },
+         "blockedByAdmin": false,
+         "invitedBy": {
+          "type": "unknown"
+         },
+         "localDisplayName": "Alice",
+         "memberProfile": {
+          "profileId": 3,
+          "displayName": "Alice",
+          "fullName": "",
+          "preferences": {
+           "timedMessages": {
+            "allow": "yes"
+           },
+           "fullDelete": {
+            "allow": "no"
+           },
+           "reactions": {
+            "allow": "yes"
+           },
+           "voice": {
+            "allow": "yes"
+           },
+           "files": {
+            "allow": "always"
+           },
+           "calls": {
+            "allow": "yes"
+           },
+           "sessions": {
+            "allow": "no"
+           },
+           "commands": []
+          },
+          "localAlias": ""
+         },
+         "memberContactId": 3,
+         "memberContactProfileId": 3,
+         "activeConn": {
+          "connId": 4,
+          "agentConnId": "ANON",
+          "connChatVersion": 19,
+          "peerChatVRange": {
+           "minVersion": 1,
+           "maxVersion": 19
+          },
+          "connLevel": 0,
+          "viaGroupLink": false,
+          "connType": "member",
+          "connStatus": {
+           "type": "ready"
+          },
+          "contactConnInitiated": false,
+          "localAlias": "",
+          "entityId": 1,
+          "pqSupport": false,
+          "pqEncryption": false,
+          "authErrCounter": 0,
+          "quotaErrCounter": 0,
+          "createdAt": "2026-12-07T00:00:00Z"
+         },
+         "memberChatVRange": {
+          "minVersion": 1,
+          "maxVersion": 19
+         },
+         "createdAt": "2026-12-07T00:00:00Z",
+         "updatedAt": "2026-12-07T00:00:00Z"
+        }
+       },
+       "meta": {
+        "itemId": 27,
+        "itemTs": "2026-12-07T00:00:00Z",
+        "itemText": "This conversation is protected by end-to-end encryption with perfect forward secrecy, repudiation and break-in recovery.",
+        "itemStatus": {
+         "type": "rcvRead"
+        },
+        "itemEdited": false,
+        "userMention": false,
+        "hasLink": false,
+        "deletable": false,
+        "editable": false,
+        "showGroupAsSender": false,
+        "createdAt": "2026-12-07T00:00:00Z",
+        "updatedAt": "2026-12-07T00:00:00Z"
+       },
+       "content": {
+        "type": "rcvGroupE2EEInfo",
+        "e2eeInfo": {
+         "pqEnabled": false
+        }
+       },
+       "mentions": {},
+       "reactions": []
+      }
+     }
+    ]
+   }
+  }
+ }
+}
