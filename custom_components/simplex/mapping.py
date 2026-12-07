@@ -343,6 +343,7 @@ GROUP_MEMBER_EVENTS = {
     "leftMember": "left",
     "deletedMember": "removed",
     "memberRole": "role_changed",
+    "groupUpdated": "updated",
 }
 
 
@@ -477,7 +478,9 @@ def normalize_group_member_event(
     kind = GROUP_MEMBER_EVENTS.get(resp.get("type"))
     if kind is None:
         return None
-    group = resp.get("groupInfo")
+    # `groupUpdated` carries the group before/after (fromGroup/toGroup) instead
+    # of a single groupInfo (shape confirmed by a real CLI 7.1.5 capture).
+    group = resp.get("toGroup") if kind == "updated" else resp.get("groupInfo")
     if not isinstance(group, dict) or group.get("groupId") is None:
         return None
 
@@ -502,6 +505,14 @@ def normalize_group_member_event(
         "member_role": member.get("memberRole"),
         "by_member": member_display_name(resp.get("byMember")),
     }
+    if kind == "updated":
+        previous = resp.get("fromGroup") if isinstance(resp.get("fromGroup"), dict) else {}
+        result["previous_group_name"] = previous.get("localDisplayName") or (
+            previous.get("groupProfile") or {}
+        ).get("displayName")
+        result["member"] = None
+        result["member_id"] = None
+        result["member_role"] = None
     if kind == "role_changed":
         result["from_role"] = resp.get("fromRole")
         result["to_role"] = resp.get("toRole")

@@ -303,7 +303,7 @@ send_voice:
 
 send_reaction:
   name: Send reaction
-  description: Add or remove a reaction on a message of a SimpleX contact or group. Give either an emoji, or the raw reaction object taken from a simplex_reaction_received event.
+  description: Add or remove a reaction on a message of a SimpleX contact or group. Give either an emoji, or the raw reaction object taken from a simplex_reaction_received event. The SimpleX apps offer a fixed set of emojis and allow at most 3 reactions per message, so a refused reaction is expected when those limits are exceeded.
   fields:
     alias:
       name: Alias
