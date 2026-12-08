@@ -60,9 +60,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The suite is dependency-free on purpose: it replays real captured
-      # SimpleX Chat CLI frames through the integration's mapping, so it must
-      # keep running without a Home Assistant installation.
+      # The suite runs without a Home Assistant installation (it replays real
+      # captured SimpleX Chat CLI frames through the integration's mapping and
+      # uses tests/ha_stubs.py). The only runtime dependency is PyYAML, which
+      # Home Assistant itself ships, needed by frontend.py and the dashboards.
+      - name: Install test dependencies
+        run: python3 -m pip install --upgrade pip pyyaml
+
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
