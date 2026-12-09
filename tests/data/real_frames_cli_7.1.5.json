@@ -2347,6 +2347,912 @@
      }
     ]
    }
+  },
+  "member_left": {
+   "resp": {
+    "type": "leftMember",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "SimpleX Bridge",
+     "profile": {
+      "profileId": 1,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "famille2",
+     "groupProfile": {
+      "displayName": "famille2",
+      "fullName": "",
+      "groupPreferences": {
+       "directMessages": {
+        "enable": "on"
+       },
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "on"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "admin",
+      "memberCategory": "user",
+      "memberStatus": "connected",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "SimpleX Bridge",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "SimpleX Bridge",
+       "fullName": "",
+       "peerType": "bot",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-09T00:00:00Z",
+      "updatedAt": "2026-12-09T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "chatTs": "2026-12-09T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-09T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 3
+     },
+     "membersRequireAttention": 0
+    },
+    "member": {
+     "groupMemberId": 3,
+     "groupId": 1,
+     "indexInGroup": 2,
+     "memberId": "ANON",
+     "memberRole": "member",
+     "memberCategory": "post",
+     "memberStatus": "left",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "unknown"
+     },
+     "invitedByGroupMemberId": 1,
+     "localDisplayName": "phone2",
+     "memberProfile": {
+      "profileId": 4,
+      "displayName": "phone2",
+      "fullName": "",
+      "localAlias": ""
+     },
+     "memberContactProfileId": 4,
+     "activeConn": {
+      "connId": 5,
+      "agentConnId": "ANON",
+      "connChatVersion": 22,
+      "peerChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "connLevel": 1,
+      "viaContact": 3,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 3,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-09T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 9,
+      "maxVersion": 22
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "memberPubKey": "ANON"
+    },
+    "msgSigned": "verified"
+   }
+  },
+  "member_joined_owner_view": {
+   "resp": {
+    "type": "joinedGroupMember",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "phone1",
+     "profile": {
+      "profileId": 1,
+      "displayName": "phone1",
+      "fullName": "",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "famille2",
+     "groupProfile": {
+      "displayName": "famille2",
+      "fullName": "",
+      "groupPreferences": {
+       "directMessages": {
+        "enable": "on"
+       },
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "on"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 1,
+      "groupId": 1,
+      "indexInGroup": 0,
+      "memberId": "ANON",
+      "memberRole": "owner",
+      "memberCategory": "user",
+      "memberStatus": "creator",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "user"
+      },
+      "localDisplayName": "phone1",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "phone1",
+       "fullName": "",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-09T00:00:00Z",
+      "updatedAt": "2026-12-09T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "chatTs": "2026-12-09T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-09T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 3
+     },
+     "membersRequireAttention": 0
+    },
+    "member": {
+     "groupMemberId": 3,
+     "groupId": 1,
+     "indexInGroup": 2,
+     "memberId": "ANON",
+     "memberRole": "member",
+     "memberCategory": "invitee",
+     "memberStatus": "connected",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "user"
+     },
+     "invitedByGroupMemberId": 1,
+     "localDisplayName": "phone2",
+     "memberProfile": {
+      "profileId": 4,
+      "displayName": "phone2",
+      "fullName": "",
+      "preferences": {
+       "timedMessages": {
+        "allow": "yes"
+       },
+       "fullDelete": {
+        "allow": "no"
+       },
+       "reactions": {
+        "allow": "yes"
+       },
+       "voice": {
+        "allow": "yes"
+       },
+       "files": {
+        "allow": "always"
+       },
+       "calls": {
+        "allow": "yes"
+       },
+       "sessions": {
+        "allow": "no"
+       },
+       "commands": []
+      },
+      "localAlias": ""
+     },
+     "memberContactId": 4,
+     "memberContactProfileId": 4,
+     "activeConn": {
+      "connId": 4,
+      "agentConnId": "ANON",
+      "connChatVersion": 22,
+      "peerChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "connLevel": 0,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 3,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-09T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 9,
+      "maxVersion": 22
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "memberPubKey": "ANON"
+    }
+   }
+  },
+  "member_connected": {
+   "resp": {
+    "type": "connectedToGroupMember",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "phone2",
+     "profile": {
+      "profileId": 1,
+      "displayName": "phone2",
+      "fullName": "",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "famille2",
+     "groupProfile": {
+      "displayName": "famille2",
+      "fullName": "",
+      "groupPreferences": {
+       "directMessages": {
+        "enable": "on"
+       },
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "on"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "member",
+      "memberCategory": "user",
+      "memberStatus": "connected",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "phone2",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "phone2",
+       "fullName": "",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-09T00:00:00Z",
+      "updatedAt": "2026-12-09T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "chatTs": "2026-12-09T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-09T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 3
+     },
+     "membersRequireAttention": 0
+    },
+    "member": {
+     "groupMemberId": 3,
+     "groupId": 1,
+     "indexInGroup": 2,
+     "memberId": "ANON",
+     "memberRole": "admin",
+     "memberCategory": "pre",
+     "memberStatus": "intro-inv",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "unknown"
+     },
+     "localDisplayName": "SimpleX Bridge",
+     "memberProfile": {
+      "profileId": 4,
+      "displayName": "SimpleX Bridge",
+      "fullName": "",
+      "peerType": "bot",
+      "localAlias": ""
+     },
+     "memberContactProfileId": 4,
+     "activeConn": {
+      "connId": 3,
+      "agentConnId": "ANON",
+      "connChatVersion": 22,
+      "peerChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "connLevel": 1,
+      "viaContact": 3,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 3,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-09T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 9,
+      "maxVersion": 22
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "memberPubKey": "ANON"
+    }
+   }
+  },
+  "removed_self": {
+   "resp": {
+    "type": "deletedMemberUser",
+    "user": {
+     "userId": 1,
+     "agentUserId": "1",
+     "userContactId": 1,
+     "localDisplayName": "phone3",
+     "profile": {
+      "profileId": 1,
+      "displayName": "phone3",
+      "fullName": "",
+      "localAlias": ""
+     },
+     "fullPreferences": {
+      "timedMessages": {
+       "allow": "yes"
+      },
+      "fullDelete": {
+       "allow": "no"
+      },
+      "reactions": {
+       "allow": "yes"
+      },
+      "voice": {
+       "allow": "yes"
+      },
+      "files": {
+       "allow": "always"
+      },
+      "calls": {
+       "allow": "yes"
+      },
+      "sessions": {
+       "allow": "no"
+      },
+      "commands": []
+     },
+     "activeUser": true,
+     "activeOrder": 1,
+     "showNtfs": true,
+     "sendRcptsContacts": true,
+     "sendRcptsSmallGroups": true,
+     "autoAcceptMemberContacts": false,
+     "autoAcceptGroupInvitations": false,
+     "userChatRelay": false,
+     "clientService": false
+    },
+    "groupInfo": {
+     "groupId": 1,
+     "useRelays": false,
+     "localDisplayName": "famille2",
+     "groupProfile": {
+      "displayName": "famille2",
+      "fullName": "",
+      "groupPreferences": {
+       "directMessages": {
+        "enable": "on"
+       },
+       "history": {
+        "enable": "on"
+       }
+      }
+     },
+     "localAlias": "",
+     "fullGroupPreferences": {
+      "timedMessages": {
+       "enable": "off",
+       "ttl": 86400
+      },
+      "directMessages": {
+       "enable": "on"
+      },
+      "fullDelete": {
+       "enable": "off"
+      },
+      "reactions": {
+       "enable": "on"
+      },
+      "voice": {
+       "enable": "on"
+      },
+      "files": {
+       "enable": "on"
+      },
+      "simplexLinks": {
+       "enable": "on"
+      },
+      "reports": {
+       "enable": "on"
+      },
+      "history": {
+       "enable": "on"
+      },
+      "support": {
+       "enable": "on"
+      },
+      "sessions": {
+       "enable": "off"
+      },
+      "comments": {
+       "enable": "off"
+      },
+      "signMessages": {
+       "enable": "off"
+      },
+      "commands": []
+     },
+     "membership": {
+      "groupMemberId": 2,
+      "groupId": 1,
+      "indexInGroup": 1,
+      "memberId": "ANON",
+      "memberRole": "member",
+      "memberCategory": "user",
+      "memberStatus": "removed",
+      "memberSettings": {
+       "showMessages": true
+      },
+      "blockedByAdmin": false,
+      "invitedBy": {
+       "type": "contact",
+       "byContactId": 3
+      },
+      "invitedByGroupMemberId": 1,
+      "localDisplayName": "phone3",
+      "memberProfile": {
+       "profileId": 1,
+       "displayName": "phone3",
+       "fullName": "",
+       "localAlias": ""
+      },
+      "memberContactId": 1,
+      "memberContactProfileId": 1,
+      "memberChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "createdAt": "2026-12-09T00:00:00Z",
+      "updatedAt": "2026-12-09T00:00:00Z",
+      "memberPubKey": "ANON"
+     },
+     "chatSettings": {
+      "enableNtfs": "all",
+      "favorite": false
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "chatTs": "2026-12-09T00:00:00Z",
+     "userMemberProfileSentAt": "2026-12-09T00:00:00Z",
+     "chatTags": [],
+     "groupSummary": {
+      "currentMembers": 3
+     },
+     "membersRequireAttention": 0
+    },
+    "member": {
+     "groupMemberId": 1,
+     "groupId": 1,
+     "indexInGroup": 0,
+     "memberId": "ANON",
+     "memberRole": "owner",
+     "memberCategory": "host",
+     "memberStatus": "connected",
+     "memberSettings": {
+      "showMessages": true
+     },
+     "blockedByAdmin": false,
+     "invitedBy": {
+      "type": "unknown"
+     },
+     "localDisplayName": "phone1",
+     "memberProfile": {
+      "profileId": 3,
+      "displayName": "phone1",
+      "fullName": "",
+      "preferences": {
+       "timedMessages": {
+        "allow": "yes"
+       },
+       "fullDelete": {
+        "allow": "no"
+       },
+       "reactions": {
+        "allow": "yes"
+       },
+       "voice": {
+        "allow": "yes"
+       },
+       "files": {
+        "allow": "always"
+       },
+       "calls": {
+        "allow": "yes"
+       },
+       "sessions": {
+        "allow": "no"
+       },
+       "commands": []
+      },
+      "localAlias": ""
+     },
+     "memberContactId": 3,
+     "memberContactProfileId": 3,
+     "activeConn": {
+      "connId": 2,
+      "agentConnId": "ANON",
+      "connChatVersion": 22,
+      "peerChatVRange": {
+       "minVersion": 9,
+       "maxVersion": 22
+      },
+      "connLevel": 0,
+      "viaGroupLink": false,
+      "connType": "member",
+      "connStatus": {
+       "type": "ready"
+      },
+      "contactConnInitiated": false,
+      "localAlias": "",
+      "entityId": 1,
+      "pqSupport": false,
+      "pqEncryption": false,
+      "authErrCounter": 0,
+      "quotaErrCounter": 0,
+      "createdAt": "2026-12-09T00:00:00Z"
+     },
+     "memberChatVRange": {
+      "minVersion": 9,
+      "maxVersion": 22
+     },
+     "createdAt": "2026-12-09T00:00:00Z",
+     "updatedAt": "2026-12-09T00:00:00Z",
+     "memberPubKey": "ANON"
+    },
+    "withMessages": false,
+    "msgSigned": "verified"
+   }
   }
  }
 }
