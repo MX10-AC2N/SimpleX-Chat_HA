@@ -340,6 +340,14 @@ def normalize_chat_item(
 # CLI event type -> short event name exposed to Home Assistant automations.
 GROUP_MEMBER_EVENTS = {
     "joinedGroupMember": "joined",
+    # What a member (the bot) sees when ANOTHER member arrives: first "connecting", then
+    # connected (real CLI 7.1.5 run). `joinedGroupMember` is what the group owner sees.
+    "joinedGroupMemberConnecting": "joining",
+    "connectedToGroupMember": "connected",
+    # Events about the bot itself. In a real capture `deletedMemberUser.member` is the
+    # member who removed us; `memberRoleUser.member` is documented as our own record.
+    "memberRoleUser": "role_changed",
+    "deletedMemberUser": "removed",
     "leftMember": "left",
     "deletedMember": "removed",
     "memberRole": "role_changed",
@@ -491,8 +499,13 @@ def normalize_group_member_event(
 
     # `deletedMember` carries the removed member under its own key; the
     # other three use `member`.
+    about_self = resp.get("type") in ("memberRoleUser", "deletedMemberUser")
     member = resp.get("deletedMember") if kind == "removed" else resp.get("member")
     member = member if isinstance(member, dict) else {}
+    remover = None
+    if resp.get("type") == "deletedMemberUser":
+        remover = resp.get("member") if isinstance(resp.get("member"), dict) else None
+        member = {}
 
     result: dict[str, Any] = {
         "event": kind,
@@ -503,7 +516,8 @@ def normalize_group_member_event(
         "member": member_display_name(member),
         "member_id": member.get("groupMemberId"),
         "member_role": member.get("memberRole"),
-        "by_member": member_display_name(resp.get("byMember")),
+        "by_member": member_display_name(resp.get("byMember") or remover),
+        "about_self": about_self,
     }
     if kind == "updated":
         previous = resp.get("fromGroup") if isinstance(resp.get("fromGroup"), dict) else {}
