@@ -229,7 +229,7 @@ changes:
 
 | Key           | Description                                              |
 |---------------|----------------------------------------------------------|
-| `event`       | `joined`, `left`, `removed`, `role_changed` or `updated` (group renamed / profile changed) |
+| `event`       | `joined` (seen by the owner), `joining` then `connected` (what the bot sees when another member arrives), `left`, `removed`, `role_changed` or `updated` (group renamed / profile changed) |
 | `alias`, `chat_ref`, `group_name` | The group                            |
 | `member`      | The member concerned                                     |
 | `member_id`, `member_role` | Their id and current role                   |
@@ -237,6 +237,7 @@ changes:
 | `from_role`, `to_role` | Only for `role_changed`                         |
 | `with_messages` | Only for `removed`: their messages were deleted too    |
 | `previous_group_name` | Only for `updated`: the name before the change   |
+| `about_self`  | `true` when the bot itself was promoted/demoted or removed (then `by_member` is who did it) |
 | `raw`         | The untouched CLI event                                  |
 
 Other events:
