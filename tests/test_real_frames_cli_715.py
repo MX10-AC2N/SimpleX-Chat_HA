@@ -82,6 +82,41 @@ class TestRealFrames(unittest.TestCase):
         item = resp("group_system_item")["chatItems"][0]
         self.assertIsNone(mapping.normalize_chat_item(item, TARGETS))
 
+    def test_member_left(self):
+        ev = mapping.normalize_group_member_event(resp("member_left"), TARGETS)
+        self.assertEqual(ev["event"], "left")
+        self.assertEqual(ev["member"], "phone2")
+        self.assertFalse(ev["about_self"])
+
+    def test_member_joined_as_seen_by_the_owner(self):
+        ev = mapping.normalize_group_member_event(resp("member_joined_owner_view"), TARGETS)
+        self.assertEqual(ev["event"], "joined")
+        self.assertEqual(ev["member"], "phone2")
+
+    def test_member_connected(self):
+        ev = mapping.normalize_group_member_event(resp("member_connected"), TARGETS)
+        self.assertEqual(ev["event"], "connected")
+        self.assertEqual(ev["member"], "SimpleX Bridge")
+
+    def test_removed_self_names_the_remover(self):
+        # Real frame: deletedMemberUser.member is who removed us, not us.
+        ev = mapping.normalize_group_member_event(resp("removed_self"), TARGETS)
+        self.assertEqual(ev["event"], "removed")
+        self.assertTrue(ev["about_self"])
+        self.assertIsNone(ev["member"])
+        self.assertEqual(ev["by_member"], "phone1")
+        self.assertIs(ev["with_messages"], False)
+
+    def test_member_role_user_documented_shape(self):
+        # SYNTHETIC (no real capture yet): memberRoleUser as documented, fields from the
+        # docs. Replace by a real frame once a run captures it.
+        frame = {"type": "memberRoleUser", "groupInfo": resp("group_updated")["toGroup"],
+                 "member": {"groupMemberId": 2, "localDisplayName": "SimpleX Bridge"},
+                 "fromRole": "member", "toRole": "admin"}
+        ev = mapping.normalize_group_member_event(frame, TARGETS)
+        self.assertEqual((ev["event"], ev["from_role"], ev["to_role"]), ("role_changed", "member", "admin"))
+        self.assertTrue(ev["about_self"])
+
     def test_group_invitation_and_join_are_not_member_events(self):
         # Not mapped (yet): they must be ignored, not crash.
         for name in ("group_invitation", "user_joined_group"):
