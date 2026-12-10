@@ -93,6 +93,50 @@ reaction back exactly as it was received.
 > be confirmed on a real CLI 7.1.5 (bridge test T15). Until then, prefer
 > `reaction` when answering a received reaction.
 
+### Manage groups
+
+The bot can create and administer groups. Every group service takes either a
+`group_id` (the number after `#` in a chat reference) or a group `alias`.
+
+```yaml
+action: simplex.create_group
+data:
+  name: famille            # one word, no spaces
+response_variable: group   # -> {group_id: 1, name: famille}
+```
+
+```yaml
+action: simplex.add_group_member
+data:
+  group_id: 1
+  contact_alias: alice     # or contact_id: 3
+  role: member             # observer | member | moderator | admin | owner
+```
+
+| Service | What it does |
+|---|---|
+| `create_group` | Creates a group owned by the bot, returns `group_id` and `name` |
+| `add_group_member` | Invites one of the bot's contacts |
+| `list_group_members` | Returns the members (ids, names, roles, status) |
+| `set_group_member_role` | Changes a member's role (`member` = display name or numeric member id) |
+| `remove_group_member` | Removes a member |
+| `leave_group` | The bot leaves the group |
+| `join_group` | Accepts a pending invitation |
+| `rename_group` | Renames the group (one word) |
+
+What changed in a group comes back as `simplex_group_member_changed` events
+(see [Group membership](#group-membership)).
+
+**What is verified.** `create_group`, `add_group_member` (as `member`),
+`set_group_member_role` (as `admin`), `rename_group`, `leave_group`,
+`join_group` and `remove_group_member` use the commands that the bridge's
+ws-validate T17 ran against a real SimpleX CLI 7.1.5, and the events they
+cause were captured. Not yet exercised in a live group: `list_group_members`
+(the real answer shape was checked on an empty group only), the roles
+`observer`, `moderator` and `owner`, and looking a member up by name.
+The bot needs the right to do it: only an admin or an owner can change roles or
+remove members, and only an owner can rename a group.
+
 ### Search across every conversation
 
 ```yaml
