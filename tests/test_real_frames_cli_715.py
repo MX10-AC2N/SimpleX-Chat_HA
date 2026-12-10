@@ -107,6 +107,14 @@ class TestRealFrames(unittest.TestCase):
         self.assertEqual(ev["by_member"], "phone1")
         self.assertIs(ev["with_messages"], False)
 
+    def test_member_removed_by_owner_third_party_view(self):
+        # Real frame (run 2026-12-10): deletedMember as seen by a member who was not removed.
+        ev = mapping.normalize_group_member_event(resp("member_removed_third_party"), TARGETS)
+        self.assertEqual(ev["event"], "removed")
+        self.assertFalse(ev["about_self"])
+        self.assertTrue(ev["member"])
+        self.assertTrue(ev["by_member"])
+
     def test_member_role_user_documented_shape(self):
         # SYNTHETIC (no real capture yet): memberRoleUser as documented, fields from the
         # docs. Replace by a real frame once a run captures it.
