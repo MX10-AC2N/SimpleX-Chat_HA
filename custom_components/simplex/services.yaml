@@ -354,3 +354,214 @@ send_reaction:
       required: false
       selector:
         text:
+
+create_group:
+  name: Create group
+  description: Create a SimpleX group owned by the bot. The name is a single word (no spaces). Returns the new group_id and name.
+  fields:
+    name:
+      name: Name
+      description: Group name, one word.
+      required: true
+      example: "famille"
+      selector:
+        text:
+
+add_group_member:
+  name: Add group member
+  description: Invite one of the bot's contacts into a group. Give the contact as an alias (contact_alias) or a numeric contact_id.
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+    contact_alias:
+      name: Contact alias
+      description: Alias of the contact to invite. Use this or the contact id.
+      required: false
+      example: "alice"
+      selector:
+        text:
+    contact_id:
+      name: Contact id
+      description: Numeric contact id (the number after "@"). Use this or an alias.
+      required: false
+      example: 3
+      selector:
+        number:
+          min: 1
+          mode: box
+    role:
+      name: Role
+      description: observer can only read, member can write, moderator can moderate, admin manages members, owner has full control.
+      required: false
+      default: member
+      selector:
+        select:
+          options: [observer, member, moderator, admin, owner]
+
+list_group_members:
+  name: List group members
+  description: List the members of a group (group member ids, names, roles, status). Returns the list as the service response.
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+
+set_group_member_role:
+  name: Set group member role
+  description: Change a member's role in a group. Requires the bot to be an admin or owner.
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+    member:
+      name: Member
+      description: The member's display name, or the numeric group member id shown by list_group_members.
+      required: true
+      example: "phone1"
+      selector:
+        text:
+    role:
+      name: Role
+      description: observer can only read, member can write, moderator can moderate, admin manages members, owner has full control.
+      required: true
+      selector:
+        select:
+          options: [observer, member, moderator, admin, owner]
+
+remove_group_member:
+  name: Remove group member
+  description: Remove a member from a group. Requires the bot to be an admin or owner.
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+    member:
+      name: Member
+      description: The member's display name, or the numeric group member id shown by list_group_members.
+      required: true
+      example: "phone1"
+      selector:
+        text:
+
+leave_group:
+  name: Leave group
+  description: Make the bot leave a group.
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+
+join_group:
+  name: Join group
+  description: Accept a pending group invitation received by the bot (see the simplex_group_member_changed events and list_groups).
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+
+rename_group:
+  name: Rename group
+  description: Rename a group. The new name is a single word (no spaces). Requires the bot to be an owner.
+  fields:
+    alias:
+      name: Group alias
+      description: The friendly name of the group (configured or auto-discovered). Use this or the group id.
+      required: false
+      example: "famille"
+      selector:
+        text:
+    group_id:
+      name: Group id
+      description: Numeric SimpleX group id (the number after "#" in a chat reference). Use this or an alias.
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
+    name:
+      name: New name
+      description: New group name, one word.
+      required: true
+      example: "famille2"
+      selector:
+        text:

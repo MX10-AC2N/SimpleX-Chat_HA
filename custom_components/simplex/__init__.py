@@ -35,6 +35,14 @@ from .const import (
     EVENT_TARGETS_UPDATED,
     PLATFORMS,
     SERVICE_ACCEPT_INVITE,
+    SERVICE_ADD_GROUP_MEMBER,
+    SERVICE_CREATE_GROUP,
+    SERVICE_JOIN_GROUP,
+    SERVICE_LEAVE_GROUP,
+    SERVICE_LIST_GROUP_MEMBERS,
+    SERVICE_REMOVE_GROUP_MEMBER,
+    SERVICE_RENAME_GROUP,
+    SERVICE_SET_GROUP_MEMBER_ROLE,
     SERVICE_CREATE_INVITE,
     SERVICE_ACTIVITY_STATS,
     SERVICE_LIST_CONTACTS,
@@ -69,7 +77,7 @@ from .stats import (
     summary as activity_summary,
 )
 from .targets import SimplexTargetRegistry
-from .websocket_client import SimplexWsClient, SimplexWsError
+from .websocket_client import GROUP_ROLES, SimplexWsClient, SimplexWsError
 from . import ws_api
 
 _LOGGER = logging.getLogger(__name__)
@@ -735,6 +743,33 @@ def _apply_message_to_registry(
 # ------------------------------------------------------------------
 
 
+def _ref_id(hass: HomeAssistant, data: dict[str, Any], alias: str | None, prefix: str, what: str) -> int:
+    """Numeric id behind an alias whose chat_ref is "@<id>" (contact) or "#<id>" (group)."""
+    target = (data.get("targets") or {}).get(alias) if alias else None
+    chat_ref = (target or {}).get("chat_ref") or ""
+    if not chat_ref.startswith(prefix) or not chat_ref[1:].isdigit():
+        raise HomeAssistantError(f"Alias {alias!r} is not a {what} with a known id")
+    return int(chat_ref[1:])
+
+
+def _group_call(hass: HomeAssistant, call: ServiceCall) -> tuple[SimplexWsClient, int]:
+    """Client and numeric group id of a group service call (`group_id` or a group `alias`)."""
+    alias = call.data.get("alias")
+    group_id = call.data.get("group_id")
+    if bool(alias) == bool(group_id):
+        raise HomeAssistantError("Give either 'group_id' or a group 'alias', not both or neither")
+    data = _get_entry_data_for_alias(hass, alias) if alias else _get_entry_data(
+        hass, call.data.get("entry_id")
+    )
+    if not group_id:
+        group_id = _ref_id(hass, data, alias, "#", "group")
+    return data["client"], group_id
+
+
+def _group_client_error(err: SimplexWsError) -> HomeAssistantError:
+    return HomeAssistantError(str(err))
+
+
 def _client_and_chat_ref(
     hass: HomeAssistant, call: ServiceCall
 ) -> tuple[SimplexWsClient, str]:
@@ -827,6 +862,72 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         except SimplexWsError as err:
             raise HomeAssistantError(str(err)) from err
+
+    async def handle_create_group(call: ServiceCall) -> dict[str, Any]:
+        data = _get_entry_data(hass, call.data.get("entry_id"))
+        try:
+            return await data["client"].create_group(call.data["name"])
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+
+    async def handle_add_group_member(call: ServiceCall) -> None:
+        client, group_id = _group_call(hass, call)
+        contact_id = call.data.get("contact_id")
+        contact_alias = call.data.get("contact_alias")
+        if bool(contact_id) == bool(contact_alias):
+            raise HomeAssistantError("Give either 'contact_id' or 'contact_alias', not both or neither")
+        if not contact_id:
+            data = _get_entry_data_for_alias(hass, contact_alias)
+            contact_id = _ref_id(hass, data, contact_alias, "@", "contact")
+        try:
+            await client.add_group_member(group_id, contact_id, call.data["role"])
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+
+    async def handle_list_group_members(call: ServiceCall) -> dict[str, Any]:
+        client, group_id = _group_call(hass, call)
+        try:
+            members = await client.list_group_members(group_id)
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+        return {"group_id": group_id, "members": members}
+
+    async def handle_set_group_member_role(call: ServiceCall) -> None:
+        client, group_id = _group_call(hass, call)
+        try:
+            member_id = await client.resolve_group_member_id(group_id, call.data["member"])
+            await client.set_group_member_role(group_id, member_id, call.data["role"])
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+
+    async def handle_remove_group_member(call: ServiceCall) -> None:
+        client, group_id = _group_call(hass, call)
+        try:
+            member_id = await client.resolve_group_member_id(group_id, call.data["member"])
+            await client.remove_group_member(group_id, member_id)
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+
+    async def handle_leave_group(call: ServiceCall) -> None:
+        client, group_id = _group_call(hass, call)
+        try:
+            await client.leave_group(group_id)
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+
+    async def handle_join_group(call: ServiceCall) -> None:
+        client, group_id = _group_call(hass, call)
+        try:
+            await client.join_group(group_id)
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
+
+    async def handle_rename_group(call: ServiceCall) -> None:
+        client, group_id = _group_call(hass, call)
+        try:
+            await client.rename_group(group_id, call.data["name"])
+        except SimplexWsError as err:
+            raise _group_client_error(err) from err
 
     async def handle_create_invite(call: ServiceCall) -> dict[str, Any]:
         entry_id = call.data.get("entry_id")
@@ -1084,6 +1185,118 @@ def _register_services(hass: HomeAssistant) -> None:
         handle_list_contacts,
         schema=vol.Schema({vol.Optional("entry_id"): cv.string}),
         supports_response=True,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CREATE_GROUP,
+        handle_create_group,
+        schema=vol.Schema(
+            {
+                vol.Required("name"): cv.string,
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+        supports_response=True,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_ADD_GROUP_MEMBER,
+        handle_add_group_member,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Optional("contact_id"): cv.positive_int,
+                vol.Optional("contact_alias"): cv.string,
+                vol.Optional("role", default="member"): vol.In(GROUP_ROLES),
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_LIST_GROUP_MEMBERS,
+        handle_list_group_members,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+        supports_response=True,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_GROUP_MEMBER_ROLE,
+        handle_set_group_member_role,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Required("member"): vol.Any(cv.positive_int, cv.string),
+                vol.Required("role"): vol.In(GROUP_ROLES),
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_REMOVE_GROUP_MEMBER,
+        handle_remove_group_member,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Required("member"): vol.Any(cv.positive_int, cv.string),
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_LEAVE_GROUP,
+        handle_leave_group,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_JOIN_GROUP,
+        handle_join_group,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RENAME_GROUP,
+        handle_rename_group,
+        schema=vol.Schema(
+            {
+                vol.Optional("alias"): cv.string,
+                vol.Optional("group_id"): cv.positive_int,
+                vol.Required("name"): cv.string,
+                vol.Optional("entry_id"): cv.string,
+            }
+        ),
     )
 
     hass.services.async_register(

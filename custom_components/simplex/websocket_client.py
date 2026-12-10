@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import secrets
 import time
 from collections.abc import Callable
@@ -22,6 +23,10 @@ RECONNECT_MAX_DELAY = 60.0
 IMAGE_SUFFIXES = frozenset(
     {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".heif"}
 )
+
+
+GROUP_ROLES = ("observer", "member", "moderator", "admin", "owner")
+_GROUP_NAME_RE = re.compile(r"^[^\s#@/]\S*$")
 
 
 class SimplexWsError(Exception):
@@ -670,6 +675,128 @@ class SimplexWsClient:
             f"{json.dumps(reaction, separators=(',', ':'))}"
         )
         return await self._rpc_cmd(cmd, timeout=timeout)
+
+    # ------------------------------------------------------------------
+    # Group management
+    # ------------------------------------------------------------------
+    # Verified end to end against a real SimpleX CLI 7.1.5 (bridge ws-validate T17,
+    # runs of 2026-12-10): /group, /_add (member), /_member role (admin), /gp,
+    # /_leave, /_join, /_remove. Only checked against the real binary locally, not
+    # in a live group: /_members (answers `groupMembers`, members under group.members)
+    # and the roles observer, moderator and owner (accepted by the command parser).
+
+    @staticmethod
+    def _positive_id(value: Any, what: str) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise SimplexWsError(f"{what} must be a positive integer")
+        return value
+
+    @staticmethod
+    def _group_name(name: Any) -> str:
+        """A SimpleX group name is a single word: no spaces, no leading #, @ or /."""
+        if not isinstance(name, str) or not _GROUP_NAME_RE.match(name):
+            raise SimplexWsError(
+                "A group name must be one word (no spaces, not starting with #, @ or /)"
+            )
+        return name
+
+    @staticmethod
+    def _role(role: Any) -> str:
+        if role not in GROUP_ROLES:
+            raise SimplexWsError(f"Unknown group role {role!r} (use one of {', '.join(GROUP_ROLES)})")
+        return role
+
+    async def create_group(self, name: str, timeout: float = 30.0) -> dict[str, Any]:
+        """Create a group owned by the bot: `/group <name>` (answers `groupCreated`)."""
+        name = self._group_name(name)
+        resp = await self._rpc_cmd(f"/group {name}", timeout=timeout)
+        info = resp.get("groupInfo") if isinstance(resp.get("groupInfo"), dict) else {}
+        group_id = info.get("groupId")
+        if group_id is None:
+            raise SimplexWsError(f"Unexpected response to /group: {resp.get('type')!r}")
+        return {"group_id": group_id, "name": info.get("localDisplayName") or name}
+
+    async def add_group_member(
+        self, group_id: int, contact_id: int, role: str = "member", timeout: float = 30.0
+    ) -> dict[str, Any]:
+        """Invite one of the bot's contacts: `/_add #<groupId> <contactId> <role>`."""
+        cmd = (
+            f"/_add #{self._positive_id(group_id, 'group_id')} "
+            f"{self._positive_id(contact_id, 'contact_id')} {self._role(role)}"
+        )
+        return await self._rpc_cmd(cmd, timeout=timeout)
+
+    async def list_group_members(self, group_id: int, timeout: float = 15.0) -> list[dict[str, Any]]:
+        """Members of a group: `/_members #<groupId>` (answers `groupMembers`)."""
+        resp = await self._rpc_cmd(
+            f"/_members #{self._positive_id(group_id, 'group_id')}", timeout=timeout
+        )
+        group = resp.get("group") if isinstance(resp.get("group"), dict) else {}
+        members = group.get("members") or []
+        return members if isinstance(members, list) else []
+
+    async def resolve_group_member_id(self, group_id: int, member: int | str) -> int:
+        """A groupMemberId given as a number, or looked up by display name."""
+        if isinstance(member, int) and not isinstance(member, bool):
+            return self._positive_id(member, "member")
+        if isinstance(member, str) and member.isdigit():
+            return self._positive_id(int(member), "member")
+        wanted = str(member).strip().lstrip("@")
+        matches = [
+            m for m in await self.list_group_members(group_id)
+            if wanted in (m.get("localDisplayName"), (m.get("memberProfile") or {}).get("displayName"))
+        ]
+        if len(matches) != 1:
+            raise SimplexWsError(
+                f"Member {member!r} not found in group {group_id}" if not matches
+                else f"Several members named {member!r} in group {group_id}: use the numeric member id"
+            )
+        return self._positive_id(matches[0].get("groupMemberId"), "member")
+
+    async def set_group_member_role(
+        self, group_id: int, member_id: int, role: str, timeout: float = 30.0
+    ) -> dict[str, Any]:
+        """Change a member's role: `/_member role #<groupId> <groupMemberId> <role>`."""
+        cmd = (
+            f"/_member role #{self._positive_id(group_id, 'group_id')} "
+            f"{self._positive_id(member_id, 'member_id')} {self._role(role)}"
+        )
+        return await self._rpc_cmd(cmd, timeout=timeout)
+
+    async def remove_group_member(
+        self, group_id: int, member_id: int, timeout: float = 30.0
+    ) -> dict[str, Any]:
+        """Remove a member: `/_remove #<groupId> <groupMemberId>`."""
+        cmd = (
+            f"/_remove #{self._positive_id(group_id, 'group_id')} "
+            f"{self._positive_id(member_id, 'member_id')}"
+        )
+        return await self._rpc_cmd(cmd, timeout=timeout)
+
+    async def leave_group(self, group_id: int, timeout: float = 30.0) -> dict[str, Any]:
+        """Leave a group: `/_leave #<groupId>`."""
+        return await self._rpc_cmd(
+            f"/_leave #{self._positive_id(group_id, 'group_id')}", timeout=timeout
+        )
+
+    async def join_group(self, group_id: int, timeout: float = 60.0) -> dict[str, Any]:
+        """Accept a pending group invitation: `/_join #<groupId>`."""
+        return await self._rpc_cmd(
+            f"/_join #{self._positive_id(group_id, 'group_id')}", timeout=timeout
+        )
+
+    async def rename_group(self, group_id: int, new_name: str, timeout: float = 30.0) -> dict[str, Any]:
+        """Rename a group: `/gp <current name> <new name>` (the CLI addresses it by name)."""
+        new_name = self._group_name(new_name)
+        group_id = self._positive_id(group_id, "group_id")
+        current = None
+        for g in await self.list_groups(timeout=timeout):
+            if g.get("groupId") == group_id:
+                current = g.get("localDisplayName")
+                break
+        if not current:
+            raise SimplexWsError(f"Group {group_id} not found")
+        return await self._rpc_cmd(f"/gp {current} {new_name}", timeout=timeout)
 
     @staticmethod
     def content_type_for(file_path: str) -> str:
