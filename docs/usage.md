@@ -127,15 +127,16 @@ data:
 What changed in a group comes back as `simplex_group_member_changed` events
 (see [Group membership](#group-membership)).
 
-**What is verified.** `create_group`, `add_group_member` (as `member`),
-`set_group_member_role` (as `admin`), `rename_group`, `leave_group`,
-`join_group` and `remove_group_member` use the commands that the bridge's
-ws-validate T17 ran against a real SimpleX CLI 7.1.5, and the events they
-cause were captured. Not yet exercised in a live group: `list_group_members`
-(the real answer shape was checked on an empty group only), the roles
-`observer`, `moderator` and `owner`, and looking a member up by name.
-The bot needs the right to do it: only an admin or an owner can change roles or
-remove members, and only an owner can rename a group.
+**What is verified.** Bridge test T18 ran every command behind these services
+against a real SimpleX CLI 7.1.5 (2026-12-10): group creation, invitation,
+`list_group_members` (fields `groupMemberId`, `localDisplayName`, `memberRole`,
+`memberStatus`; the bot itself is not listed), role changes to `observer`,
+`moderator`, `admin` and `owner` (each confirmed by the member list), rename,
+removal and leaving. A member given as a name resolves when exactly one member
+has that name. The promoted member sees a `memberRole` event.
+Not verified: mentions, and what happens when the bot lacks the right to act
+(only an admin or an owner can change roles or remove members, only an owner can
+rename a group).
 
 ### Search across every conversation
 
