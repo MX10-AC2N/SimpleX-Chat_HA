@@ -22,6 +22,8 @@ murale, et une cible pour les assistants vocaux et les agents IA.
 - 🔎 Auto-découverte — les contacts et les groupes apparaissent d'eux-mêmes, plus de lien d'invitation à coller pour chacun
 - 🔔 Une entité `notify.*` par contact ou groupe
 - 💬 Messages entrants sous forme d'événements et de capteurs
+- 👥 Gestion de groupes : créer, inviter, rôles, renommer, retirer, quitter — et `@mentions`
+- 😀 Réactions et 🎤 messages vocaux, envoyés et reçus
 - ⚡ Suivi de connexion en direct — un contact accepté pendant que HA tourne apparaît immédiatement
 
 **Contenu**
@@ -31,7 +33,7 @@ murale, et une cible pour les assistants vocaux et les agents IA.
 
 **Home Assistant**
 - 📇 Un device par contact : dernier message, compteur de non-lus, connectivité
-- 🧩 10 services : envoi, recherche, statistiques, invitations, rafraîchissement, marquer comme lu…
+- 🧩 21 services : envoi (avec @mentions), vocaux, réactions, fichiers, recherche, statistiques, invitations, gestion de groupes…
 - 🤖 Deux outils Assist/LLM : `send_simplex_message` et `search_simplex_messages`
 - 📦 11 tableaux de bord prêts à l'emploi, du mur d'état au messager Glass
 - 🌍 Français et anglais

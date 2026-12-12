@@ -22,6 +22,8 @@ assistants and AI agents.
 - 🔎 Auto-discovery — contacts and groups appear on their own, no invitation link to paste for each of them
 - 🔔 One `notify.*` entity per contact or group
 - 💬 Incoming messages as events and sensors
+- 👥 Group management: create, invite, roles, rename, remove, leave — and `@mentions`
+- 😀 Reactions and 🎤 voice messages, sent and received
 - ⚡ Live connection tracking — a contact accepted while HA runs shows up immediately
 
 **Content**
@@ -31,7 +33,7 @@ assistants and AI agents.
 
 **Home Assistant**
 - 📇 One device per contact: last message, unread counter, connectivity
-- 🧩 10 services: send, search, statistics, invitations, refresh, mark as read…
+- 🧩 21 services: send (with @mentions), voice, reactions, files, search, statistics, invitations, group management…
 - 🤖 Two Assist/LLM tools: `send_simplex_message` and `search_simplex_messages`
 - 📦 11 ready-to-use dashboards, from a status wall to a Glass messenger
 - 🌍 English and French
