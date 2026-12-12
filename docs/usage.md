@@ -134,9 +134,36 @@ against a real SimpleX CLI 7.1.5 (2026-12-10): group creation, invitation,
 `moderator`, `admin` and `owner` (each confirmed by the member list), rename,
 removal and leaving. A member given as a name resolves when exactly one member
 has that name. The promoted member sees a `memberRole` event.
-Not verified: mentions, and what happens when the bot lacks the right to act
+Not verified: what happens when the bot lacks the right to act
 (only an admin or an owner can change roles or remove members, only an owner can
 rename a group).
+
+### Mention members
+
+In a group, `send_message` can mention members. Give their names in `mentions`
+and write `@name` in the message:
+
+```yaml
+action: simplex.send_message
+data:
+  alias: famille
+  message: "@phone1 dinner is ready"
+  mentions: [phone1]
+```
+
+A name with spaces is rewritten `@'Jean Paul'` for you. The name must match exactly
+one member of the group (see `list_group_members`); an unknown member or a
+message without the matching `@name` is refused, and a mention is never sent
+as plain text by mistake. Mentions only work in groups.
+
+An incoming mention shows up in `simplex_message_received` as `mentions`, and
+`mentioned: true` when it is the bot that was named (handy for "reply only when
+someone calls me" automations).
+
+**What is verified.** The command syntax, the refusal of an unknown member
+(`invalidMention`) and the shape of the sent item (`mentions`, `formattedText`)
+were checked on a real CLI 7.1.5; the names with spaces too. The bridge test T19
+checks both directions with a second client; its first real run is still to come.
 
 ### Search across every conversation
 
@@ -228,6 +255,8 @@ automation:
 | `timestamp`    | Message timestamp                           |
 | `edited`       | Whether the message was edited              |
 | `file`         | Attachment metadata (name, size, media URL) |
+| `mentions`     | Names of the members mentioned with `@`    |
+| `mentioned`    | `true` when the bot itself is mentioned     |
 
 A voice message arrives as a normal message whose `file.kind` is `voice`;
 its length in seconds is in `file.duration` when the CLI provides it.
