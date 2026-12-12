@@ -1,7 +1,7 @@
 {
   "name": "simplex-glass-messenger",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.7.0",
   "type": "module",
   "description": "Source of custom:simplex-messenger-card. `npm run build` writes the committed bundle into custom_components/simplex/cards/.",
   "scripts": {
