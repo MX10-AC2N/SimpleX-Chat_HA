@@ -1,6 +1,9 @@
 {
   "domain": "simplex",
   "name": "SimpleX Chat",
+  "after_dependencies": [
+    "lovelace"
+  ],
   "categories": [
     "messaging_notifications.chat_apps"
   ],
@@ -21,8 +24,5 @@
     "custom_components.simplex"
   ],
   "requirements": [],
-  "version": "2.7.0",
-  "after_dependencies": [
-    "lovelace"
-  ]
+  "version": "2.7.0"
 }
