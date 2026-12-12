@@ -189,3 +189,84 @@ class TestTargetResolution(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMentions(unittest.TestCase):
+    def setUp(self) -> None:
+        self.s = _Scripted({"/_members": {"type": "groupMembers", "group": {"members": MEMBERS + [
+            {"groupMemberId": 8, "localDisplayName": "Jean Paul"}]}}})
+
+    def prepare(self, text, names):
+        return run(self.s.client.prepare_mentions(1, text, names))
+
+    def test_plain_name(self) -> None:
+        self.assertEqual(self.prepare("@phone1 bonjour", ["phone1"]), ("@phone1 bonjour", {"phone1": 4}))
+
+    def test_leading_at_in_the_list_is_accepted(self) -> None:
+        self.assertEqual(self.prepare("@phone3 hi", ["@phone3"])[1], {"phone3": 5})
+
+    def test_name_with_spaces_is_quoted(self) -> None:
+        text, mentions = self.prepare("@Jean Paul bonjour", ["Jean Paul"])
+        self.assertEqual((text, mentions), ("@'Jean Paul' bonjour", {"Jean Paul": 8}))
+
+    def test_already_quoted_name_is_kept(self) -> None:
+        self.assertEqual(self.prepare("@'Jean Paul' hi", ["Jean Paul"])[0], "@'Jean Paul' hi")
+
+    def test_several(self) -> None:
+        _, m = self.prepare("@phone1 et @phone3", ["phone1", "phone3"])
+        self.assertEqual(m, {"phone1": 4, "phone3": 5})
+
+    def test_errors(self) -> None:
+        for text, names in (("@phone1 x", ["nobody"]), ("pas de mention", ["phone1"]),
+                            ("@a x", ["it's"]), ("x", [""])):
+            with self.assertRaises(SimplexWsError):
+                self.prepare(text, names)
+
+    def test_send_text_carries_the_mentions(self) -> None:
+        run(self.s.client.send_text("#1", "@phone1 hi", mentions={"phone1": 4}))
+        cmd = self.s.cmds[-1]
+        self.assertTrue(cmd.startswith("/_send #1 json "))
+        self.assertIn('"mentions":{"phone1":4}', cmd)
+
+    def test_failed_send_with_mentions_never_falls_back_to_the_legacy_syntax(self) -> None:
+        s = _Scripted()
+
+        async def boom(cmd, timeout=30.0):
+            s.cmds.append(cmd)
+            raise SimplexWsError("invalidMention")
+
+        s.client._rpc_cmd = boom  # type: ignore[method-assign]
+        with self.assertRaises(SimplexWsError):
+            run(s.client.send_text("#1", "@phone1 hi", mentions={"phone1": 4}))
+        self.assertEqual(len(s.cmds), 1)
+
+
+# Shape of a group item with mentions as the real CLI 7.1.5 returned it for the bot's own
+# message (local run); the receiver's copy differs by chatDir and meta.userMention.
+MENTION_ITEM = {
+    "chatInfo": {"type": "group", "groupInfo": {"groupId": 1, "localDisplayName": "mgroup"}},
+    "chatItem": {
+        "chatDir": {"type": "groupRcv", "groupMember": {"groupMemberId": 6, "localDisplayName": "phone1"}},
+        "meta": {"itemId": 12, "itemText": "@Tester salut", "userMention": True},
+        "content": {"type": "rcvMsgContent", "msgContent": {"type": "text", "text": "@Tester salut"}},
+        "mentions": {"Tester": {"memberId": "ANON", "memberRef": {
+            "groupMemberId": 1, "displayName": "Tester", "localAlias": "", "memberRole": "owner"}}},
+        "formattedText": [{"format": {"type": "mention", "memberName": "Tester"}, "text": "@Tester"},
+                          {"text": " salut"}],
+    },
+}
+
+
+class TestMentionEvents(unittest.TestCase):
+    def test_incoming_item_exposes_mentions(self) -> None:
+        from custom_components.simplex import mapping
+        out = mapping.normalize_chat_item(MENTION_ITEM, {})
+        self.assertEqual(out["mentions"], ["Tester"])
+        self.assertIs(out["mentioned"], True)
+
+    def test_item_without_mention(self) -> None:
+        from custom_components.simplex import mapping
+        item = {**MENTION_ITEM, "chatItem": {**MENTION_ITEM["chatItem"], "mentions": {},
+                "meta": {"itemId": 13, "userMention": False}}}
+        out = mapping.normalize_chat_item(item, {})
+        self.assertEqual((out["mentions"], out["mentioned"]), ([], False))
