@@ -315,6 +315,11 @@ def normalize_chat_item(
         "item_id": chat_item.get("itemId") or meta.get("itemId"),
         "timestamp": meta.get("itemTs") or meta.get("createdAt"),
         "edited": bool(meta.get("itemEdited")),
+        # @mentions (CLI 7.1.5, real frames): `mentions` maps each mentioned name to
+        # {memberId, memberRef}; `meta.userMention` is true when the bot is one of them.
+        "mentions": sorted(chat_item.get("mentions") or {})
+        if isinstance(chat_item.get("mentions"), dict) else [],
+        "mentioned": meta.get("userMention") is True,
     }
 
 

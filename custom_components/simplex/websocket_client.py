@@ -553,26 +553,68 @@ class SimplexWsClient:
             )
         raise SimplexWsError("Could not extract invitation link from response")
 
-    async def send_text(self, chat_ref: str, text: str, timeout: float = 30.0) -> dict[str, Any]:
+    async def send_text(
+        self,
+        chat_ref: str,
+        text: str,
+        timeout: float = 30.0,
+        mentions: dict[str, int] | None = None,
+    ) -> dict[str, Any]:
         """Send a plain text message (APISendMessages – official Bot API v7.1).
 
         Official syntax:
-          /_send <chat_ref> json [{"msgContent":{"type":"text","text":"..."}}]
+          /_send <chat_ref> json [{"msgContent":{"type":"text","text":"..."},"mentions":{}}]
+
+        `mentions` maps a member name to its groupMemberId; the text must contain
+        `@name` (or `@'name with spaces'`). Verified on a real CLI 7.1.5 (bridge T19).
         """
         # `mentions: {}` is part of the officially documented ComposedMessage
         # shape (see simplex-chat-client/typescript/src/client.ts,
         # apiSendTextMessage) — included for parity even though the Haskell
         # field may be optional, since an extra documented field is lower
         # risk than a missing one on CLI versions where it isn't.
-        composed = [{"msgContent": {"type": "text", "text": text}, "mentions": {}}]
+        composed = [{"msgContent": {"type": "text", "text": text}, "mentions": mentions or {}}]
         cmd = f"/_send {chat_ref} json {json.dumps(composed, separators=(',', ':'))}"
         try:
             return await self._rpc_cmd(cmd, timeout=timeout)
         except SimplexWsError as err:
+            if mentions:
+                raise  # the legacy syntax cannot carry mentions: never send it silently without them
             _LOGGER.debug("send_text: modern /_send failed (%s), trying legacy CLI syntax", err)
             safe_text = text.replace('"', '\\"')
             legacy_cmd = f'{chat_ref} "{safe_text}"'
             return await self._rpc_cmd(legacy_cmd, timeout=timeout)
+
+    async def prepare_mentions(
+        self, group_id: int, text: str, names: list[str]
+    ) -> tuple[str, dict[str, int]]:
+        """Resolve member names to ids and normalise the `@name` tokens in `text`.
+
+        A name with spaces is written `@'name'` for the CLI; plain `@name` written
+        by the caller is rewritten. The name must match exactly one member.
+        """
+        members = await self.list_group_members(group_id)
+        out: dict[str, int] = {}
+        for raw in names:
+            name = str(raw).strip().lstrip("@").strip("'")
+            if not name or "'" in name:
+                raise SimplexWsError(f"Invalid member name for a mention: {raw!r}")
+            matches = [m for m in members if name in (
+                m.get("localDisplayName"), (m.get("memberProfile") or {}).get("displayName"))]
+            if len(matches) != 1:
+                raise SimplexWsError(
+                    f"Member {name!r} not found in group {group_id}" if not matches
+                    else f"Several members named {name!r} in group {group_id}")
+            plain, quoted = f"@{name}", f"@'{name}'"
+            if re.search(r"\s", name):
+                if quoted not in text:
+                    if plain not in text:
+                        raise SimplexWsError(f"The message must contain {plain} to mention {name!r}")
+                    text = text.replace(plain, quoted)
+            elif plain not in text:
+                raise SimplexWsError(f"The message must contain {plain} to mention {name!r}")
+            out[name] = self._positive_id(matches[0].get("groupMemberId"), "member")
+        return text, out
 
     async def send_file(
         self,

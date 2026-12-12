@@ -811,8 +811,16 @@ def _register_services(hass: HomeAssistant) -> None:
         if not chat_ref:
             raise HomeAssistantError(f"Alias '{alias}' has no chat_ref")
         full = f"{title}: {message}" if title else message
+        mention_names = call.data.get("mentions") or []
         try:
-            await client.send_text(chat_ref, full)
+            mention_map: dict[str, int] = {}
+            if mention_names:
+                if not chat_ref.startswith("#") or not chat_ref[1:].isdigit():
+                    raise HomeAssistantError("'mentions' only works in a group chat")
+                full, mention_map = await client.prepare_mentions(
+                    int(chat_ref[1:]), full, mention_names
+                )
+            await client.send_text(chat_ref, full, mentions=mention_map or None)
         except SimplexWsError as err:
             raise HomeAssistantError(str(err)) from err
 
@@ -1119,6 +1127,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 vol.Optional("chat_ref"): cv.string,
                 vol.Required("message"): cv.string,
                 vol.Optional("title"): cv.string,
+                vol.Optional("mentions"): vol.All(cv.ensure_list, [cv.string]),
                 vol.Optional("entry_id"): cv.string,
             }
         ),

@@ -30,6 +30,13 @@ send_message:
       example: "Home Alert"
       selector:
         text:
+    mentions:
+      name: Mentions
+      description: Group chats only. Names of the members to mention. The message must contain @name for each (a name with spaces is rewritten @'name'). List the members with list_group_members.
+      required: false
+      example: '["phone1"]'
+      selector:
+        object:
     entry_id:
       name: Config entry ID
       description: Optional. Required only if you have multiple SimpleX integrations.
