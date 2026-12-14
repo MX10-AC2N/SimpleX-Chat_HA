@@ -61,6 +61,8 @@ class SimplexUploadView(HomeAssistantView):
       - alias     : configured SimpleX alias to send to (required)
       - kind      : "audio", "video" or "image" (optional — inferred from
                     the file extension when omitted)
+      - duration  : length in seconds of a recording; with kind "audio" it makes
+                    the upload a voice message instead of a plain file
       - file      : the recorded blob / the picked picture (required)
       - entry_id  : optional, only needed with several SimpleX entries configured
     """
@@ -171,10 +173,21 @@ class SimplexUploadView(HomeAssistantView):
                 {"success": False, "error": f"Alias '{alias}' has no chat_ref"}, status=400
             )
 
+        client = entry_data["client"]
         try:
-            await entry_data["client"].send_file(
-                chat_ref, str(dest_path), content_type=kind
-            )
+            if kind == "audio":
+                # SimpleX has no "audio" message type: a recording is either
+                # a voice message (needs its length) or a plain file.
+                try:
+                    duration = int(round(float(str(data.get("duration", "")).strip())))
+                except ValueError:
+                    duration = 0
+                if duration >= 1 and hasattr(client, "send_voice"):
+                    await client.send_voice(chat_ref, str(dest_path), min(duration, 600))
+                else:
+                    await client.send_file(chat_ref, str(dest_path), content_type="file")
+            else:
+                await client.send_file(chat_ref, str(dest_path), content_type=kind)
         except SimplexWsError as exc:
             return web.json_response({"success": False, "error": str(exc)}, status=502)
 

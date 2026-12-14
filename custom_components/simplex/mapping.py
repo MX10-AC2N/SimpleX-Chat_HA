@@ -320,7 +320,25 @@ def normalize_chat_item(
         "mentions": sorted(chat_item.get("mentions") or {})
         if isinstance(chat_item.get("mentions"), dict) else [],
         "mentioned": meta.get("userMention") is True,
+        # Reactions already on the item (CIReactionCount, CLI 7.1.5 real frames).
+        "reactions": _reaction_counts(chat_item.get("reactions")),
     }
+
+
+def _reaction_counts(raw: Any) -> list[dict[str, Any]]:
+    """`[{reaction:{type:emoji,emoji}, userReacted, totalReacted}]` -> `[{emoji,count,mine}]`."""
+    out: list[dict[str, Any]] = []
+    if not isinstance(raw, list):
+        return out
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        reaction = entry.get("reaction")
+        emoji = reaction.get("emoji") if isinstance(reaction, dict) else None
+        count = entry.get("totalReacted")
+        if isinstance(emoji, str) and emoji and isinstance(count, int) and count > 0:
+            out.append({"emoji": emoji, "count": count, "mine": entry.get("userReacted") is True})
+    return out
 
 
 # ---------------------------------------------------------------------------

@@ -27,17 +27,7 @@ _FLAG = "cards_registered"
 
 # stem -> (title, icon)
 CATALOG: dict[str, tuple[str, str]] = {
-    "simplex_auto_fr": ("SimpleX (auto, FR)", "mdi:message-lock"),
-    "simplex_auto_en": ("SimpleX (auto, EN)", "mdi:message-lock"),
-    "simplex_messenger_fr": ("SimpleX Messenger (FR)", "mdi:message-lock"),
-    "simplex_messenger_en": ("SimpleX Messenger (EN)", "mdi:message-lock"),
-    "simplex_fr": ("SimpleX Chat (FR)", "mdi:message-text"),
-    "simplex_en": ("SimpleX Chat (EN)", "mdi:message-text"),
-    "simplex_mushroom_fr": ("SimpleX Mushroom (FR)", "mdi:mushroom"),
-    "simplex_mushroom_en": ("SimpleX Mushroom (EN)", "mdi:mushroom"),
-    "simplex_android_home_fr": ("SimpleX Android accueil (FR)", "mdi:cellphone"),
-    "simplex_android_look_fr": ("SimpleX Android chat (FR)", "mdi:cellphone-message"),
-    "simplex_tablet_fr": ("SimpleX Tablette interphone (FR)", "mdi:tablet"),
+    "simplex_messenger": ("SimpleX", "mdi:message-lock"),
 }
 
 class DashboardInstallError(Exception):

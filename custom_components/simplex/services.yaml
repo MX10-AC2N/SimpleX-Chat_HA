@@ -237,21 +237,11 @@ install_dashboard:
       name: Dashboard
       description: Bundled dashboard to install.
       required: true
-      example: simplex_auto_fr
+      example: simplex_messenger
       selector:
         select:
           options:
-            - simplex_messenger_fr
-            - simplex_messenger_en
-            - simplex_auto_fr
-            - simplex_auto_en
-            - simplex_fr
-            - simplex_en
-            - simplex_mushroom_fr
-            - simplex_mushroom_en
-            - simplex_android_home_fr
-            - simplex_android_look_fr
-            - simplex_tablet_fr
+            - simplex_messenger
     url_path:
       name: URL path
       description: Optional. Must contain a hyphen. Defaults to the dashboard name with dashes.
