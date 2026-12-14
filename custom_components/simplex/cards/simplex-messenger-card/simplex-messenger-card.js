@@ -3,208 +3,208 @@
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const T = globalThis, B = T.ShadowRoot && (T.ShadyCSS === void 0 || T.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, D = Symbol(), W = /* @__PURE__ */ new WeakMap();
-let ie = class {
-  constructor(e, t, s) {
-    if (this._$cssResult$ = !0, s !== D) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
-    this.cssText = e, this.t = t;
+const q = globalThis, J = q.ShadowRoot && (q.ShadyCSS === void 0 || q.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, tt = Symbol(), at = /* @__PURE__ */ new WeakMap();
+let Ct = class {
+  constructor(t, e, i) {
+    if (this._$cssResult$ = !0, i !== tt) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    this.cssText = t, this.t = e;
   }
   get styleSheet() {
-    let e = this.o;
-    const t = this.t;
-    if (B && e === void 0) {
-      const s = t !== void 0 && t.length === 1;
-      s && (e = W.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), s && W.set(t, e));
+    let t = this.o;
+    const e = this.t;
+    if (J && t === void 0) {
+      const i = e !== void 0 && e.length === 1;
+      i && (t = at.get(e)), t === void 0 && ((this.o = t = new CSSStyleSheet()).replaceSync(this.cssText), i && at.set(e, t));
     }
-    return e;
+    return t;
   }
   toString() {
     return this.cssText;
   }
 };
-const ce = (r) => new ie(typeof r == "string" ? r : r + "", void 0, D), re = (r, ...e) => {
-  const t = r.length === 1 ? r[0] : e.reduce((s, i, n) => s + ((o) => {
-    if (o._$cssResult$ === !0) return o.cssText;
-    if (typeof o == "number") return o;
-    throw Error("Value passed to 'css' function must be a 'css' function result: " + o + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
-  })(i) + r[n + 1], r[0]);
-  return new ie(t, r, D);
-}, de = (r, e) => {
-  if (B) r.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
-  else for (const t of e) {
-    const s = document.createElement("style"), i = T.litNonce;
-    i !== void 0 && s.setAttribute("nonce", i), s.textContent = t.cssText, r.appendChild(s);
+const Bt = (n) => new Ct(typeof n == "string" ? n : n + "", void 0, tt), Mt = (n, ...t) => {
+  const e = n.length === 1 ? n[0] : t.reduce((i, s, o) => i + ((r) => {
+    if (r._$cssResult$ === !0) return r.cssText;
+    if (typeof r == "number") return r;
+    throw Error("Value passed to 'css' function must be a 'css' function result: " + r + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
+  })(s) + n[o + 1], n[0]);
+  return new Ct(e, n, tt);
+}, Ht = (n, t) => {
+  if (J) n.adoptedStyleSheets = t.map((e) => e instanceof CSSStyleSheet ? e : e.styleSheet);
+  else for (const e of t) {
+    const i = document.createElement("style"), s = q.litNonce;
+    s !== void 0 && i.setAttribute("nonce", s), i.textContent = e.cssText, n.appendChild(i);
   }
-}, X = B ? (r) => r : (r) => r instanceof CSSStyleSheet ? ((e) => {
-  let t = "";
-  for (const s of e.cssRules) t += s.cssText;
-  return ce(t);
-})(r) : r;
+}, lt = J ? (n) => n : (n) => n instanceof CSSStyleSheet ? ((t) => {
+  let e = "";
+  for (const i of t.cssRules) e += i.cssText;
+  return Bt(e);
+})(n) : n;
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const { is: pe, defineProperty: ue, getOwnPropertyDescriptor: ge, getOwnPropertyNames: me, getOwnPropertySymbols: fe, getPrototypeOf: be } = Object, M = globalThis, q = M.trustedTypes, _e = q ? q.emptyScript : "", xe = M.reactiveElementPolyfillSupport, w = (r, e) => r, N = { toAttribute(r, e) {
-  switch (e) {
+const { is: It, defineProperty: jt, getOwnPropertyDescriptor: qt, getOwnPropertyNames: Ft, getOwnPropertySymbols: Vt, getPrototypeOf: Gt } = Object, G = globalThis, ct = G.trustedTypes, Kt = ct ? ct.emptyScript : "", Wt = G.reactiveElementPolyfillSupport, N = (n, t) => n, Q = { toAttribute(n, t) {
+  switch (t) {
     case Boolean:
-      r = r ? _e : null;
+      n = n ? Kt : null;
       break;
     case Object:
     case Array:
-      r = r == null ? r : JSON.stringify(r);
+      n = n == null ? n : JSON.stringify(n);
   }
-  return r;
-}, fromAttribute(r, e) {
-  let t = r;
-  switch (e) {
+  return n;
+}, fromAttribute(n, t) {
+  let e = n;
+  switch (t) {
     case Boolean:
-      t = r !== null;
+      e = n !== null;
       break;
     case Number:
-      t = r === null ? null : Number(r);
+      e = n === null ? null : Number(n);
       break;
     case Object:
     case Array:
       try {
-        t = JSON.parse(r);
+        e = JSON.parse(n);
       } catch {
-        t = null;
+        e = null;
       }
   }
-  return t;
-} }, ne = (r, e) => !pe(r, e), F = { attribute: !0, type: String, converter: N, reflect: !1, useDefault: !1, hasChanged: ne };
-Symbol.metadata ??= Symbol("metadata"), M.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-let x = class extends HTMLElement {
-  static addInitializer(e) {
-    this._$Ei(), (this.l ??= []).push(e);
+  return e;
+} }, Et = (n, t) => !It(n, t), dt = { attribute: !0, type: String, converter: Q, reflect: !1, useDefault: !1, hasChanged: Et };
+Symbol.metadata ??= Symbol("metadata"), G.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+let T = class extends HTMLElement {
+  static addInitializer(t) {
+    this._$Ei(), (this.l ??= []).push(t);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(e, t = F) {
-    if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
-      const s = Symbol(), i = this.getPropertyDescriptor(e, s, t);
-      i !== void 0 && ue(this.prototype, e, i);
+  static createProperty(t, e = dt) {
+    if (e.state && (e.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(t) && ((e = Object.create(e)).wrapped = !0), this.elementProperties.set(t, e), !e.noAccessor) {
+      const i = Symbol(), s = this.getPropertyDescriptor(t, i, e);
+      s !== void 0 && jt(this.prototype, t, s);
     }
   }
-  static getPropertyDescriptor(e, t, s) {
-    const { get: i, set: n } = ge(this.prototype, e) ?? { get() {
-      return this[t];
-    }, set(o) {
-      this[t] = o;
+  static getPropertyDescriptor(t, e, i) {
+    const { get: s, set: o } = qt(this.prototype, t) ?? { get() {
+      return this[e];
+    }, set(r) {
+      this[e] = r;
     } };
-    return { get: i, set(o) {
-      const c = i?.call(this);
-      n?.call(this, o), this.requestUpdate(e, c, s);
+    return { get: s, set(r) {
+      const l = s?.call(this);
+      o?.call(this, r), this.requestUpdate(t, l, i);
     }, configurable: !0, enumerable: !0 };
   }
-  static getPropertyOptions(e) {
-    return this.elementProperties.get(e) ?? F;
+  static getPropertyOptions(t) {
+    return this.elementProperties.get(t) ?? dt;
   }
   static _$Ei() {
-    if (this.hasOwnProperty(w("elementProperties"))) return;
-    const e = be(this);
-    e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
+    if (this.hasOwnProperty(N("elementProperties"))) return;
+    const t = Gt(this);
+    t.finalize(), t.l !== void 0 && (this.l = [...t.l]), this.elementProperties = new Map(t.elementProperties);
   }
   static finalize() {
-    if (this.hasOwnProperty(w("finalized"))) return;
-    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(w("properties"))) {
-      const t = this.properties, s = [...me(t), ...fe(t)];
-      for (const i of s) this.createProperty(i, t[i]);
+    if (this.hasOwnProperty(N("finalized"))) return;
+    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(N("properties"))) {
+      const e = this.properties, i = [...Ft(e), ...Vt(e)];
+      for (const s of i) this.createProperty(s, e[s]);
     }
-    const e = this[Symbol.metadata];
-    if (e !== null) {
-      const t = litPropertyMetadata.get(e);
-      if (t !== void 0) for (const [s, i] of t) this.elementProperties.set(s, i);
+    const t = this[Symbol.metadata];
+    if (t !== null) {
+      const e = litPropertyMetadata.get(t);
+      if (e !== void 0) for (const [i, s] of e) this.elementProperties.set(i, s);
     }
     this._$Eh = /* @__PURE__ */ new Map();
-    for (const [t, s] of this.elementProperties) {
-      const i = this._$Eu(t, s);
-      i !== void 0 && this._$Eh.set(i, t);
+    for (const [e, i] of this.elementProperties) {
+      const s = this._$Eu(e, i);
+      s !== void 0 && this._$Eh.set(s, e);
     }
     this.elementStyles = this.finalizeStyles(this.styles);
   }
-  static finalizeStyles(e) {
-    const t = [];
-    if (Array.isArray(e)) {
-      const s = new Set(e.flat(1 / 0).reverse());
-      for (const i of s) t.unshift(X(i));
-    } else e !== void 0 && t.push(X(e));
-    return t;
+  static finalizeStyles(t) {
+    const e = [];
+    if (Array.isArray(t)) {
+      const i = new Set(t.flat(1 / 0).reverse());
+      for (const s of i) e.unshift(lt(s));
+    } else t !== void 0 && e.push(lt(t));
+    return e;
   }
-  static _$Eu(e, t) {
-    const s = t.attribute;
-    return s === !1 ? void 0 : typeof s == "string" ? s : typeof e == "string" ? e.toLowerCase() : void 0;
+  static _$Eu(t, e) {
+    const i = e.attribute;
+    return i === !1 ? void 0 : typeof i == "string" ? i : typeof t == "string" ? t.toLowerCase() : void 0;
   }
   constructor() {
     super(), this._$Ep = void 0, this.isUpdatePending = !1, this.hasUpdated = !1, this._$Em = null, this._$Ev();
   }
   _$Ev() {
-    this._$ES = new Promise((e) => this.enableUpdating = e), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), this.constructor.l?.forEach((e) => e(this));
+    this._$ES = new Promise((t) => this.enableUpdating = t), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), this.constructor.l?.forEach((t) => t(this));
   }
-  addController(e) {
-    (this._$EO ??= /* @__PURE__ */ new Set()).add(e), this.renderRoot !== void 0 && this.isConnected && e.hostConnected?.();
+  addController(t) {
+    (this._$EO ??= /* @__PURE__ */ new Set()).add(t), this.renderRoot !== void 0 && this.isConnected && t.hostConnected?.();
   }
-  removeController(e) {
-    this._$EO?.delete(e);
+  removeController(t) {
+    this._$EO?.delete(t);
   }
   _$E_() {
-    const e = /* @__PURE__ */ new Map(), t = this.constructor.elementProperties;
-    for (const s of t.keys()) this.hasOwnProperty(s) && (e.set(s, this[s]), delete this[s]);
-    e.size > 0 && (this._$Ep = e);
+    const t = /* @__PURE__ */ new Map(), e = this.constructor.elementProperties;
+    for (const i of e.keys()) this.hasOwnProperty(i) && (t.set(i, this[i]), delete this[i]);
+    t.size > 0 && (this._$Ep = t);
   }
   createRenderRoot() {
-    const e = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
-    return de(e, this.constructor.elementStyles), e;
+    const t = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
+    return Ht(t, this.constructor.elementStyles), t;
   }
   connectedCallback() {
-    this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(!0), this._$EO?.forEach((e) => e.hostConnected?.());
+    this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(!0), this._$EO?.forEach((t) => t.hostConnected?.());
   }
-  enableUpdating(e) {
+  enableUpdating(t) {
   }
   disconnectedCallback() {
-    this._$EO?.forEach((e) => e.hostDisconnected?.());
+    this._$EO?.forEach((t) => t.hostDisconnected?.());
   }
-  attributeChangedCallback(e, t, s) {
-    this._$AK(e, s);
+  attributeChangedCallback(t, e, i) {
+    this._$AK(t, i);
   }
-  _$ET(e, t) {
-    const s = this.constructor.elementProperties.get(e), i = this.constructor._$Eu(e, s);
-    if (i !== void 0 && s.reflect === !0) {
-      const n = (s.converter?.toAttribute !== void 0 ? s.converter : N).toAttribute(t, s.type);
-      this._$Em = e, n == null ? this.removeAttribute(i) : this.setAttribute(i, n), this._$Em = null;
+  _$ET(t, e) {
+    const i = this.constructor.elementProperties.get(t), s = this.constructor._$Eu(t, i);
+    if (s !== void 0 && i.reflect === !0) {
+      const o = (i.converter?.toAttribute !== void 0 ? i.converter : Q).toAttribute(e, i.type);
+      this._$Em = t, o == null ? this.removeAttribute(s) : this.setAttribute(s, o), this._$Em = null;
     }
   }
-  _$AK(e, t) {
-    const s = this.constructor, i = s._$Eh.get(e);
-    if (i !== void 0 && this._$Em !== i) {
-      const n = s.getPropertyOptions(i), o = typeof n.converter == "function" ? { fromAttribute: n.converter } : n.converter?.fromAttribute !== void 0 ? n.converter : N;
-      this._$Em = i;
-      const c = o.fromAttribute(t, n.type);
-      this[i] = c ?? this._$Ej?.get(i) ?? c, this._$Em = null;
+  _$AK(t, e) {
+    const i = this.constructor, s = i._$Eh.get(t);
+    if (s !== void 0 && this._$Em !== s) {
+      const o = i.getPropertyOptions(s), r = typeof o.converter == "function" ? { fromAttribute: o.converter } : o.converter?.fromAttribute !== void 0 ? o.converter : Q;
+      this._$Em = s;
+      const l = r.fromAttribute(e, o.type);
+      this[s] = l ?? this._$Ej?.get(s) ?? l, this._$Em = null;
     }
   }
-  requestUpdate(e, t, s, i = !1, n) {
-    if (e !== void 0) {
-      const o = this.constructor;
-      if (i === !1 && (n = this[e]), s ??= o.getPropertyOptions(e), !((s.hasChanged ?? ne)(n, t) || s.useDefault && s.reflect && n === this._$Ej?.get(e) && !this.hasAttribute(o._$Eu(e, s)))) return;
-      this.C(e, t, s);
+  requestUpdate(t, e, i, s = !1, o) {
+    if (t !== void 0) {
+      const r = this.constructor;
+      if (s === !1 && (o = this[t]), i ??= r.getPropertyOptions(t), !((i.hasChanged ?? Et)(o, e) || i.useDefault && i.reflect && o === this._$Ej?.get(t) && !this.hasAttribute(r._$Eu(t, i)))) return;
+      this.C(t, e, i);
     }
     this.isUpdatePending === !1 && (this._$ES = this._$EP());
   }
-  C(e, t, { useDefault: s, reflect: i, wrapped: n }, o) {
-    s && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(e) && (this._$Ej.set(e, o ?? t ?? this[e]), n !== !0 || o !== void 0) || (this._$AL.has(e) || (this.hasUpdated || s || (t = void 0), this._$AL.set(e, t)), i === !0 && this._$Em !== e && (this._$Eq ??= /* @__PURE__ */ new Set()).add(e));
+  C(t, e, { useDefault: i, reflect: s, wrapped: o }, r) {
+    i && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(t) && (this._$Ej.set(t, r ?? e ?? this[t]), o !== !0 || r !== void 0) || (this._$AL.has(t) || (this.hasUpdated || i || (e = void 0), this._$AL.set(t, e)), s === !0 && this._$Em !== t && (this._$Eq ??= /* @__PURE__ */ new Set()).add(t));
   }
   async _$EP() {
     this.isUpdatePending = !0;
     try {
       await this._$ES;
-    } catch (t) {
-      Promise.reject(t);
+    } catch (e) {
+      Promise.reject(e);
     }
-    const e = this.scheduleUpdate();
-    return e != null && await e, !this.isUpdatePending;
+    const t = this.scheduleUpdate();
+    return t != null && await t, !this.isUpdatePending;
   }
   scheduleUpdate() {
     return this.performUpdate();
@@ -213,28 +213,28 @@ let x = class extends HTMLElement {
     if (!this.isUpdatePending) return;
     if (!this.hasUpdated) {
       if (this.renderRoot ??= this.createRenderRoot(), this._$Ep) {
-        for (const [i, n] of this._$Ep) this[i] = n;
+        for (const [s, o] of this._$Ep) this[s] = o;
         this._$Ep = void 0;
       }
-      const s = this.constructor.elementProperties;
-      if (s.size > 0) for (const [i, n] of s) {
-        const { wrapped: o } = n, c = this[i];
-        o !== !0 || this._$AL.has(i) || c === void 0 || this.C(i, void 0, n, c);
+      const i = this.constructor.elementProperties;
+      if (i.size > 0) for (const [s, o] of i) {
+        const { wrapped: r } = o, l = this[s];
+        r !== !0 || this._$AL.has(s) || l === void 0 || this.C(s, void 0, o, l);
       }
     }
-    let e = !1;
-    const t = this._$AL;
+    let t = !1;
+    const e = this._$AL;
     try {
-      e = this.shouldUpdate(t), e ? (this.willUpdate(t), this._$EO?.forEach((s) => s.hostUpdate?.()), this.update(t)) : this._$EM();
-    } catch (s) {
-      throw e = !1, this._$EM(), s;
+      t = this.shouldUpdate(e), t ? (this.willUpdate(e), this._$EO?.forEach((i) => i.hostUpdate?.()), this.update(e)) : this._$EM();
+    } catch (i) {
+      throw t = !1, this._$EM(), i;
     }
-    e && this._$AE(t);
+    t && this._$AE(e);
   }
-  willUpdate(e) {
+  willUpdate(t) {
   }
-  _$AE(e) {
-    this._$EO?.forEach((t) => t.hostUpdated?.()), this.hasUpdated || (this.hasUpdated = !0, this.firstUpdated(e)), this.updated(e);
+  _$AE(t) {
+    this._$EO?.forEach((e) => e.hostUpdated?.()), this.hasUpdated || (this.hasUpdated = !0, this.firstUpdated(t)), this.updated(t);
   }
   _$EM() {
     this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = !1;
@@ -245,88 +245,88 @@ let x = class extends HTMLElement {
   getUpdateComplete() {
     return this._$ES;
   }
-  shouldUpdate(e) {
+  shouldUpdate(t) {
     return !0;
   }
-  update(e) {
-    this._$Eq &&= this._$Eq.forEach((t) => this._$ET(t, this[t])), this._$EM();
+  update(t) {
+    this._$Eq &&= this._$Eq.forEach((e) => this._$ET(e, this[e])), this._$EM();
   }
-  updated(e) {
+  updated(t) {
   }
-  firstUpdated(e) {
+  firstUpdated(t) {
   }
 };
-x.elementStyles = [], x.shadowRootOptions = { mode: "open" }, x[w("elementProperties")] = /* @__PURE__ */ new Map(), x[w("finalized")] = /* @__PURE__ */ new Map(), xe?.({ ReactiveElement: x }), (M.reactiveElementVersions ??= []).push("2.1.2");
+T.elementStyles = [], T.shadowRootOptions = { mode: "open" }, T[N("elementProperties")] = /* @__PURE__ */ new Map(), T[N("finalized")] = /* @__PURE__ */ new Map(), Wt?.({ ReactiveElement: T }), (G.reactiveElementVersions ??= []).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const I = globalThis, G = (r) => r, U = I.trustedTypes, Z = U ? U.createPolicy("lit-html", { createHTML: (r) => r }) : void 0, oe = "$lit$", m = `lit$${Math.random().toFixed(9).slice(2)}$`, ae = "?" + m, $e = `<${ae}>`, _ = document, E = () => _.createComment(""), C = (r) => r === null || typeof r != "object" && typeof r != "function", j = Array.isArray, ve = (r) => j(r) || typeof r?.[Symbol.iterator] == "function", H = `[ 	
-\f\r]`, y = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, K = /-->/g, J = />/g, f = RegExp(`>|${H}(?:([^\\s"'>=/]+)(${H}*=${H}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Y = /'/g, Q = /"/g, le = /^(?:script|style|textarea|title)$/i, ye = (r) => (e, ...t) => ({ _$litType$: r, strings: e, values: t }), A = ye(1), $ = Symbol.for("lit-noChange"), h = Symbol.for("lit-nothing"), ee = /* @__PURE__ */ new WeakMap(), b = _.createTreeWalker(_, 129);
-function he(r, e) {
-  if (!j(r) || !r.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return Z !== void 0 ? Z.createHTML(e) : e;
+const et = globalThis, ht = (n) => n, F = et.trustedTypes, pt = F ? F.createPolicy("lit-html", { createHTML: (n) => n }) : void 0, Tt = "$lit$", w = `lit$${Math.random().toFixed(9).slice(2)}$`, Rt = "?" + w, Xt = `<${Rt}>`, C = document, B = () => C.createComment(""), H = (n) => n === null || typeof n != "object" && typeof n != "function", it = Array.isArray, Yt = (n) => it(n) || typeof n?.[Symbol.iterator] == "function", W = `[ 	
+\f\r]`, U = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ut = /-->/g, gt = />/g, k = RegExp(`>|${W}(?:([^\\s"'>=/]+)(${W}*=${W}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), ft = /'/g, mt = /"/g, Lt = /^(?:script|style|textarea|title)$/i, Zt = (n) => (t, ...e) => ({ _$litType$: n, strings: t, values: e }), c = Zt(1), $ = Symbol.for("lit-noChange"), p = Symbol.for("lit-nothing"), _t = /* @__PURE__ */ new WeakMap(), S = C.createTreeWalker(C, 129);
+function Pt(n, t) {
+  if (!it(n) || !n.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return pt !== void 0 ? pt.createHTML(t) : t;
 }
-const Ae = (r, e) => {
-  const t = r.length - 1, s = [];
-  let i, n = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = y;
-  for (let c = 0; c < t; c++) {
-    const a = r[c];
-    let d, p, l = -1, u = 0;
-    for (; u < a.length && (o.lastIndex = u, p = o.exec(a), p !== null); ) u = o.lastIndex, o === y ? p[1] === "!--" ? o = K : p[1] !== void 0 ? o = J : p[2] !== void 0 ? (le.test(p[2]) && (i = RegExp("</" + p[2], "g")), o = f) : p[3] !== void 0 && (o = f) : o === f ? p[0] === ">" ? (o = i ?? y, l = -1) : p[1] === void 0 ? l = -2 : (l = o.lastIndex - p[2].length, d = p[1], o = p[3] === void 0 ? f : p[3] === '"' ? Q : Y) : o === Q || o === Y ? o = f : o === K || o === J ? o = y : (o = f, i = void 0);
-    const g = o === f && r[c + 1].startsWith("/>") ? " " : "";
-    n += o === y ? a + $e : l >= 0 ? (s.push(d), a.slice(0, l) + oe + a.slice(l) + m + g) : a + m + (l === -2 ? c : g);
+const Qt = (n, t) => {
+  const e = n.length - 1, i = [];
+  let s, o = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", r = U;
+  for (let l = 0; l < e; l++) {
+    const a = n[l];
+    let d, u, h = -1, g = 0;
+    for (; g < a.length && (r.lastIndex = g, u = r.exec(a), u !== null); ) g = r.lastIndex, r === U ? u[1] === "!--" ? r = ut : u[1] !== void 0 ? r = gt : u[2] !== void 0 ? (Lt.test(u[2]) && (s = RegExp("</" + u[2], "g")), r = k) : u[3] !== void 0 && (r = k) : r === k ? u[0] === ">" ? (r = s ?? U, h = -1) : u[1] === void 0 ? h = -2 : (h = r.lastIndex - u[2].length, d = u[1], r = u[3] === void 0 ? k : u[3] === '"' ? mt : ft) : r === mt || r === ft ? r = k : r === ut || r === gt ? r = U : (r = k, s = void 0);
+    const f = r === k && n[l + 1].startsWith("/>") ? " " : "";
+    o += r === U ? a + Xt : h >= 0 ? (i.push(d), a.slice(0, h) + Tt + a.slice(h) + w + f) : a + w + (h === -2 ? l : f);
   }
-  return [he(r, n + (r[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), s];
+  return [Pt(n, o + (n[e] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), i];
 };
-class k {
-  constructor({ strings: e, _$litType$: t }, s) {
-    let i;
+class I {
+  constructor({ strings: t, _$litType$: e }, i) {
+    let s;
     this.parts = [];
-    let n = 0, o = 0;
-    const c = e.length - 1, a = this.parts, [d, p] = Ae(e, t);
-    if (this.el = k.createElement(d, s), b.currentNode = this.el.content, t === 2 || t === 3) {
-      const l = this.el.content.firstChild;
-      l.replaceWith(...l.childNodes);
+    let o = 0, r = 0;
+    const l = t.length - 1, a = this.parts, [d, u] = Qt(t, e);
+    if (this.el = I.createElement(d, i), S.currentNode = this.el.content, e === 2 || e === 3) {
+      const h = this.el.content.firstChild;
+      h.replaceWith(...h.childNodes);
     }
-    for (; (i = b.nextNode()) !== null && a.length < c; ) {
-      if (i.nodeType === 1) {
-        if (i.hasAttributes()) for (const l of i.getAttributeNames()) if (l.endsWith(oe)) {
-          const u = p[o++], g = i.getAttribute(l).split(m), R = /([.?@])?(.*)/.exec(u);
-          a.push({ type: 1, index: n, name: R[2], strings: g, ctor: R[1] === "." ? Se : R[1] === "?" ? Ee : R[1] === "@" ? Ce : O }), i.removeAttribute(l);
-        } else l.startsWith(m) && (a.push({ type: 6, index: n }), i.removeAttribute(l));
-        if (le.test(i.tagName)) {
-          const l = i.textContent.split(m), u = l.length - 1;
-          if (u > 0) {
-            i.textContent = U ? U.emptyScript : "";
-            for (let g = 0; g < u; g++) i.append(l[g], E()), b.nextNode(), a.push({ type: 2, index: ++n });
-            i.append(l[u], E());
+    for (; (s = S.nextNode()) !== null && a.length < l; ) {
+      if (s.nodeType === 1) {
+        if (s.hasAttributes()) for (const h of s.getAttributeNames()) if (h.endsWith(Tt)) {
+          const g = u[r++], f = s.getAttribute(h).split(w), _ = /([.?@])?(.*)/.exec(g);
+          a.push({ type: 1, index: o, name: _[2], strings: f, ctor: _[1] === "." ? te : _[1] === "?" ? ee : _[1] === "@" ? ie : K }), s.removeAttribute(h);
+        } else h.startsWith(w) && (a.push({ type: 6, index: o }), s.removeAttribute(h));
+        if (Lt.test(s.tagName)) {
+          const h = s.textContent.split(w), g = h.length - 1;
+          if (g > 0) {
+            s.textContent = F ? F.emptyScript : "";
+            for (let f = 0; f < g; f++) s.append(h[f], B()), S.nextNode(), a.push({ type: 2, index: ++o });
+            s.append(h[g], B());
           }
         }
-      } else if (i.nodeType === 8) if (i.data === ae) a.push({ type: 2, index: n });
+      } else if (s.nodeType === 8) if (s.data === Rt) a.push({ type: 2, index: o });
       else {
-        let l = -1;
-        for (; (l = i.data.indexOf(m, l + 1)) !== -1; ) a.push({ type: 7, index: n }), l += m.length - 1;
+        let h = -1;
+        for (; (h = s.data.indexOf(w, h + 1)) !== -1; ) a.push({ type: 7, index: o }), h += w.length - 1;
       }
-      n++;
+      o++;
     }
   }
-  static createElement(e, t) {
-    const s = _.createElement("template");
-    return s.innerHTML = e, s;
+  static createElement(t, e) {
+    const i = C.createElement("template");
+    return i.innerHTML = t, i;
   }
 }
-function v(r, e, t = r, s) {
-  if (e === $) return e;
-  let i = s !== void 0 ? t._$Co?.[s] : t._$Cl;
-  const n = C(e) ? void 0 : e._$litDirective$;
-  return i?.constructor !== n && (i?._$AO?.(!1), n === void 0 ? i = void 0 : (i = new n(r), i._$AT(r, t, s)), s !== void 0 ? (t._$Co ??= [])[s] = i : t._$Cl = i), i !== void 0 && (e = v(r, i._$AS(r, e.values), i, s)), e;
+function L(n, t, e = n, i) {
+  if (t === $) return t;
+  let s = i !== void 0 ? e._$Co?.[i] : e._$Cl;
+  const o = H(t) ? void 0 : t._$litDirective$;
+  return s?.constructor !== o && (s?._$AO?.(!1), o === void 0 ? s = void 0 : (s = new o(n), s._$AT(n, e, i)), i !== void 0 ? (e._$Co ??= [])[i] = s : e._$Cl = s), s !== void 0 && (t = L(n, s._$AS(n, t.values), s, i)), t;
 }
-class we {
-  constructor(e, t) {
-    this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
+class Jt {
+  constructor(t, e) {
+    this._$AV = [], this._$AN = void 0, this._$AD = t, this._$AM = e;
   }
   get parentNode() {
     return this._$AM.parentNode;
@@ -334,35 +334,35 @@ class we {
   get _$AU() {
     return this._$AM._$AU;
   }
-  u(e) {
-    const { el: { content: t }, parts: s } = this._$AD, i = (e?.creationScope ?? _).importNode(t, !0);
-    b.currentNode = i;
-    let n = b.nextNode(), o = 0, c = 0, a = s[0];
+  u(t) {
+    const { el: { content: e }, parts: i } = this._$AD, s = (t?.creationScope ?? C).importNode(e, !0);
+    S.currentNode = s;
+    let o = S.nextNode(), r = 0, l = 0, a = i[0];
     for (; a !== void 0; ) {
-      if (o === a.index) {
+      if (r === a.index) {
         let d;
-        a.type === 2 ? d = new P(n, n.nextSibling, this, e) : a.type === 1 ? d = new a.ctor(n, a.name, a.strings, this, e) : a.type === 6 && (d = new ke(n, this, e)), this._$AV.push(d), a = s[++c];
+        a.type === 2 ? d = new P(o, o.nextSibling, this, t) : a.type === 1 ? d = new a.ctor(o, a.name, a.strings, this, t) : a.type === 6 && (d = new se(o, this, t)), this._$AV.push(d), a = i[++l];
       }
-      o !== a?.index && (n = b.nextNode(), o++);
+      r !== a?.index && (o = S.nextNode(), r++);
     }
-    return b.currentNode = _, i;
+    return S.currentNode = C, s;
   }
-  p(e) {
-    let t = 0;
-    for (const s of this._$AV) s !== void 0 && (s.strings !== void 0 ? (s._$AI(e, s, t), t += s.strings.length - 2) : s._$AI(e[t])), t++;
+  p(t) {
+    let e = 0;
+    for (const i of this._$AV) i !== void 0 && (i.strings !== void 0 ? (i._$AI(t, i, e), e += i.strings.length - 2) : i._$AI(t[e])), e++;
   }
 }
 class P {
   get _$AU() {
     return this._$AM?._$AU ?? this._$Cv;
   }
-  constructor(e, t, s, i) {
-    this.type = 2, this._$AH = h, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = s, this.options = i, this._$Cv = i?.isConnected ?? !0;
+  constructor(t, e, i, s) {
+    this.type = 2, this._$AH = p, this._$AN = void 0, this._$AA = t, this._$AB = e, this._$AM = i, this.options = s, this._$Cv = s?.isConnected ?? !0;
   }
   get parentNode() {
-    let e = this._$AA.parentNode;
-    const t = this._$AM;
-    return t !== void 0 && e?.nodeType === 11 && (e = t.parentNode), e;
+    let t = this._$AA.parentNode;
+    const e = this._$AM;
+    return e !== void 0 && t?.nodeType === 11 && (t = e.parentNode), t;
   }
   get startNode() {
     return this._$AA;
@@ -370,140 +370,140 @@ class P {
   get endNode() {
     return this._$AB;
   }
-  _$AI(e, t = this) {
-    e = v(this, e, t), C(e) ? e === h || e == null || e === "" ? (this._$AH !== h && this._$AR(), this._$AH = h) : e !== this._$AH && e !== $ && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : ve(e) ? this.k(e) : this._(e);
+  _$AI(t, e = this) {
+    t = L(this, t, e), H(t) ? t === p || t == null || t === "" ? (this._$AH !== p && this._$AR(), this._$AH = p) : t !== this._$AH && t !== $ && this._(t) : t._$litType$ !== void 0 ? this.$(t) : t.nodeType !== void 0 ? this.T(t) : Yt(t) ? this.k(t) : this._(t);
   }
-  O(e) {
-    return this._$AA.parentNode.insertBefore(e, this._$AB);
+  O(t) {
+    return this._$AA.parentNode.insertBefore(t, this._$AB);
   }
-  T(e) {
-    this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
+  T(t) {
+    this._$AH !== t && (this._$AR(), this._$AH = this.O(t));
   }
-  _(e) {
-    this._$AH !== h && C(this._$AH) ? this._$AA.nextSibling.data = e : this.T(_.createTextNode(e)), this._$AH = e;
+  _(t) {
+    this._$AH !== p && H(this._$AH) ? this._$AA.nextSibling.data = t : this.T(C.createTextNode(t)), this._$AH = t;
   }
-  $(e) {
-    const { values: t, _$litType$: s } = e, i = typeof s == "number" ? this._$AC(e) : (s.el === void 0 && (s.el = k.createElement(he(s.h, s.h[0]), this.options)), s);
-    if (this._$AH?._$AD === i) this._$AH.p(t);
+  $(t) {
+    const { values: e, _$litType$: i } = t, s = typeof i == "number" ? this._$AC(t) : (i.el === void 0 && (i.el = I.createElement(Pt(i.h, i.h[0]), this.options)), i);
+    if (this._$AH?._$AD === s) this._$AH.p(e);
     else {
-      const n = new we(i, this), o = n.u(this.options);
-      n.p(t), this.T(o), this._$AH = n;
+      const o = new Jt(s, this), r = o.u(this.options);
+      o.p(e), this.T(r), this._$AH = o;
     }
   }
-  _$AC(e) {
-    let t = ee.get(e.strings);
-    return t === void 0 && ee.set(e.strings, t = new k(e)), t;
+  _$AC(t) {
+    let e = _t.get(t.strings);
+    return e === void 0 && _t.set(t.strings, e = new I(t)), e;
   }
-  k(e) {
-    j(this._$AH) || (this._$AH = [], this._$AR());
-    const t = this._$AH;
-    let s, i = 0;
-    for (const n of e) i === t.length ? t.push(s = new P(this.O(E()), this.O(E()), this, this.options)) : s = t[i], s._$AI(n), i++;
-    i < t.length && (this._$AR(s && s._$AB.nextSibling, i), t.length = i);
+  k(t) {
+    it(this._$AH) || (this._$AH = [], this._$AR());
+    const e = this._$AH;
+    let i, s = 0;
+    for (const o of t) s === e.length ? e.push(i = new P(this.O(B()), this.O(B()), this, this.options)) : i = e[s], i._$AI(o), s++;
+    s < e.length && (this._$AR(i && i._$AB.nextSibling, s), e.length = s);
   }
-  _$AR(e = this._$AA.nextSibling, t) {
-    for (this._$AP?.(!1, !0, t); e !== this._$AB; ) {
-      const s = G(e).nextSibling;
-      G(e).remove(), e = s;
+  _$AR(t = this._$AA.nextSibling, e) {
+    for (this._$AP?.(!1, !0, e); t !== this._$AB; ) {
+      const i = ht(t).nextSibling;
+      ht(t).remove(), t = i;
     }
   }
-  setConnected(e) {
-    this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
+  setConnected(t) {
+    this._$AM === void 0 && (this._$Cv = t, this._$AP?.(t));
   }
 }
-class O {
+class K {
   get tagName() {
     return this.element.tagName;
   }
   get _$AU() {
     return this._$AM._$AU;
   }
-  constructor(e, t, s, i, n) {
-    this.type = 1, this._$AH = h, this._$AN = void 0, this.element = e, this.name = t, this._$AM = i, this.options = n, s.length > 2 || s[0] !== "" || s[1] !== "" ? (this._$AH = Array(s.length - 1).fill(new String()), this.strings = s) : this._$AH = h;
+  constructor(t, e, i, s, o) {
+    this.type = 1, this._$AH = p, this._$AN = void 0, this.element = t, this.name = e, this._$AM = s, this.options = o, i.length > 2 || i[0] !== "" || i[1] !== "" ? (this._$AH = Array(i.length - 1).fill(new String()), this.strings = i) : this._$AH = p;
   }
-  _$AI(e, t = this, s, i) {
-    const n = this.strings;
-    let o = !1;
-    if (n === void 0) e = v(this, e, t, 0), o = !C(e) || e !== this._$AH && e !== $, o && (this._$AH = e);
+  _$AI(t, e = this, i, s) {
+    const o = this.strings;
+    let r = !1;
+    if (o === void 0) t = L(this, t, e, 0), r = !H(t) || t !== this._$AH && t !== $, r && (this._$AH = t);
     else {
-      const c = e;
+      const l = t;
       let a, d;
-      for (e = n[0], a = 0; a < n.length - 1; a++) d = v(this, c[s + a], t, a), d === $ && (d = this._$AH[a]), o ||= !C(d) || d !== this._$AH[a], d === h ? e = h : e !== h && (e += (d ?? "") + n[a + 1]), this._$AH[a] = d;
+      for (t = o[0], a = 0; a < o.length - 1; a++) d = L(this, l[i + a], e, a), d === $ && (d = this._$AH[a]), r ||= !H(d) || d !== this._$AH[a], d === p ? t = p : t !== p && (t += (d ?? "") + o[a + 1]), this._$AH[a] = d;
     }
-    o && !i && this.j(e);
+    r && !s && this.j(t);
   }
-  j(e) {
-    e === h ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+  j(t) {
+    t === p ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t ?? "");
   }
 }
-class Se extends O {
+class te extends K {
   constructor() {
     super(...arguments), this.type = 3;
   }
-  j(e) {
-    this.element[this.name] = e === h ? void 0 : e;
+  j(t) {
+    this.element[this.name] = t === p ? void 0 : t;
   }
 }
-class Ee extends O {
+class ee extends K {
   constructor() {
     super(...arguments), this.type = 4;
   }
-  j(e) {
-    this.element.toggleAttribute(this.name, !!e && e !== h);
+  j(t) {
+    this.element.toggleAttribute(this.name, !!t && t !== p);
   }
 }
-class Ce extends O {
-  constructor(e, t, s, i, n) {
-    super(e, t, s, i, n), this.type = 5;
+class ie extends K {
+  constructor(t, e, i, s, o) {
+    super(t, e, i, s, o), this.type = 5;
   }
-  _$AI(e, t = this) {
-    if ((e = v(this, e, t, 0) ?? h) === $) return;
-    const s = this._$AH, i = e === h && s !== h || e.capture !== s.capture || e.once !== s.once || e.passive !== s.passive, n = e !== h && (s === h || i);
-    i && this.element.removeEventListener(this.name, this, s), n && this.element.addEventListener(this.name, this, e), this._$AH = e;
+  _$AI(t, e = this) {
+    if ((t = L(this, t, e, 0) ?? p) === $) return;
+    const i = this._$AH, s = t === p && i !== p || t.capture !== i.capture || t.once !== i.once || t.passive !== i.passive, o = t !== p && (i === p || s);
+    s && this.element.removeEventListener(this.name, this, i), o && this.element.addEventListener(this.name, this, t), this._$AH = t;
   }
-  handleEvent(e) {
-    typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
+  handleEvent(t) {
+    typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, t) : this._$AH.handleEvent(t);
   }
 }
-class ke {
-  constructor(e, t, s) {
-    this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = s;
+class se {
+  constructor(t, e, i) {
+    this.element = t, this.type = 6, this._$AN = void 0, this._$AM = e, this.options = i;
   }
   get _$AU() {
     return this._$AM._$AU;
   }
-  _$AI(e) {
-    v(this, e);
+  _$AI(t) {
+    L(this, t);
   }
 }
-const Pe = I.litHtmlPolyfillSupport;
-Pe?.(k, P), (I.litHtmlVersions ??= []).push("3.3.3");
-const Re = (r, e, t) => {
-  const s = t?.renderBefore ?? e;
-  let i = s._$litPart$;
-  if (i === void 0) {
-    const n = t?.renderBefore ?? null;
-    s._$litPart$ = i = new P(e.insertBefore(E(), n), n, void 0, t ?? {});
+const ne = { I: P }, re = et.litHtmlPolyfillSupport;
+re?.(I, P), (et.litHtmlVersions ??= []).push("3.3.3");
+const oe = (n, t, e) => {
+  const i = e?.renderBefore ?? t;
+  let s = i._$litPart$;
+  if (s === void 0) {
+    const o = e?.renderBefore ?? null;
+    i._$litPart$ = s = new P(t.insertBefore(B(), o), o, void 0, e ?? {});
   }
-  return i._$AI(r), i;
+  return s._$AI(n), s;
 };
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const V = globalThis;
-class S extends x {
+const st = globalThis;
+let R = class extends T {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
   createRenderRoot() {
-    const e = super.createRenderRoot();
-    return this.renderOptions.renderBefore ??= e.firstChild, e;
+    const t = super.createRenderRoot();
+    return this.renderOptions.renderBefore ??= t.firstChild, t;
   }
-  update(e) {
-    const t = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Re(t, this.renderRoot, this.renderOptions);
+  update(t) {
+    const e = this.render();
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t), this._$Do = oe(e, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -514,613 +514,2743 @@ class S extends x {
   render() {
     return $;
   }
+};
+R._$litElement$ = !0, R.finalized = !0, st.litElementHydrateSupport?.({ LitElement: R });
+const ae = st.litElementPolyfillSupport;
+ae?.({ LitElement: R });
+(st.litElementVersions ??= []).push("4.2.2");
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const nt = { ATTRIBUTE: 1, CHILD: 2 }, rt = (n) => (...t) => ({ _$litDirective$: n, values: t });
+let ot = class {
+  constructor(t) {
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  _$AT(t, e, i) {
+    this._$Ct = t, this._$AM = e, this._$Ci = i;
+  }
+  _$AS(t, e) {
+    return this.update(t, e);
+  }
+  update(t, e) {
+    return this.render(...e);
+  }
+};
+/**
+ * @license
+ * Copyright 2018 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const b = rt(class extends ot {
+  constructor(n) {
+    if (super(n), n.type !== nt.ATTRIBUTE || n.name !== "class" || n.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
+  }
+  render(n) {
+    return " " + Object.keys(n).filter((t) => n[t]).join(" ") + " ";
+  }
+  update(n, [t]) {
+    if (this.st === void 0) {
+      this.st = /* @__PURE__ */ new Set(), n.strings !== void 0 && (this.nt = new Set(n.strings.join(" ").split(/\s/).filter((i) => i !== "")));
+      for (const i in t) t[i] && !this.nt?.has(i) && this.st.add(i);
+      return this.render(t);
+    }
+    const e = n.element.classList;
+    for (const i of this.st) i in t || (e.remove(i), this.st.delete(i));
+    for (const i in t) {
+      const s = !!t[i];
+      s === this.st.has(i) || this.nt?.has(i) || (s ? (e.add(i), this.st.add(i)) : (e.remove(i), this.st.delete(i)));
+    }
+    return $;
+  }
+});
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const { I: le } = ne, xt = (n) => n, vt = () => document.createComment(""), O = (n, t, e) => {
+  const i = n._$AA.parentNode, s = t === void 0 ? n._$AB : t._$AA;
+  if (e === void 0) {
+    const o = i.insertBefore(vt(), s), r = i.insertBefore(vt(), s);
+    e = new le(o, r, n, n.options);
+  } else {
+    const o = e._$AB.nextSibling, r = e._$AM, l = r !== n;
+    if (l) {
+      let a;
+      e._$AQ?.(n), e._$AM = n, e._$AP !== void 0 && (a = n._$AU) !== r._$AU && e._$AP(a);
+    }
+    if (o !== s || l) {
+      let a = e._$AA;
+      for (; a !== o; ) {
+        const d = xt(a).nextSibling;
+        xt(i).insertBefore(a, s), a = d;
+      }
+    }
+  }
+  return e;
+}, A = (n, t, e = n) => (n._$AI(t, e), n), ce = {}, de = (n, t = ce) => n._$AH = t, he = (n) => n._$AH, X = (n) => {
+  n._$AR(), n._$AA.remove();
+};
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const bt = (n, t, e) => {
+  const i = /* @__PURE__ */ new Map();
+  for (let s = t; s <= e; s++) i.set(n[s], s);
+  return i;
+}, pe = rt(class extends ot {
+  constructor(n) {
+    if (super(n), n.type !== nt.CHILD) throw Error("repeat() can only be used in text expressions");
+  }
+  dt(n, t, e) {
+    let i;
+    e === void 0 ? e = t : t !== void 0 && (i = t);
+    const s = [], o = [];
+    let r = 0;
+    for (const l of n) s[r] = i ? i(l, r) : r, o[r] = e(l, r), r++;
+    return { values: o, keys: s };
+  }
+  render(n, t, e) {
+    return this.dt(n, t, e).values;
+  }
+  update(n, [t, e, i]) {
+    const s = he(n), { values: o, keys: r } = this.dt(t, e, i);
+    if (!Array.isArray(s)) return this.ut = r, o;
+    const l = this.ut ??= [], a = [];
+    let d, u, h = 0, g = s.length - 1, f = 0, _ = o.length - 1;
+    for (; h <= g && f <= _; ) if (s[h] === null) h++;
+    else if (s[g] === null) g--;
+    else if (l[h] === r[f]) a[f] = A(s[h], o[f]), h++, f++;
+    else if (l[g] === r[_]) a[_] = A(s[g], o[_]), g--, _--;
+    else if (l[h] === r[_]) a[_] = A(s[h], o[_]), O(n, a[_ + 1], s[h]), h++, _--;
+    else if (l[g] === r[f]) a[f] = A(s[g], o[f]), O(n, s[h], s[g]), g--, f++;
+    else if (d === void 0 && (d = bt(r, f, _), u = bt(l, h, g)), d.has(l[h])) if (d.has(l[g])) {
+      const v = u.get(r[f]), z = v !== void 0 ? s[v] : null;
+      if (z === null) {
+        const D = O(n, s[h]);
+        A(D, o[f]), a[f] = D;
+      } else a[f] = A(z, o[f]), O(n, s[h], z), s[v] = null;
+      f++;
+    } else X(s[g]), g--;
+    else X(s[h]), h++;
+    for (; f <= _; ) {
+      const v = O(n, a[_ + 1]);
+      A(v, o[f]), a[f++] = v;
+    }
+    for (; h <= g; ) {
+      const v = s[h++];
+      v !== null && X(v);
+    }
+    return this.ut = r, de(n, a), $;
+  }
+});
+/**
+ * @license
+ * Copyright 2018 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const zt = "important", ue = " !" + zt, yt = rt(class extends ot {
+  constructor(n) {
+    if (super(n), n.type !== nt.ATTRIBUTE || n.name !== "style" || n.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+  }
+  render(n) {
+    return Object.keys(n).reduce((t, e) => {
+      const i = n[e];
+      return i == null ? t : t + `${e = e.includes("-") ? e : e.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g, "-$&").toLowerCase()}:${i};`;
+    }, "");
+  }
+  update(n, [t]) {
+    const { style: e } = n.element;
+    if (this.ft === void 0) return this.ft = new Set(Object.keys(t)), this.render(t);
+    for (const i of this.ft) t[i] == null && (this.ft.delete(i), i.includes("-") ? e.removeProperty(i) : e[i] = null);
+    for (const i in t) {
+      const s = t[i];
+      if (s != null) {
+        this.ft.add(i);
+        const o = typeof s == "string" && s.endsWith(ue);
+        i.includes("-") || o ? e.setProperty(i, o ? s.slice(0, -11) : s, o ? zt : "") : e[i] = s;
+      }
+    }
+    return $;
+  }
+}), ge = "/api/simplex/upload", fe = {
+  message: "simplex_message_received",
+  reaction: "simplex_reaction_received",
+  targets: "simplex_targets_updated",
+  connection: "simplex_connection_changed",
+  file: "simplex_file_received",
+  group: "simplex_group_member_changed"
+};
+class me {
+  constructor(t, e) {
+    this.hassFn = t, this.entryId = e;
+  }
+  get hass() {
+    const t = this.hassFn();
+    if (!t) throw new Error("Home Assistant not ready");
+    return t;
+  }
+  entry() {
+    return this.entryId ? { entry_id: this.entryId } : {};
+  }
+  async conversations() {
+    return (await this.hass.connection.sendMessagePromise({
+      type: "simplex/conversations",
+      ...this.entry()
+    })).conversations ?? [];
+  }
+  async history(t, e, i) {
+    const s = await this.hass.connection.sendMessagePromise({
+      type: "simplex/history",
+      alias: t,
+      limit: e,
+      ...i ? { before_item_id: i } : {},
+      ...this.entry()
+    });
+    return { messages: s.messages ?? [], hasMore: !!s.has_more };
+  }
+  async search(t) {
+    return (await this.hass.connection.sendMessagePromise({
+      type: "simplex/search",
+      query: t,
+      limit: 40,
+      ...this.entry()
+    })).results ?? [];
+  }
+  markRead(t, e) {
+    return this.hass.callService("simplex", "mark_read", {
+      alias: t,
+      item_ids: e.slice(0, 50),
+      ...this.entry()
+    });
+  }
+  sendText(t, e, i) {
+    return this.hass.callService("simplex", "send_message", {
+      alias: t,
+      message: e,
+      ...i.length ? { mentions: i } : {},
+      ...this.entry()
+    });
+  }
+  sendReaction(t, e, i, s) {
+    return this.hass.callService("simplex", "send_reaction", {
+      alias: t,
+      item_id: e,
+      emoji: i,
+      add: s,
+      ...this.entry()
+    });
+  }
+  /** Members of a group, best effort: the service may not return a response. */
+  async groupMembers(t) {
+    try {
+      const e = await this.hass.callService(
+        "simplex",
+        "list_group_members",
+        { alias: t, ...this.entry() },
+        void 0,
+        !1,
+        !0
+      ), i = /* @__PURE__ */ new Set(), s = (o) => {
+        if (Array.isArray(o)) o.forEach(s);
+        else if (o && typeof o == "object") {
+          const r = o, l = r.name ?? r.display_name ?? r.localDisplayName;
+          typeof l == "string" && l && i.add(l), Object.values(r).forEach((a) => typeof a == "object" && s(a));
+        }
+      };
+      return s(e?.response ?? e), [...i];
+    } catch {
+      return [];
+    }
+  }
+  async upload(t, e, i, s, o) {
+    const r = new FormData();
+    r.append("alias", t), s && r.append("kind", s), o && r.append("duration", String(o)), this.entryId && r.append("entry_id", this.entryId), r.append("file", e, i);
+    const l = this.hass.auth?.data?.access_token, a = await fetch(ge, {
+      method: "POST",
+      headers: l ? { Authorization: `Bearer ${l}` } : {},
+      body: r
+    }), d = await a.json().catch(() => ({}));
+    if (!a.ok || !d.success) throw new Error(d.error || `HTTP ${a.status}`);
+    return d;
+  }
+  /** Subscribe to every event the UI cares about; returns one unsubscribe. */
+  async subscribe(t) {
+    const e = [];
+    for (const [i, s] of Object.entries(fe)) {
+      const o = t[i];
+      if (o)
+        try {
+          e.push(await this.hass.connection.subscribeEvents((r) => o(r.data ?? {}), s));
+        } catch (r) {
+          console.warn(`simplex-messenger: cannot subscribe to ${s}`, r);
+        }
+    }
+    return () => e.forEach((i) => i());
+  }
 }
-S._$litElement$ = !0, S.finalized = !0, V.litElementHydrateSupport?.({ LitElement: S });
-const Te = V.litElementPolyfillSupport;
-Te?.({ LitElement: S });
-(V.litElementVersions ??= []).push("4.2.2");
-const Ue = re`
+const _e = ["👍", "👎", "😀", "😂", "😢", "❤️", "🚀", "✅"], xe = 3;
+function j(n) {
+  if (n == null || n === "") return null;
+  const t = typeof n == "number" ? new Date(n < 1e12 ? n * 1e3 : n) : new Date(String(n));
+  return Number.isNaN(t.getTime()) ? null : t;
+}
+function M(n) {
+  return j(n)?.getTime() ?? 0;
+}
+function V(n, t) {
+  return n.getFullYear() === t.getFullYear() && n.getMonth() === t.getMonth() && n.getDate() === t.getDate();
+}
+function Y(n) {
+  const t = j(n);
+  return t ? `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}` : "?";
+}
+function Dt(n, t) {
+  const e = j(n);
+  return e ? e.toLocaleTimeString(t, { hour: "2-digit", minute: "2-digit" }) : "";
+}
+function ve(n, t, e, i) {
+  const s = j(n);
+  if (!s) return "";
+  const o = /* @__PURE__ */ new Date();
+  if (V(s, o)) return e;
+  const r = /* @__PURE__ */ new Date();
+  if (r.setDate(o.getDate() - 1), V(s, r)) return i;
+  const l = s.getFullYear() === o.getFullYear();
+  return s.toLocaleDateString(t, {
+    weekday: l ? "long" : void 0,
+    day: "numeric",
+    month: "long",
+    year: l ? void 0 : "numeric"
+  });
+}
+function $t(n, t, e) {
+  const i = j(n);
+  if (!i) return "";
+  const s = /* @__PURE__ */ new Date();
+  if (V(i, s)) return Dt(i.getTime(), t);
+  const o = /* @__PURE__ */ new Date();
+  return o.setDate(s.getDate() - 1), V(i, o) ? e : (s.getTime() - i.getTime()) / 864e5 < 7 ? i.toLocaleDateString(t, { weekday: "short" }) : i.toLocaleDateString(t, { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+function Ut(n) {
+  const t = Math.max(0, Math.round(n ?? 0));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+function be(n) {
+  return !n || n < 0 ? "" : n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+function ye(n) {
+  const t = n.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  if (!t.length) return "?";
+  const e = Array.from(t[0])[0] ?? "?", i = t.length > 1 ? Array.from(t[1])[0] ?? "" : "";
+  return (e + i).toUpperCase();
+}
+function wt(n) {
+  let t = 0;
+  for (let e = 0; e < n.length; e++) t = t * 31 + n.charCodeAt(e) >>> 0;
+  return t % 360;
+}
+const $e = /(@'[^']+'|@[\p{L}\p{N}_.-]+|https?:\/\/[^\s<>"')]+)/gu;
+function we(n, t) {
+  const e = new Set((t ?? []).map((o) => o.toLowerCase())), i = [];
+  let s = 0;
+  for (const o of n.matchAll($e)) {
+    const r = o.index ?? 0;
+    r > s && i.push({ kind: "text", value: n.slice(s, r) });
+    const l = o[0];
+    if (l.startsWith("@")) {
+      const a = l.startsWith("@'") ? l.slice(2, -1) : l.slice(1);
+      i.push(
+        e.has(a.toLowerCase()) ? { kind: "mention", value: l } : { kind: "text", value: l }
+      );
+    } else
+      i.push({ kind: "link", value: l });
+    s = r + l.length;
+  }
+  return s < n.length && i.push({ kind: "text", value: n.slice(s) }), i;
+}
+function kt(n) {
+  return /^[\p{L}\p{N}_.-]+$/u.test(n) ? `@${n}` : `@'${n}'`;
+}
+function At(n, t) {
+  if (!n) return "";
+  const e = n.file;
+  return e?.kind === "voice" ? `🎤 ${t.voiceMessage}` : e?.kind === "image" ? `📷 ${n.text && n.text !== e.name ? n.text : t.photo}` : e ? `📎 ${n.text || e.name || t.attachment}` : (n.text ?? "").replace(/\s+/g, " ");
+}
+const ke = {
+  title: "SimpleX",
+  brand: "Private messenger",
+  conversations: "Conversations",
+  search: "Search",
+  searchPlaceholder: "Search conversations and messages",
+  filterAll: "All",
+  filterUnread: "Unread",
+  filterGroups: "Groups",
+  noResults: "Nothing found",
+  messagesFound: "Messages",
+  pickTitle: "Your private conversations",
+  pickText: "Select a conversation to start chatting.",
+  back: "Back",
+  group: "Group",
+  contact: "Contact",
+  online: "Bridge connected",
+  offline: "Bridge disconnected",
+  bridgeDown: "SimpleX bridge disconnected. Messages will not arrive until it is back.",
+  loading: "Loading…",
+  loadOlder: "Loading earlier messages…",
+  retry: "Retry",
+  emptyThread: "No message yet. Say hello 👋",
+  emptyListTitle: "No conversation yet",
+  emptyListText: "Add a contact from the SimpleX app on your phone (a link or QR code), then it appears here automatically.",
+  notConfigured: "The SimpleX integration is not set up. Go to Settings → Devices & services → SimpleX Chat.",
+  you: "You",
+  today: "Today",
+  yesterday: "Yesterday",
+  typeMessage: "Message",
+  send: "Send",
+  attach: "Attach",
+  photoVideo: "Photo or video",
+  file: "Audio, video or image file",
+  record: "Voice message",
+  recording: "Recording…",
+  cancelRecording: "Cancel",
+  sendVoice: "Send voice message",
+  micDenied: "Microphone unavailable. Check the browser permission (HTTPS required).",
+  voiceMessage: "Voice message",
+  photo: "Photo",
+  attachment: "Attachment",
+  transferring: "Transfer in progress…",
+  download: "Download",
+  react: "React",
+  copy: "Copy",
+  copied: "Copied",
+  edited: "edited",
+  newMessages: "New messages",
+  scrollDown: "Latest messages",
+  sendFailed: "Not sent",
+  sending: "Sending…",
+  uploading: "Sending…",
+  mention: "Mention",
+  members: "Members",
+  close: "Close",
+  speed: "Playback speed",
+  audioError: "This browser cannot play this audio.",
+  play: "Play",
+  pause: "Pause",
+  reactionsLimit: "Reactions are limited to 3 per message.",
+  mentionedYou: "mentioned you",
+  clearSearch: "Clear",
+  settings: "Status",
+  connected: "Connected",
+  contactsCount: "{n} conversations"
+}, Ae = {
+  title: "SimpleX",
+  brand: "Messagerie privée",
+  conversations: "Conversations",
+  search: "Rechercher",
+  searchPlaceholder: "Rechercher une conversation ou un message",
+  filterAll: "Toutes",
+  filterUnread: "Non lues",
+  filterGroups: "Groupes",
+  noResults: "Aucun résultat",
+  messagesFound: "Messages",
+  pickTitle: "Vos conversations privées",
+  pickText: "Sélectionnez une conversation pour commencer à discuter.",
+  back: "Retour",
+  group: "Groupe",
+  contact: "Contact",
+  online: "Pont connecté",
+  offline: "Pont déconnecté",
+  bridgeDown: "Le pont SimpleX est déconnecté. Les messages n'arriveront pas tant qu'il ne sera pas revenu.",
+  loading: "Chargement…",
+  loadOlder: "Chargement des messages précédents…",
+  retry: "Réessayer",
+  emptyThread: "Aucun message pour l'instant. Dites bonjour 👋",
+  emptyListTitle: "Aucune conversation",
+  emptyListText: "Ajoutez un contact depuis l'application SimpleX de votre téléphone (lien ou QR code) : il apparaîtra ici automatiquement.",
+  notConfigured: "L'intégration SimpleX n'est pas configurée. Allez dans Paramètres → Appareils et services → SimpleX Chat.",
+  you: "Vous",
+  today: "Aujourd'hui",
+  yesterday: "Hier",
+  typeMessage: "Message",
+  send: "Envoyer",
+  attach: "Joindre",
+  photoVideo: "Photo ou vidéo",
+  file: "Fichier audio, vidéo ou image",
+  record: "Message vocal",
+  recording: "Enregistrement…",
+  cancelRecording: "Annuler",
+  sendVoice: "Envoyer le message vocal",
+  micDenied: "Micro indisponible. Vérifiez l'autorisation du navigateur (HTTPS requis).",
+  voiceMessage: "Message vocal",
+  photo: "Photo",
+  attachment: "Pièce jointe",
+  transferring: "Transfert en cours…",
+  download: "Télécharger",
+  react: "Réagir",
+  copy: "Copier",
+  copied: "Copié",
+  edited: "modifié",
+  newMessages: "Nouveaux messages",
+  scrollDown: "Derniers messages",
+  sendFailed: "Non envoyé",
+  sending: "Envoi…",
+  uploading: "Envoi…",
+  mention: "Mentionner",
+  members: "Membres",
+  close: "Fermer",
+  speed: "Vitesse de lecture",
+  audioError: "Ce navigateur ne peut pas lire cet audio.",
+  play: "Lecture",
+  pause: "Pause",
+  reactionsLimit: "Les réactions sont limitées à 3 par message.",
+  mentionedYou: "vous a mentionné",
+  clearSearch: "Effacer",
+  settings: "État",
+  connected: "Connecté",
+  contactsCount: "{n} conversations"
+};
+function Se(n) {
+  return (n ?? "en").toLowerCase().startsWith("fr") ? Ae : ke;
+}
+const Ce = Mt`
   :host {
-    --sx-glass-bg: rgba(15, 22, 30, 0.76);
-    --sx-glass-border: rgba(219, 237, 248, 0.12);
-    --sx-glass-highlight: rgba(255, 255, 255, 0.09);
-    --sx-glass-text: #f3f7fa;
-    --sx-glass-muted: #9eacb9;
-    --sx-glass-accent: #70e0bd;
-    --sx-glass-accent-strong: #38c99b;
-    --sx-glass-radius: 22px;
-    --sx-glass-blur: 22px;
+    /* Design tokens: they follow the Home Assistant theme (light or dark). */
+    --sx-accent: #1f8f6b;
+    --sx-bg: var(--card-background-color, #ffffff);
+    --sx-surface: var(--secondary-background-color, #f2f4f6);
+    --sx-text: var(--primary-text-color, #1b2733);
+    --sx-muted: var(--secondary-text-color, #5d6b78);
+    --sx-line: var(--divider-color, rgba(0, 0, 0, 0.12));
+    --sx-chat-bg: color-mix(in srgb, var(--sx-surface) 78%, var(--sx-bg));
+    --sx-in-bg: var(--sx-bg);
+    --sx-in-text: var(--sx-text);
+    --sx-out-bg: color-mix(in srgb, var(--sx-accent) 80%, #000);
+    --sx-out-text: #ffffff;
+    --sx-danger: #d23f3f;
+    --sx-radius: 18px;
+    --sx-list-w: 360px;
 
-    color: var(--sx-glass-text);
-    color-scheme: dark;
     display: block;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system,
-      BlinkMacSystemFont, "Segoe UI", sans-serif;
+    height: 100%;
+    min-height: 480px;
+    color: var(--sx-text);
+    font-family: var(--paper-font-body1_-_font-family, Roboto, "Segoe UI", system-ui, sans-serif);
+    font-size: 15px;
+    line-height: 1.35;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  :host([glass-intensity="subtle"]) {
-    --sx-glass-bg: rgba(15, 22, 30, 0.9);
-    --sx-glass-blur: 12px;
-  }
-
-  :host([glass-intensity="strong"]) {
-    --sx-glass-bg: rgba(15, 22, 30, 0.62);
-    --sx-glass-blur: 30px;
-  }
-
-  /* No blur at all (wall tablets, old phones): solid background. */
-  :host([glass-intensity="off"]) {
-    --sx-glass-bg: #0e151c;
-    --sx-glass-blur: 0px;
+  :host([dark]) {
+    --sx-in-bg: color-mix(in srgb, var(--sx-surface) 85%, #fff);
+    --sx-chat-bg: color-mix(in srgb, var(--sx-bg) 88%, #000);
+    --sx-out-bg: color-mix(in srgb, var(--sx-accent) 62%, #000);
   }
 
   * {
     box-sizing: border-box;
   }
-
   button {
     font: inherit;
+    color: inherit;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--sx-accent);
+    outline-offset: 2px;
+  }
+  .icon-btn {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--sx-muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:hover {
+    background: color-mix(in srgb, var(--sx-text) 8%, transparent);
+    color: var(--sx-text);
+  }
+  .icon-btn:focus-visible {
+    outline: 2px solid var(--sx-accent);
+  }
+  .icon-btn svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .icon-btn.fill svg {
+    fill: currentColor;
+    stroke: none;
   }
 
-  button:focus-visible {
-    outline: 2px solid var(--sx-glass-accent);
-    outline-offset: 3px;
+  /* ---------- shell & responsive panes ---------- */
+  .app {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--sx-list-w) minmax(0, 1fr);
+    height: 100%;
+    overflow: hidden;
+    background: var(--sx-bg);
+    border-radius: var(--ha-card-border-radius, 14px);
+    border: 1px solid var(--sx-line);
+  }
+  .app[data-layout="medium"] {
+    --sx-list-w: 300px;
+  }
+  .app[data-layout="narrow"] {
+    display: block;
+    border-radius: 12px;
+  }
+  .list,
+  .thread {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--sx-bg);
+  }
+  .list {
+    border-right: 1px solid var(--sx-line);
+  }
+  .thread {
+    position: relative;
+    background: var(--sx-chat-bg);
+  }
+  .app[data-layout="narrow"] .list,
+  .app[data-layout="narrow"] .thread {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    transition: transform 0.24s ease, visibility 0.24s;
+  }
+  .app[data-layout="narrow"] .thread {
+    transform: translateX(100%);
+    visibility: hidden;
+  }
+  .app[data-layout="narrow"][data-view="thread"] .thread {
+    transform: none;
+    visibility: visible;
+  }
+  .app[data-layout="narrow"][data-view="thread"] .list {
+    transform: translateX(-24%);
+    visibility: hidden;
+  }
+
+  /* ---------- conversation list ---------- */
+  .list-head {
+    flex: none;
+    padding: 14px 16px 8px;
+    display: grid;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(145deg, var(--sx-accent), color-mix(in srgb, var(--sx-accent) 60%, #000));
+  }
+  .brand-mark svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .brand-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .brand-name {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--sx-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sx-muted);
+    flex: none;
+  }
+  .dot.on {
+    background: #2fb872;
+  }
+  .dot.off {
+    background: var(--sx-danger);
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 6px 0 12px;
+    border-radius: 999px;
+    background: var(--sx-surface);
+    border: 1px solid transparent;
+  }
+  .search:focus-within {
+    border-color: var(--sx-accent);
+  }
+  .search svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: var(--sx-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .search input {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    color: var(--sx-text);
+  }
+  .search input::placeholder {
+    color: var(--sx-muted);
+  }
+  .search .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .search .icon-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+  }
+  .chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chip {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    flex: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sx-muted);
+    background: var(--sx-surface);
+  }
+  .chip[aria-pressed="true"] {
+    color: #fff;
+    background: var(--sx-out-bg);
+  }
+  .chip:focus-visible {
+    outline: 2px solid var(--sx-accent);
+    outline-offset: 2px;
+  }
+  .rows {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 4px 0 8px;
+  }
+  .section-title {
+    padding: 10px 16px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sx-muted);
+  }
+  .row {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 9px 16px;
+    min-height: 66px;
+    transition: background 0.12s;
+  }
+  .row:hover {
+    background: color-mix(in srgb, var(--sx-text) 5%, transparent);
+  }
+  .row[aria-current="true"] {
+    background: color-mix(in srgb, var(--sx-accent) 14%, transparent);
+  }
+  .row:focus-visible {
+    outline: 2px solid var(--sx-accent);
+    outline-offset: -2px;
+  }
+  .avatar {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: 0.02em;
+    flex: none;
+    user-select: none;
+  }
+  .avatar.sm {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+  .avatar .gbadge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--sx-bg);
+    color: var(--sx-muted);
+  }
+  .avatar .gbadge svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+  .row-main {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .row-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .row-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-time {
+    flex: none;
+    font-size: 12px;
+    color: var(--sx-muted);
+  }
+  .row.unread .row-time {
+    color: var(--sx-accent);
+    font-weight: 600;
+  }
+  .row-bottom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .row-preview {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--sx-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row.unread .row-preview {
+    color: var(--sx-text);
+    font-weight: 500;
+  }
+  .badge {
+    flex: none;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--sx-out-bg);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .row-end {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    align-self: stretch;
+    padding: 2px 0;
+  }
+  .hit {
+    display: block;
+    padding-top: 2px;
+  }
+  mark {
+    background: color-mix(in srgb, var(--sx-accent) 30%, transparent);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 40px 28px;
+    text-align: center;
+    color: var(--sx-muted);
+  }
+  .empty strong {
+    color: var(--sx-text);
+    font-size: 16px;
+  }
+  .empty .big {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--sx-surface);
+    color: var(--sx-accent);
+  }
+  .empty .big svg {
+    width: 32px;
+    height: 32px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .skeleton {
+    display: grid;
+    gap: 14px;
+    padding: 14px 16px;
+  }
+  .sk-row {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  .sk-circle,
+  .sk-line {
+    background: linear-gradient(90deg, var(--sx-surface), color-mix(in srgb, var(--sx-surface) 55%, var(--sx-bg)), var(--sx-surface));
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  .sk-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+  }
+  .sk-line {
+    height: 12px;
+    border-radius: 6px;
+    margin: 4px 0;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  /* ---------- thread ---------- */
+  .thread-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 60px;
+    padding: 8px 12px 8px 8px;
+    background: var(--sx-bg);
+    border-bottom: 1px solid var(--sx-line);
+  }
+  .app:not([data-layout="narrow"]) .thread-head .back {
+    display: none;
+  }
+  .thread-head .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+  .head-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .head-name {
+    font-weight: 650;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .head-sub {
+    font-size: 12px;
+    color: var(--sx-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .banner {
+    flex: none;
+    padding: 8px 14px;
+    font-size: 13px;
+    background: color-mix(in srgb, var(--sx-danger) 14%, var(--sx-bg));
+    color: var(--sx-text);
+    border-bottom: 1px solid color-mix(in srgb, var(--sx-danger) 35%, transparent);
+  }
+  .banner button {
+    all: unset;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-left: 8px;
+  }
+  .messages {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .app[data-layout="wide"] .messages {
+    padding-inline: 8%;
+  }
+  .day {
+    align-self: center;
+    margin: 12px 0 8px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--sx-muted);
+    background: color-mix(in srgb, var(--sx-bg) 80%, transparent);
+    border: 1px solid var(--sx-line);
+    position: sticky;
+    top: 4px;
+    z-index: 2;
+    backdrop-filter: blur(6px);
+  }
+  .loader {
+    align-self: center;
+    font-size: 12px;
+    color: var(--sx-muted);
+    padding: 6px;
+  }
+  .msg {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+    max-width: 100%;
+  }
+  .msg.first {
+    margin-top: 10px;
+  }
+  .msg.out {
+    justify-content: flex-end;
+  }
+  .msg.has-reactions {
+    margin-bottom: 14px;
+  }
+  .gutter {
+    width: 32px;
+    flex: none;
+  }
+  .stack {
+    position: relative;
+    max-width: min(78%, 560px);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app[data-layout="narrow"] .stack {
+    max-width: 86%;
+  }
+  .msg.out .stack {
+    align-items: flex-end;
+  }
+  .bubble {
+    position: relative;
+    padding: 7px 11px 6px;
+    border-radius: var(--sx-radius);
+    background: var(--sx-in-bg);
+    color: var(--sx-in-text);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .out .bubble {
+    background: var(--sx-out-bg);
+    color: var(--sx-out-text);
+    --sx-voice-btn: rgba(255, 255, 255, 0.92);
+    --sx-voice-btn-fg: var(--sx-out-bg);
+  }
+  .in .bubble {
+    --sx-voice-btn: var(--sx-accent);
+    --sx-voice-btn-fg: #fff;
+  }
+  .msg.in.first .bubble {
+    border-top-left-radius: 6px;
+  }
+  .msg.out.first .bubble {
+    border-top-right-radius: 6px;
+  }
+  .msg.in:not(.first) .bubble {
+    border-top-left-radius: 6px;
+  }
+  .msg.out:not(.first) .bubble {
+    border-top-right-radius: 6px;
+  }
+  .msg.in:not(.last) .bubble {
+    border-bottom-left-radius: 6px;
+  }
+  .msg.out:not(.last) .bubble {
+    border-bottom-right-radius: 6px;
+  }
+  .bubble.mentioned {
+    box-shadow: 0 0 0 2px var(--sx-accent), 0 1px 1px rgba(0, 0, 0, 0.08);
+  }
+  .bubble.failed {
+    opacity: 0.7;
+    box-shadow: 0 0 0 2px var(--sx-danger);
+  }
+  .sender {
+    font-size: 13px;
+    font-weight: 650;
+    margin-bottom: 1px;
+  }
+  .text {
+    white-space: pre-wrap;
+  }
+  .text a {
+    color: inherit;
+    text-decoration: underline;
+  }
+  .mention {
+    font-weight: 650;
+    padding: 0 3px;
+    border-radius: 5px;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+  .foot {
+    float: right;
+    margin: 6px 0 -2px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1;
+    opacity: 0.72;
+    user-select: none;
+  }
+  .foot.block {
+    float: none;
+    display: flex;
+    justify-content: flex-end;
+    margin: 4px 0 0;
+  }
+  .ticks {
+    display: inline-flex;
+  }
+  .ticks svg {
+    width: 15px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ticks.read {
+    color: #9fe7ff;
+    opacity: 1;
+  }
+  .media {
+    display: block;
+    max-width: 100%;
+    border-radius: 12px;
+    margin: 1px 0 4px;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  img.media {
+    max-height: 320px;
+    min-width: 120px;
+    object-fit: cover;
+    cursor: zoom-in;
+  }
+  video.media {
+    max-height: 320px;
+    width: 100%;
+  }
+  .filechip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: min(220px, 60vw);
+    padding: 4px 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .filechip .ficon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    flex: none;
+  }
+  .filechip svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .filechip .fname {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .filechip .fmeta {
+    font-size: 12px;
+    opacity: 0.75;
+  }
+  .reactions {
+    position: absolute;
+    bottom: -13px;
+    display: flex;
+    gap: 4px;
+    z-index: 1;
+  }
+  .msg.out .reactions {
+    right: 10px;
+  }
+  .msg.in .reactions {
+    left: 10px;
+  }
+  .reaction {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 12px;
+    font-size: 13px;
+    background: var(--sx-bg);
+    color: var(--sx-text);
+    border: 1px solid var(--sx-line);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+  .reaction.mine {
+    border-color: var(--sx-accent);
+    background: color-mix(in srgb, var(--sx-accent) 20%, var(--sx-bg));
+  }
+  .reaction small {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .reaction:focus-visible {
+    outline: 2px solid var(--sx-accent);
+  }
+  .actions {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--sx-bg);
+    border: 1px solid var(--sx-line);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+    animation: pop 0.12s ease-out;
+  }
+  .msg.out .actions {
+    right: 0;
+  }
+  .msg.in .actions {
+    left: 0;
+  }
+  .actions button {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 21px;
+    line-height: 1;
+  }
+  .actions button:hover,
+  .actions button.on {
+    background: color-mix(in srgb, var(--sx-accent) 20%, transparent);
+  }
+  .actions button:focus-visible {
+    outline: 2px solid var(--sx-accent);
+  }
+  .actions .sep {
+    width: 1px;
+    height: 22px;
+    background: var(--sx-line);
+    margin: 0 2px;
+  }
+  .actions button.copy {
+    font-size: 14px;
+    width: auto;
+    padding: 0 10px;
+    border-radius: 999px;
+    color: var(--sx-text);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateY(4px);
+    }
+  }
+  .thread-empty {
+    margin: auto;
+    padding: 24px;
+    text-align: center;
+    color: var(--sx-muted);
+  }
+  .fab {
+    position: absolute;
+    right: 16px;
+    bottom: 84px;
+    z-index: 4;
+    all: unset;
+    cursor: pointer;
+    box-sizing: border-box;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 21px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+    background: var(--sx-bg);
+    color: var(--sx-text);
+    border: 1px solid var(--sx-line);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .fab svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fab .badge {
+    height: 20px;
+  }
+  .fab:focus-visible {
+    outline: 2px solid var(--sx-accent);
+  }
+
+  /* ---------- composer ---------- */
+  .composer {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--sx-bg);
+    border-top: 1px solid var(--sx-line);
+  }
+  .field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    border-radius: 22px;
+    background: var(--sx-surface);
+    border: 1px solid transparent;
+    padding: 2px 4px 2px 14px;
+  }
+  .field:focus-within {
+    border-color: var(--sx-accent);
+  }
+  .field textarea {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    max-height: 140px;
+    min-height: 24px;
+    padding: 9px 0;
+    font-size: 16px;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    color: var(--sx-text);
+    caret-color: var(--sx-accent);
+  }
+  .field textarea::placeholder {
+    color: var(--sx-muted);
+  }
+  .send {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--sx-out-bg);
+    color: #fff;
+    transition: transform 0.12s;
+  }
+  .send:active {
+    transform: scale(0.94);
+  }
+  .send:focus-visible {
+    outline: 2px solid var(--sx-accent);
+    outline-offset: 2px;
+  }
+  .send svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rec {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+  }
+  .rec .pulse {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--sx-danger);
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .rec .timer {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .rec .hint {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--sx-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.25;
+      transform: scale(0.8);
+    }
+  }
+  .menu {
+    position: absolute;
+    left: 10px;
+    bottom: calc(100% + 6px);
+    z-index: 6;
+    display: grid;
+    padding: 6px;
+    min-width: 220px;
+    border-radius: 14px;
+    background: var(--sx-bg);
+    border: 1px solid var(--sx-line);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    animation: pop 0.12s ease-out;
+  }
+  .menu button {
+    all: unset;
+    cursor: pointer;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  .menu button:hover {
+    background: var(--sx-surface);
+  }
+  .menu button:focus-visible {
+    outline: 2px solid var(--sx-accent);
+  }
+  .menu svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--sx-accent);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mentions {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(100% + 6px);
+    z-index: 6;
+    max-height: 220px;
+    overflow-y: auto;
+    border-radius: 14px;
+    background: var(--sx-bg);
+    border: 1px solid var(--sx-line);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    padding: 4px;
+  }
+  .mentions button {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+  .mentions button:hover,
+  .mentions button[aria-selected="true"] {
+    background: color-mix(in srgb, var(--sx-accent) 16%, transparent);
+  }
+
+  /* ---------- overlays ---------- */
+  .placeholder {
+    margin: auto;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 24px;
+    text-align: center;
+    color: var(--sx-muted);
+  }
+  .placeholder .big {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--sx-bg);
+    color: var(--sx-accent);
+    border: 1px solid var(--sx-line);
+    margin-bottom: 6px;
+  }
+  .placeholder .big svg {
+    width: 40px;
+    height: 40px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .placeholder strong {
+    color: var(--sx-text);
+    font-size: 18px;
+  }
+  .app[data-layout="narrow"] .thread > .placeholder {
+    display: none;
+  }
+  .lightbox {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.88);
+    animation: fade 0.15s;
+  }
+  .lightbox img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+  .lightbox .icon-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 90px;
+    transform: translateX(-50%);
+    z-index: 30;
+    max-width: 90%;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: #20262c;
+    color: #fff;
+    font-size: 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    animation: pop 0.15s ease-out;
+  }
+  .toast.error {
+    background: #8c2a2a;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
   }
-`, z = "simplex-messenger-card", Me = "simplex_chat_alias", Oe = 8e3, te = ["hashchange", "popstate", "location-changed"], se = {
-  en: {
-    inbox: "Conversations",
-    subtitle: "Private messenger",
-    pill: "Private communication",
-    pick: "Select a conversation",
-    pickSub: "Choose a contact or a group in the list.",
-    back: "Back to conversations",
-    loading: "Loading SimpleX…",
-    missing: "The SimpleX cards are not loaded. Restart Home Assistant, then reload this page (Ctrl+F5)."
-  },
-  fr: {
-    inbox: "Conversations",
-    subtitle: "Messagerie privée",
-    pill: "Communication privée",
-    pick: "Sélectionnez une conversation",
-    pickSub: "Choisissez un contact ou un groupe dans la liste.",
-    back: "Retour aux conversations",
-    loading: "Chargement de SimpleX…",
-    missing: "Les cartes SimpleX ne sont pas chargées. Redémarrez Home Assistant puis rechargez la page (Ctrl+F5)."
-  }
-};
-class He extends S {
+`, Ot = 32, Z = [1, 1.5, 2];
+let E = null;
+function Me(n) {
+  let t = 2166136261;
+  for (let i = 0; i < n.length; i++) t = Math.imul(t ^ n.charCodeAt(i), 16777619);
+  const e = [];
+  for (let i = 0; i < Ot; i++)
+    t = Math.imul(t ^ t >>> 13, 1274126177) >>> 0, e.push(0.28 + t % 1e3 / 1e3 * 0.72);
+  return e;
+}
+class Ee extends R {
   constructor() {
-    super(...arguments), this._chatOpen = !1, this._hasAlias = !1, this._cards = "loading", this._configuredPrefix = null, this._onRoute = () => this._syncRoute();
+    super(...arguments), this.src = "", this.duration = 0, this.labelPlay = "Play", this.labelPause = "Pause", this.labelSpeed = "Speed", this.labelError = "Cannot play this audio", this._playing = !1, this._time = 0, this._total = 0, this._rate = 1, this._error = !1, this._bars = [];
+  }
+  static {
+    this.properties = {
+      src: {},
+      duration: { type: Number },
+      labelPlay: { attribute: "label-play" },
+      labelPause: { attribute: "label-pause" },
+      labelSpeed: { attribute: "label-speed" },
+      labelError: { attribute: "label-error" },
+      _playing: { state: !0 },
+      _time: { state: !0 },
+      _total: { state: !0 },
+      _rate: { state: !0 },
+      _error: { state: !0 }
+    };
+  }
+  static {
+    this.styles = Mt`
+    :host {
+      display: block;
+      min-width: min(260px, 62vw);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button {
+      all: unset;
+      box-sizing: border-box;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--sx-voice-btn, currentColor);
+      color: var(--sx-voice-btn-fg, #fff);
+    }
+    button:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+    button svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+    .wave {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 32px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .bar {
+      flex: 1;
+      min-width: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: 0.35;
+    }
+    .bar.on {
+      opacity: 1;
+    }
+    .meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+    .rate {
+      all: unset;
+      box-sizing: border-box;
+      cursor: pointer;
+      width: auto;
+      height: auto;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      font-size: 10px;
+      line-height: 14px;
+      background: transparent;
+      color: inherit;
+    }
+    .rate:focus-visible {
+      outline: 2px solid currentColor;
+    }
+    .err {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+  `;
+  }
+  willUpdate(t) {
+    t.has("src") && (this._bars = Me(this.src || "x"), this._teardown());
+  }
+  disconnectedCallback() {
+    this._teardown(), super.disconnectedCallback();
+  }
+  _teardown() {
+    this._audio && (this._audio.pause(), this._audio.src = "", this._audio = void 0), this._playing = !1, this._time = 0, E === this && (E = null);
+  }
+  _ensure() {
+    if (this._audio) return this._audio;
+    const t = new Audio();
+    return t.preload = "metadata", t.src = this.src, t.playbackRate = this._rate, t.addEventListener("timeupdate", () => this._time = t.currentTime), t.addEventListener("loadedmetadata", () => {
+      Number.isFinite(t.duration) && t.duration > 0 && (this._total = t.duration);
+    }), t.addEventListener("ended", () => {
+      this._playing = !1, this._time = 0;
+    }), t.addEventListener("pause", () => this._playing = !1), t.addEventListener("play", () => this._playing = !0), t.addEventListener("error", () => {
+      this._error = !0, this._playing = !1;
+    }), this._audio = t, t;
+  }
+  async _toggle() {
+    const t = this._ensure();
+    if (this._playing) {
+      t.pause();
+      return;
+    }
+    E && E !== this && E._audio?.pause(), E = this, this._error = !1;
+    try {
+      await t.play();
+    } catch {
+      this._error = !0;
+    }
+  }
+  _seek(t) {
+    const e = t.currentTarget.getBoundingClientRect(), i = Math.min(1, Math.max(0, (t.clientX - e.left) / e.width)), s = this._ensure(), o = this._total || this.duration || s.duration || 0;
+    o > 0 && (s.currentTime = i * o, this._time = s.currentTime);
+  }
+  _cycleRate() {
+    const t = Z[(Z.indexOf(this._rate) + 1) % Z.length];
+    this._rate = t, this._audio && (this._audio.playbackRate = t);
+  }
+  render() {
+    const t = this._total || this.duration || 0, e = t > 0 ? Math.min(1, this._time / t) : 0, i = Math.round(e * Ot), s = this._playing || this._time > 0 ? this._time : t;
+    return c`
+      <div class="row">
+        <button
+          type="button"
+          @click=${this._toggle}
+          aria-label=${this._playing ? this.labelPause : this.labelPlay}
+        >
+          ${this._playing ? c`<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>` : c`<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>`}
+        </button>
+        <div
+          class="wave"
+          role="slider"
+          aria-valuemin="0"
+          aria-valuemax=${Math.round(t)}
+          aria-valuenow=${Math.round(this._time)}
+          @pointerdown=${this._seek}
+        >
+          ${this._bars.map(
+      (o, r) => c`<span class="bar ${r < i ? "on" : ""}" style="height:${Math.round(o * 100)}%"></span>`
+    )}
+        </div>
+        <div class="meta">
+          <span>${Ut(s)}</span>
+          <button class="rate" type="button" @click=${this._cycleRate} aria-label=${this.labelSpeed}>
+            ${this._rate}×
+          </button>
+        </div>
+      </div>
+      ${this._error ? c`<div class="err" role="alert">⚠︎ ${this.labelError}</div>` : ""}
+    `;
+  }
+}
+customElements.get("sx-voice-player") || customElements.define("sx-voice-player", Ee);
+const Te = "binary_sensor.simplex_chat_connection", Re = 300, St = "simplex-messenger:last", x = {
+  chat: c`<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12Z" /></svg>`,
+  search: c`<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>`,
+  close: c`<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>`,
+  back: c`<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>`,
+  attach: c`<svg viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l9-9a3.4 3.4 0 0 1 4.8 4.8l-9 9a1.8 1.8 0 0 1-2.6-2.6L15 6.5" /></svg>`,
+  mic: c`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>`,
+  send: c`<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></svg>`,
+  trash: c`<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>`,
+  image: c`<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 9" /></svg>`,
+  file: c`<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5" /></svg>`,
+  down: c`<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>`,
+  check: c`<svg viewBox="0 0 16 12"><path d="m1.5 6.5 3.2 3.2L11 2" /></svg>`,
+  check2: c`<svg viewBox="0 0 16 12"><path d="m1 6.5 3.2 3.2L10.5 2M7 8.6l1 1L14.8 2" /></svg>`,
+  clock: c`<svg viewBox="0 0 16 12"><circle cx="8" cy="6" r="4.2" /><path d="M8 3.8V6l1.5 1" /></svg>`,
+  group: c`<svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM9 13c-3 0-6 1.5-6 4v2h12v-2c0-2.5-3-4-6-4Zm7 .5c-.5 0-1 0-1.5.2 1.2.9 2 2.1 2 3.800V19h5v-1.800c0-2-2.500-3.700-5.500-3.700Z" /></svg>`
+};
+function Le(n) {
+  return typeof n == "string" ? n : "";
+}
+class Pe extends R {
+  constructor() {
+    super(...arguments), this._convs = [], this._convsState = "loading", this._convsError = "", this._active = null, this._layout = "wide", this._query = "", this._hits = null, this._filter = "all", this._selected = null, this._menu = !1, this._lightbox = null, this._toast = null, this._rec = null, this._stick = !0, this._newCount = 0, this._mentionList = [], this._tick = 0, this._threads = /* @__PURE__ */ new Map(), this._drafts = /* @__PURE__ */ new Map(), this._draftMentions = /* @__PURE__ */ new Map(), this._members = /* @__PURE__ */ new Map(), this._reacts = /* @__PURE__ */ new Map(), this._subscribing = !1, this._pendingSeq = 0, this._recChunks = [], this._recCancelled = !1, this._recMime = "", this._mentionAt = -1, this._mentionIdx = 0, this._loadingOlder = !1, this._readInFlight = /* @__PURE__ */ new Set(), this._boundPop = () => this._syncFromLocation(), this._boundKey = (t) => this._onGlobalKey(t), this._boundVis = () => this._fit();
+  }
+  static {
+    this.styles = Ce;
   }
   static {
     this.properties = {
       hass: { attribute: !1 },
       _config: { state: !0 },
-      _chatOpen: { state: !0 },
-      _hasAlias: { state: !0 },
-      _cards: { state: !0 }
+      _convs: { state: !0 },
+      _convsState: { state: !0 },
+      _active: { state: !0 },
+      _layout: { state: !0 },
+      _query: { state: !0 },
+      _hits: { state: !0 },
+      _filter: { state: !0 },
+      _selected: { state: !0 },
+      _menu: { state: !0 },
+      _lightbox: { state: !0 },
+      _toast: { state: !0 },
+      _rec: { state: !0 },
+      _stick: { state: !0 },
+      _newCount: { state: !0 },
+      _mentionList: { state: !0 },
+      _tick: { state: !0 }
     };
   }
-  static {
-    this.styles = [
-      Ue,
-      re`
-      :host {
-        width: 100%;
-        min-width: 0;
-      }
-
-      .shell {
-        position: relative;
-        isolation: isolate;
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        min-height: 520px;
-        height: min(860px, calc(100vh - 148px));
-        overflow: hidden;
-        border: 1px solid var(--sx-glass-border);
-        border-radius: var(--sx-glass-radius);
-        background:
-          radial-gradient(ellipse at 8% 0%, rgba(73, 170, 159, 0.17), transparent 36%),
-          radial-gradient(ellipse at 92% 100%, rgba(99, 125, 202, 0.13), transparent 38%),
-          var(--sx-glass-bg);
-        box-shadow:
-          0 24px 70px rgba(0, 0, 0, 0.28),
-          inset 0 1px 0 var(--sx-glass-highlight);
-        backdrop-filter: blur(var(--sx-glass-blur)) saturate(145%);
-        -webkit-backdrop-filter: blur(var(--sx-glass-blur)) saturate(145%);
-      }
-
-      :host([glass-intensity="off"]) .shell {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: none;
-      }
-
-      .topbar {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        min-height: 64px;
-        padding: 10px 20px;
-        border-bottom: 1px solid var(--sx-glass-border);
-        background: rgba(255, 255, 255, 0.025);
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 0;
-      }
-
-      .brand-mark {
-        display: grid;
-        width: 38px;
-        height: 38px;
-        place-items: center;
-        border: 1px solid rgba(112, 224, 189, 0.28);
-        border-radius: 13px;
-        color: var(--sx-glass-accent);
-        background: linear-gradient(145deg, rgba(112, 224, 189, 0.18), rgba(112, 224, 189, 0.045));
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
-      }
-
-      .brand-mark svg {
-        width: 21px;
-        height: 21px;
-      }
-
-      .brand-copy {
-        display: grid;
-        gap: 2px;
-        min-width: 0;
-      }
-
-      .brand-name {
-        font-size: 15px;
-        line-height: 1.15;
-        font-weight: 720;
-        letter-spacing: -0.025em;
-      }
-
-      .brand-subtitle {
-        color: var(--sx-glass-muted);
-        font-size: 10px;
-        line-height: 1;
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
-      }
-
-      .privacy-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 7px 10px;
-        border: 1px solid rgba(112, 224, 189, 0.17);
-        border-radius: 999px;
-        background: rgba(112, 224, 189, 0.065);
-        color: #b9f4df;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-
-      .privacy-pill svg {
-        width: 13px;
-        height: 13px;
-      }
-
-      .workspace {
-        position: relative;
-        flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
-        min-height: 0;
-        overflow: hidden;
-      }
-
-      .inbox,
-      .thread {
-        position: relative;
-        min-width: 0;
-        min-height: 0;
-      }
-
-      .inbox {
-        overflow-y: auto;
-        border-right: 1px solid var(--sx-glass-border);
-        background: rgba(255, 255, 255, 0.018);
-        scrollbar-width: thin;
-      }
-
-      .thread {
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        background: rgba(8, 14, 20, 0.16);
-      }
-
-      /* Theme the hosted cards through their public CSS variables. */
-      simplex-conversations-card,
-      simplex-chat-card {
-        display: block;
-        --simplex-bg: transparent;
-        --simplex-accent: #25a67b;
-        --simplex-input-bg: rgba(255, 255, 255, 0.075);
-        --ha-card-background: transparent;
-        --ha-card-box-shadow: none;
-        --ha-card-border-width: 0;
-        --ha-card-border-radius: 0;
-        --ha-card-border-color: transparent;
-      }
-
-      simplex-conversations-card {
-        --simplex-row-hover: rgba(255, 255, 255, 0.045);
-        --simplex-row-unread: rgba(112, 224, 189, 0.07);
-        --simplex-row-active: rgba(112, 224, 189, 0.13);
-        --simplex-row-active-bar: var(--sx-glass-accent);
-      }
-
-      simplex-chat-card {
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        --simplex-card-height: 100%;
-        --simplex-header-bg: rgba(255, 255, 255, 0.045);
-        --simplex-composer-bg: rgba(255, 255, 255, 0.04);
-        --simplex-surface: rgba(255, 255, 255, 0.085);
-        --simplex-day-sep-bg: rgba(255, 255, 255, 0.07);
-        --simplex-bubble-radius: 16px;
-        --simplex-bubble-in: rgba(255, 255, 255, 0.1);
-        /* white text needs ~5:1 here: a lighter green fails WCAG AA */
-        --simplex-bubble-out: rgba(26, 122, 92, 0.95);
-      }
-
-      .mobile-bar {
-        display: none;
-      }
-
-      .placeholder,
-      .overlay {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        display: grid;
-        place-items: center;
-        padding: 24px;
-        color: var(--sx-glass-muted);
-        text-align: center;
-        font-size: 13px;
-      }
-
-      .placeholder {
-        pointer-events: none;
-        background: rgba(8, 14, 20, 0.35);
-      }
-
-      .overlay {
-        background: rgba(8, 14, 20, 0.55);
-      }
-
-      .placeholder strong {
-        display: block;
-        margin-bottom: 6px;
-        color: var(--sx-glass-text);
-        font-size: 15px;
-        font-weight: 650;
-      }
-
-      .spinner {
-        width: 30px;
-        height: 30px;
-        margin: 0 auto 12px;
-        border: 2px solid rgba(112, 224, 189, 0.18);
-        border-top-color: var(--sx-glass-accent);
-        border-radius: 50%;
-        animation: spin 0.9s linear infinite;
-      }
-
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-
-      @media (max-width: 760px) {
-        .shell {
-          height: calc(100dvh - 112px);
-          min-height: 480px;
-          border-radius: 16px;
-        }
-
-        .topbar {
-          min-height: 56px;
-          padding: 8px 13px;
-        }
-
-        .brand-mark {
-          width: 34px;
-          height: 34px;
-          border-radius: 11px;
-        }
-
-        .privacy-pill {
-          padding: 6px 8px;
-          font-size: 10px;
-        }
-
-        .workspace {
-          display: block;
-        }
-
-        .inbox,
-        .thread {
-          position: absolute;
-          inset: 0;
-          border: 0;
-        }
-
-        .thread {
-          display: none;
-        }
-
-        .shell.chat-open .inbox {
-          display: none;
-        }
-
-        .shell.chat-open .thread {
-          display: flex;
-        }
-
-        /* Full-screen conversation: the brand bar makes room. */
-        .shell.chat-open .topbar {
-          display: none;
-        }
-
-        .mobile-bar {
-          flex: 0 0 auto;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 6px 8px;
-          border-bottom: 1px solid var(--sx-glass-border);
-          background: rgba(255, 255, 255, 0.025);
-        }
-
-        .mobile-back {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          padding: 6px 12px 6px 8px;
-          border: 1px solid var(--sx-glass-border);
-          border-radius: 12px;
-          color: var(--sx-glass-text);
-          background: rgba(18, 27, 36, 0.6);
-          font-size: 13px;
-          cursor: pointer;
-        }
-
-        .mobile-back svg {
-          width: 16px;
-          height: 16px;
-        }
-
-        .placeholder {
-          display: none;
-        }
-      }
-
-      @media (max-width: 420px) {
-        .shell {
-          height: calc(100dvh - 96px);
-          border-radius: 12px;
-        }
-
-        .brand-subtitle {
-          display: none;
-        }
-      }
-    `
-    ];
+  // ------------------------------------------------------------------
+  // Lovelace card contract
+  // ------------------------------------------------------------------
+  static getStubConfig() {
+    return { show_search: !0, history_limit: 50, auto_mark_read: !0 };
   }
-  setConfig(e) {
-    if (!e) throw new Error("SimpleX Messenger: invalid configuration.");
-    this._config = {
-      navigate_mode: "hash",
-      show_branding: !0,
-      show_search: !0,
-      glass_intensity: "balanced",
-      ...e
-    }, this.setAttribute("glass-intensity", this._config.glass_intensity ?? "balanced"), this._syncRoute(), this.hasUpdated && this._cards === "ready" && this._configureChildren();
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    for (const e of te) window.addEventListener(e, this._onRoute);
-    this._syncRoute();
-  }
-  disconnectedCallback() {
-    for (const e of te) window.removeEventListener(e, this._onRoute);
-    window.clearTimeout(this._watchdog), super.disconnectedCallback();
-  }
-  firstUpdated() {
-    this._waitForCards();
-  }
-  updated(e) {
-    e.has("hass") && this._pushHass();
-  }
-  // ---- route -------------------------------------------------------------
-  get _t() {
-    return (this.hass?.language ?? "en").slice(0, 2) === "fr" ? se.fr : se.en;
-  }
-  _syncRoute() {
-    const e = window.location.hash.replace(/^#/, "").trim();
-    this._chatOpen = e.length > 0;
-    let t = this._chatOpen;
-    if (!t)
-      try {
-        t = !!window.sessionStorage.getItem(Me);
-      } catch {
-      }
-    this._hasAlias = t, this._pushHass(), this._cards === "ready" && !this._config?.navigate_prefix && this._configuredPrefix !== this._viewPath() && this._configureChildren();
-  }
-  _viewPath() {
-    return window.location.pathname.replace(/\/+$/, "") || "/";
-  }
-  _goBack() {
-    const e = new URL(window.location.href);
-    e.hash = "", window.history.replaceState(null, "", e), this._syncRoute();
-  }
-  // ---- hosted cards ------------------------------------------------------
-  _card(e) {
-    return this.renderRoot.querySelector(e);
-  }
-  async _waitForCards() {
-    const e = Promise.all([
-      customElements.whenDefined("simplex-conversations-card"),
-      customElements.whenDefined("simplex-chat-card")
-    ]).then(() => !0), t = new Promise((i) => {
-      this._watchdog = window.setTimeout(() => i(!1), Oe);
-    }), s = await Promise.race([e, t]);
-    if (window.clearTimeout(this._watchdog), !s) {
-      this._cards = "missing";
-      return;
-    }
-    this._configureChildren(), this._cards = "ready", this._pushHass();
-  }
-  _configureChildren() {
-    const e = this._config, t = this._card("simplex-conversations-card"), s = this._card("simplex-chat-card");
-    if (!e || !t || !s) return;
-    const i = e.navigate_prefix || this._viewPath();
-    this._configuredPrefix = e.navigate_prefix ? null : i;
-    const n = e.entry_id ? { entry_id: e.entry_id } : {};
-    t.setConfig({
-      title: e.title || this._t.inbox,
-      navigate_prefix: i,
-      navigate_mode: e.navigate_mode ?? "hash",
-      show_search: e.show_search !== !1,
-      ...n
-    }), s.setConfig({
-      alias: "auto",
-      ...e.history_limit ? { history_limit: e.history_limit } : {},
-      ...e.auto_mark_read === !1 ? { auto_mark_read: !1 } : {},
-      ...e.connection_entity ? { connection_entity: e.connection_entity } : {},
-      ...n
-    }), this._pushHass();
-  }
-  _pushHass() {
-    if (this._cards !== "ready" || !this.hass) return;
-    const e = this._card("simplex-conversations-card"), t = this._card("simplex-chat-card");
-    e && (e.hass = this.hass), t && this._hasAlias && (t.hass = this.hass);
-  }
-  // ---- Lovelace card API -------------------------------------------------
-  getCardSize() {
-    return 8;
-  }
-  getGridOptions() {
-    return { columns: 12, rows: 8, min_columns: 6, min_rows: 5 };
-  }
-  static getConfigElement() {
+  static async getConfigElement() {
     return document.createElement("simplex-messenger-card-editor");
   }
-  static getStubConfig() {
-    return { show_branding: !0, glass_intensity: "balanced" };
+  setConfig(t) {
+    this._config = {
+      show_search: !0,
+      show_branding: !0,
+      history_limit: 50,
+      auto_mark_read: !0,
+      ...t
+    }, this._api = new me(() => this.hass, this._config.entry_id), this._config.accent_color ? this.style.setProperty("--sx-accent", this._config.accent_color) : this.style.removeProperty("--sx-accent");
   }
-  // ---- render ------------------------------------------------------------
-  _renderTopbar(e) {
-    return A`
-      <header class="topbar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4.5 6.8A3.3 3.3 0 0 1 7.8 3.5h8.4a3.3 3.3 0 0 1 3.3 3.3v6.4a3.3 3.3 0 0 1-3.3 3.3h-4.4l-4.6 3.2v-3.2h-.1a3.3 3.3 0 0 1-2.6-3.3V6.8Z"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linejoin="round"
+  getCardSize() {
+    return 10;
+  }
+  getGridOptions() {
+    return { columns: 12, rows: 10, min_columns: 6, min_rows: 6 };
+  }
+  get t() {
+    return Se(this.hass?.locale?.language ?? this.hass?.language);
+  }
+  get _lang() {
+    return this.hass?.locale?.language ?? this.hass?.language;
+  }
+  // ------------------------------------------------------------------
+  // Lifecycle
+  // ------------------------------------------------------------------
+  connectedCallback() {
+    super.connectedCallback(), this._ro = new ResizeObserver(() => this._fit()), this._ro.observe(this), window.addEventListener("popstate", this._boundPop), window.addEventListener("hashchange", this._boundPop), window.addEventListener("resize", this._boundVis), window.visualViewport?.addEventListener("resize", this._boundVis), document.addEventListener("keydown", this._boundKey), this._clockTimer = window.setInterval(() => this._tick = Date.now(), 6e4), this.hass && this._start();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback(), this._ro?.disconnect(), window.removeEventListener("popstate", this._boundPop), window.removeEventListener("hashchange", this._boundPop), window.removeEventListener("resize", this._boundVis), window.visualViewport?.removeEventListener("resize", this._boundVis), document.removeEventListener("keydown", this._boundKey), window.clearInterval(this._clockTimer), this._unsub?.(), this._unsub = void 0, this._cancelRecording(!0);
+  }
+  willUpdate(t) {
+    if (t.has("hass") && this.hass) {
+      const e = this.hass.connection;
+      e !== this._lastHassConnection && (this._lastHassConnection = e, this.isConnected && this._start());
+    }
+  }
+  updated(t) {
+    const e = !!(this.hass?.themes?.darkMode ?? window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+    this.toggleAttribute("dark", e), (t.has("_active") || t.has("_layout")) && this._fit();
+  }
+  firstUpdated() {
+    this._fit();
+  }
+  async _start() {
+    if (!(!this._api || this._subscribing)) {
+      this._subscribing = !0;
+      try {
+        this._unsub?.(), this._unsub = await this._api.subscribe({
+          message: (t) => this._onMessage(t),
+          reaction: (t) => this._onReaction(t),
+          targets: () => void this._loadConversations(),
+          connection: () => this._tick = Date.now(),
+          file: (t) => this._onFile(t),
+          group: (t) => this._onGroupChange(t)
+        });
+      } finally {
+        this._subscribing = !1;
+      }
+      await this._loadConversations(), this._syncFromLocation();
+    }
+  }
+  /** Size the card to the viewport (also when the phone keyboard opens). */
+  _fit() {
+    const t = this.clientWidth || this.getBoundingClientRect().width, e = t >= 880 ? "wide" : t >= 560 ? "medium" : "narrow";
+    e !== this._layout && (this._layout = e);
+    const i = this._config;
+    if (i?.height) {
+      this.style.height = /^\d+$/.test(i.height) ? `${i.height}px` : i.height;
+      return;
+    }
+    const s = this.getBoundingClientRect().top, o = window.visualViewport?.height ?? window.innerHeight, r = Math.max(480, Math.round(o - Math.max(0, s) - 8));
+    this.style.height = `${r}px`;
+  }
+  // ------------------------------------------------------------------
+  // Data
+  // ------------------------------------------------------------------
+  async _loadConversations() {
+    if (this._api)
+      try {
+        const t = await this._api.conversations();
+        this._convs = t, this._convsState = "ready";
+      } catch (t) {
+        this._convsState = "error", this._convsError = t?.message ?? String(t);
+      }
+  }
+  _conv(t) {
+    return t ? this._convs.find((e) => e.alias === t) : void 0;
+  }
+  _thread(t) {
+    let e = this._threads.get(t);
+    return e || (e = { messages: [], hasMore: !1, loaded: !1, loading: !1 }, this._threads.set(t, e)), e;
+  }
+  async _loadThread(t) {
+    const e = this._thread(t);
+    if (!(!this._api || e.loading)) {
+      e.loading = !0, e.error = void 0, this.requestUpdate();
+      try {
+        const { messages: i, hasMore: s } = await this._api.history(t, this._config?.history_limit ?? 50), o = e.messages.filter((r) => r.pending || r.failed);
+        e.messages = [...i, ...o], e.hasMore = s, e.loaded = !0;
+      } catch (i) {
+        e.error = i?.message ?? String(i);
+      } finally {
+        e.loading = !1, this.requestUpdate();
+      }
+      this._active === t && (this._scrollBottom(), this._markRead(t));
+    }
+  }
+  async _loadOlder() {
+    const t = this._active;
+    if (!t || !this._api || this._loadingOlder) return;
+    const e = this._thread(t);
+    if (!e.hasMore) return;
+    const i = e.messages.find((r) => r.item_id);
+    if (!i?.item_id) return;
+    this._loadingOlder = !0;
+    const s = this._box(), o = s?.scrollHeight ?? 0;
+    this.requestUpdate();
+    try {
+      const { messages: r, hasMore: l } = await this._api.history(t, this._config?.history_limit ?? 50, i.item_id), a = new Set(e.messages.map((d) => d.item_id).filter(Boolean));
+      e.messages = [...r.filter((d) => !d.item_id || !a.has(d.item_id)), ...e.messages], e.hasMore = l && r.length > 0, this.requestUpdate(), await this.updateComplete, s && (s.scrollTop += s.scrollHeight - o);
+    } catch (r) {
+      this._notify(String(r?.message ?? r), !0);
+    } finally {
+      this._loadingOlder = !1, this.requestUpdate();
+    }
+  }
+  /** Re-fetch the latest messages and merge them (after a send or an upload). */
+  async _syncTail(t) {
+    if (this._api)
+      try {
+        const { messages: e } = await this._api.history(t, 30), i = this._thread(t), s = /* @__PURE__ */ new Map();
+        for (const a of i.messages) a.item_id && s.set(a.item_id, a);
+        for (const a of e) a.item_id && s.set(a.item_id, a);
+        const o = [...s.values()], l = i.messages.filter((a) => !a.item_id).filter((a) => {
+          if (!a.pending) return !0;
+          const d = e.some(
+            (u) => u.direction === "outgoing" && (u.text ?? "") === (a.text ?? "") && !!u.file == !!a.file
+          );
+          return d && this._revoke(a), !d;
+        });
+        i.messages = [...o, ...l].sort((a, d) => M(a.timestamp) - M(d.timestamp) || (a.item_id ?? 1e15) - (d.item_id ?? 1e15)), i.loaded = !0, this.requestUpdate(), this._active === t && this._stick && this._scrollBottom();
+      } catch {
+      }
+  }
+  _revoke(t) {
+    const e = t.file?.media_url;
+    e?.startsWith("blob:") && URL.revokeObjectURL(e);
+  }
+  // ------------------------------------------------------------------
+  // Live events
+  // ------------------------------------------------------------------
+  _onMessage(t) {
+    const { raw: e, entry_id: i, ...s } = t ?? {}, o = s.alias;
+    if (!o) return void this._loadConversations();
+    const r = s, l = this._conv(o), a = this._active === o && !document.hidden;
+    l ? (l.last_message = r, r.direction === "incoming" && !a && (l.unread_count = (l.unread_count ?? 0) + 1), this._convs = [...this._convs]) : this._loadConversations();
+    const d = this._threads.get(o);
+    if (d?.loaded) {
+      const u = r.item_id ? d.messages.findIndex((h) => h.item_id === r.item_id) : -1;
+      if (u >= 0) d.messages[u] = { ...d.messages[u], ...r };
+      else {
+        if (r.direction === "outgoing") {
+          const h = d.messages.findIndex((g) => g.pending && (g.text ?? "") === (r.text ?? "") && !!g.file == !!r.file);
+          h >= 0 && (this._revoke(d.messages[h]), d.messages.splice(h, 1));
+        }
+        d.messages.push(r);
+      }
+      d.messages = [...d.messages], this._active === o && (this._stick || r.direction === "outgoing" ? this._scrollBottom() : r.direction === "incoming" && (this._newCount += 1));
+    }
+    a && r.direction === "incoming" && this._markRead(o, r.item_id ?? void 0);
+  }
+  _onFile(t) {
+    const e = t?.alias;
+    e && this._threads.get(e)?.loaded && this._syncTail(e);
+  }
+  _onGroupChange(t) {
+    const e = t?.alias;
+    e && this._members.delete(e), this._loadConversations();
+  }
+  _onReaction(t) {
+    const e = t?.alias, i = t?.item_id, s = Le(t?.emoji ?? t?.reaction?.emoji);
+    if (!e || !i || !s) return;
+    const o = t?.added !== !1, r = t?.direction === "outgoing" || t?.by_self === !0;
+    this._applyReaction(e, i, s, o, r);
+  }
+  _reactKey(t, e) {
+    return `${t}:${e}`;
+  }
+  _reactionMap(t, e) {
+    const i = this._reactKey(t, e);
+    let s = this._reacts.get(i);
+    if (!s) {
+      s = /* @__PURE__ */ new Map();
+      const o = this._threads.get(t)?.messages.find((r) => r.item_id === e)?.reactions ?? [];
+      for (const r of o) s.set(r.emoji, { count: r.count, mine: r.mine });
+      this._reacts.set(i, s);
+    }
+    return s;
+  }
+  _applyReaction(t, e, i, s, o) {
+    const r = this._reactionMap(t, e), l = r.get(i) ?? { count: 0, mine: !1 };
+    o ? (l.mine !== s && (l.count = Math.max(0, l.count + (s ? 1 : -1))), l.mine = s) : l.count = Math.max(0, l.count + (s ? 1 : -1)), l.count <= 0 && !l.mine ? r.delete(i) : r.set(i, l), this._reacts.set(this._reactKey(t, e), new Map(r)), this.requestUpdate();
+  }
+  _reactionsOf(t, e) {
+    const i = e.item_id ? this._reacts.get(this._reactKey(t, e.item_id)) : void 0;
+    return i ? [...i.entries()].map(([s, o]) => ({ emoji: s, ...o })).filter((s) => s.count > 0) : (e.reactions ?? []).filter((s) => s.count > 0);
+  }
+  async _toggleReaction(t, e) {
+    const i = this._active;
+    if (!i || !t.item_id || !this._api) return;
+    const s = this._reactionsOf(i, t).filter((r) => r.mine), o = s.some((r) => r.emoji === e);
+    if (!o && s.length >= xe) {
+      this._notify(this.t.reactionsLimit, !0);
+      return;
+    }
+    this._selected = null, this._applyReaction(i, t.item_id, e, !o, !0);
+    try {
+      await this._api.sendReaction(i, t.item_id, e, !o);
+    } catch (r) {
+      this._applyReaction(i, t.item_id, e, o, !0), this._notify(String(r?.message ?? r), !0);
+    }
+  }
+  async _markRead(t, e) {
+    if (!this._api || this._config?.auto_mark_read === !1) return;
+    const i = this._conv(t), s = this._threads.get(t);
+    if (!i || !e && !(i.unread_count ?? 0)) return;
+    const o = e ? [e] : (s?.messages ?? []).filter((r) => r.direction === "incoming" && r.item_id).slice(-Math.max(1, Math.min(50, i.unread_count ?? 1))).map((r) => r.item_id);
+    if (!(!o.length || this._readInFlight.has(t))) {
+      this._readInFlight.add(t), i.unread_count = 0, this._convs = [...this._convs];
+      try {
+        await this._api.markRead(t, o);
+      } catch {
+      } finally {
+        this._readInFlight.delete(t);
+      }
+    }
+  }
+  // ------------------------------------------------------------------
+  // Navigation
+  // ------------------------------------------------------------------
+  _syncFromLocation() {
+    const t = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (t && this._conv(t))
+      this._active !== t && this._select(t, !1);
+    else if (!t && this._active && this._layout === "narrow")
+      this._active = null;
+    else if (!t && !this._active)
+      try {
+        const e = sessionStorage.getItem(St);
+        e && this._layout !== "narrow" && this._conv(e) && this._select(e, !1);
+      } catch {
+      }
+  }
+  _open(t) {
+    this._select(t, !0);
+  }
+  _select(t, e) {
+    this._saveDraft(), this._cancelRecording(!0), this._active = t, this._selected = null, this._menu = !1, this._mentionList = [], this._newCount = 0, this._stick = !0;
+    try {
+      sessionStorage.setItem(St, t);
+    } catch {
+    }
+    if (e) {
+      const s = `${location.pathname}${location.search}#${encodeURIComponent(t)}`;
+      this._layout === "narrow" ? history.pushState(null, "", s) : history.replaceState(null, "", s);
+    }
+    this._thread(t).loaded ? (this._scrollBottom(), this._markRead(t), this._syncTail(t)) : this._loadThread(t), this._conv(t)?.type === "group" && this._loadMembers(t), this.updateComplete.then(() => {
+      this._restoreDraft(), window.matchMedia("(pointer: coarse)").matches || this._input()?.focus();
+    });
+  }
+  _close() {
+    if (this._layout === "narrow" && location.hash) {
+      history.back();
+      return;
+    }
+    this._saveDraft(), this._active = null;
+  }
+  _onGlobalKey(t) {
+    t.key === "Escape" && (this._lightbox ? this._lightbox = null : this._selected || this._menu || this._mentionList.length ? (this._selected = null, this._menu = !1, this._mentionList = []) : this._rec ? this._cancelRecording(!1) : this._query ? this._setQuery("") : this._active && this._layout === "narrow" && this._close());
+  }
+  // ------------------------------------------------------------------
+  // Search
+  // ------------------------------------------------------------------
+  _setQuery(t) {
+    if (this._query = t, window.clearTimeout(this._searchTimer), t.trim().length < 2) {
+      this._hits = null;
+      return;
+    }
+    this._searchTimer = window.setTimeout(async () => {
+      try {
+        const e = await this._api?.search(t.trim());
+        this._query === t && (this._hits = e ?? []);
+      } catch {
+        this._query === t && (this._hits = []);
+      }
+    }, 300);
+  }
+  _highlight(t, e) {
+    const i = e.trim().toLowerCase(), s = i ? t.toLowerCase().indexOf(i) : -1;
+    return s < 0 ? t : c`${t.slice(0, s)}<mark>${t.slice(s, s + i.length)}</mark>${t.slice(s + i.length)}`;
+  }
+  // ------------------------------------------------------------------
+  // Scrolling
+  // ------------------------------------------------------------------
+  _box() {
+    return this.renderRoot.querySelector(".messages");
+  }
+  _input() {
+    return this.renderRoot.querySelector("textarea");
+  }
+  _scrollBottom() {
+    this._newCount = 0, this._stick = !0, this.updateComplete.then(
+      () => requestAnimationFrame(() => {
+        const t = this._box();
+        t && (t.scrollTop = t.scrollHeight);
+      })
+    );
+  }
+  _onScroll(t) {
+    const e = t.currentTarget, i = e.scrollHeight - e.scrollTop - e.clientHeight < 80;
+    i !== this._stick && (this._stick = i), i && (this._newCount = 0), e.scrollTop < 60 && this._loadOlder();
+  }
+  // ------------------------------------------------------------------
+  // Composer
+  // ------------------------------------------------------------------
+  _saveDraft() {
+    const t = this._active, e = this._input();
+    t && e && this._drafts.set(t, e.value);
+  }
+  _restoreDraft() {
+    const t = this._input();
+    !t || !this._active || (t.value = this._drafts.get(this._active) ?? "", this._autoGrow(t), this.requestUpdate());
+  }
+  _autoGrow(t) {
+    t.style.height = "auto", t.style.height = `${Math.min(t.scrollHeight, 140)}px`;
+  }
+  _onInput(t) {
+    const e = t.target;
+    this._autoGrow(e), this._drafts.set(this._active ?? "", e.value), this.requestUpdate(), this._updateMentionList(e);
+  }
+  _onKeydown(t) {
+    if (this._mentionList.length) {
+      if (t.key === "ArrowDown" || t.key === "ArrowUp") {
+        t.preventDefault();
+        const i = this._mentionList.length;
+        this._mentionIdx = (this._mentionIdx + (t.key === "ArrowDown" ? 1 : i - 1)) % i, this.requestUpdate();
+        return;
+      }
+      if (t.key === "Enter" || t.key === "Tab") {
+        t.preventDefault(), this._pickMention(this._mentionList[this._mentionIdx]);
+        return;
+      }
+    }
+    const e = window.matchMedia("(pointer: coarse)").matches;
+    t.key === "Enter" && !t.shiftKey && !t.isComposing && !e && (t.preventDefault(), this._sendText());
+  }
+  async _loadMembers(t) {
+    if (this._members.has(t) || !this._api) return;
+    this._members.set(t, []);
+    const e = await this._api.groupMembers(t);
+    this._members.set(t, e);
+  }
+  _knownMembers(t) {
+    const e = new Set(this._members.get(t) ?? []);
+    for (const i of this._threads.get(t)?.messages ?? []) i.direction === "incoming" && i.sender && e.add(i.sender);
+    return [...e].sort((i, s) => i.localeCompare(s));
+  }
+  _updateMentionList(t) {
+    const e = this._active;
+    if (!e || this._conv(e)?.type !== "group") {
+      this._mentionList = [];
+      return;
+    }
+    const i = t.value.slice(0, t.selectionStart ?? t.value.length), s = /(^|\s)@([^\s@']*)$/u.exec(i);
+    if (!s) {
+      this._mentionList = [];
+      return;
+    }
+    this._mentionAt = i.length - s[2].length - 1;
+    const o = s[2].toLowerCase();
+    this._mentionList = this._knownMembers(e).filter((r) => r.toLowerCase().includes(o)).slice(0, 6), this._mentionIdx = 0;
+  }
+  _pickMention(t) {
+    const e = this._input(), i = this._active;
+    if (!e || !i) return;
+    const s = e.selectionStart ?? e.value.length, o = `${kt(t)} `;
+    e.value = e.value.slice(0, this._mentionAt) + o + e.value.slice(s);
+    const r = this._mentionAt + o.length;
+    e.setSelectionRange(r, r);
+    let l = this._draftMentions.get(i);
+    l || this._draftMentions.set(i, l = /* @__PURE__ */ new Set()), l.add(t), this._mentionList = [], this._drafts.set(i, e.value), this._autoGrow(e), e.focus(), this.requestUpdate();
+  }
+  async _sendText() {
+    const t = this._active, e = this._input();
+    if (!t || !e || !this._api) return;
+    const i = e.value.trim();
+    if (!i) return;
+    const s = [...this._draftMentions.get(t) ?? []].filter((r) => i.includes(kt(r)));
+    e.value = "", this._drafts.delete(t), this._draftMentions.delete(t), this._autoGrow(e), this._mentionList = [];
+    const o = this._addPending(t, { text: i, mentions: s });
+    await this._deliver(t, o, i, s);
+  }
+  async _deliver(t, e, i, s) {
+    e.failed = !1, e.pending = !0, this.requestUpdate();
+    try {
+      await this._api.sendText(t, i, s), window.setTimeout(() => void this._syncTail(t), 600), window.setTimeout(() => void this._syncTail(t), 2500);
+    } catch (o) {
+      e.pending = !1, e.failed = !0, this.requestUpdate(), this._notify(String(o?.message ?? o), !0);
+    }
+  }
+  _addPending(t, e) {
+    const i = this._thread(t), s = {
+      direction: "outgoing",
+      status: "sending",
+      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+      pending: !0,
+      _key: `p${++this._pendingSeq}`,
+      ...e
+    };
+    return i.messages = [...i.messages, s], i.loaded = !0, this._scrollBottom(), s;
+  }
+  _retry(t) {
+    const e = this._active;
+    !e || !t.failed || t.file || this._deliver(e, t, t.text ?? "", t.mentions ?? []);
+  }
+  // --- attachments ---------------------------------------------------
+  async _onFilePicked(t) {
+    const e = t.target, i = [...e.files ?? []];
+    e.value = "", this._menu = !1;
+    for (const s of i) await this._uploadFile(s);
+  }
+  async _uploadFile(t, e, i, s) {
+    const o = this._active;
+    if (!o || !this._api) return;
+    const r = e ?? t.name ?? "file", l = t.type || "", a = l.startsWith("image/"), d = l.startsWith("video/"), u = l.startsWith("audio/"), h = URL.createObjectURL(t), g = this._addPending(o, {
+      file: {
+        name: r,
+        size: t.size,
+        kind: i === "audio" ? "voice" : a ? "image" : "file",
+        media_url: a || i === "audio" || u ? h : null,
+        duration: s ?? null
+      },
+      text: ""
+    });
+    try {
+      await this._api.upload(o, t, r, i ?? (a ? "image" : d ? "video" : u ? "audio" : void 0), s), window.setTimeout(() => void this._syncTail(o), 800), window.setTimeout(() => void this._syncTail(o), 3e3);
+    } catch (f) {
+      g.pending = !1, g.failed = !0, this.requestUpdate(), this._notify(String(f?.message ?? f), !0);
+    }
+  }
+  // --- voice recording -----------------------------------------------
+  _pickMime() {
+    const t = [
+      ["audio/mp4;codecs=mp4a.40.2", ".m4a"],
+      ["audio/mp4", ".m4a"],
+      ["audio/webm;codecs=opus", ".webm"],
+      ["audio/webm", ".webm"],
+      ["audio/ogg;codecs=opus", ".ogg"]
+    ];
+    for (const [e, i] of t)
+      if (window.MediaRecorder?.isTypeSupported?.(e)) return { mime: e, ext: i };
+    return { mime: "", ext: ".webm" };
+  }
+  async _startRecording() {
+    if (!this._active) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      this._notify(this.t.micDenied, !0);
+      return;
+    }
+    try {
+      this._recStream = await navigator.mediaDevices.getUserMedia({ audio: !0 });
+    } catch {
+      this._notify(this.t.micDenied, !0);
+      return;
+    }
+    const { mime: t, ext: e } = this._pickMime();
+    this._recMime = e, this._recChunks = [], this._recCancelled = !1;
+    const i = new MediaRecorder(this._recStream, t ? { mimeType: t } : void 0);
+    this._recorder = i, i.ondataavailable = (r) => r.data.size > 0 && this._recChunks.push(r.data);
+    const s = this._active;
+    i.onstop = () => void this._finishRecording(s, i.mimeType || t || "audio/webm"), i.start();
+    const o = Date.now();
+    this._rec = { start: o, elapsed: 0 }, this._recTimer = window.setInterval(() => {
+      const r = Math.floor((Date.now() - o) / 1e3);
+      this._rec = { start: o, elapsed: r }, r >= Re && this._stopRecording();
+    }, 250);
+  }
+  _stopRecording() {
+    this._recorder?.state === "recording" && this._recorder.stop();
+  }
+  _cancelRecording(t) {
+    this._recCancelled = !0, this._recorder?.state === "recording" ? this._recorder.stop() : this._releaseMic(), t || this.requestUpdate();
+  }
+  _releaseMic() {
+    window.clearInterval(this._recTimer), this._recStream?.getTracks().forEach((t) => t.stop()), this._recStream = void 0, this._recorder = void 0, this._rec = null;
+  }
+  async _finishRecording(t, e) {
+    const i = this._rec ? Math.max(1, Math.round((Date.now() - this._rec.start) / 1e3)) : 1, s = this._recCancelled, o = this._recChunks;
+    if (this._recChunks = [], this._releaseMic(), s || !t || !o.length) return;
+    const r = new Blob(o, { type: e.split(";")[0] });
+    this._active !== t && (this._active = t), await this._uploadFile(r, `voice${this._recMime}`, "audio", i);
+  }
+  // ------------------------------------------------------------------
+  // Helpers
+  // ------------------------------------------------------------------
+  _notify(t, e = !1) {
+    this._toast = { text: t, error: e }, window.clearTimeout(this._toastTimer), this._toastTimer = window.setTimeout(() => this._toast = null, e ? 5e3 : 2200);
+  }
+  async _copy(t) {
+    try {
+      await navigator.clipboard.writeText(t), this._notify(this.t.copied);
+    } catch {
+      this._notify(t, !1);
+    }
+    this._selected = null;
+  }
+  _bridgeDown() {
+    const t = this._config?.connection_entity ?? Te;
+    return this.hass?.states?.[t]?.state === "off";
+  }
+  _filtered() {
+    const t = this._query.trim().toLowerCase();
+    let e = [...this._convs];
+    return this._filter === "unread" && (e = e.filter((i) => (i.unread_count ?? 0) > 0)), this._filter === "groups" && (e = e.filter((i) => i.type === "group")), t && (e = e.filter((i) => i.name.toLowerCase().includes(t))), e.sort((i, s) => M(s.last_message?.timestamp) - M(i.last_message?.timestamp) || i.name.localeCompare(s.name));
+  }
+  // ------------------------------------------------------------------
+  // Rendering — list
+  // ------------------------------------------------------------------
+  _avatar(t, e, i = !1) {
+    const s = wt(t);
+    return c`<div
+      class=${b({ avatar: !0, sm: i })}
+      style=${yt({ background: `hsl(${s} 42% 40%)` })}
+      aria-hidden="true"
+    >
+      ${ye(t)}${e && !i ? c`<span class="gbadge">${x.group}</span>` : p}
+    </div>`;
+  }
+  _renderRow(t) {
+    const e = this.t, i = t.last_message, s = t.unread_count ?? 0, o = i?.direction === "outgoing", r = t.type === "group" && i?.sender && !o ? `${i.sender}: ` : o ? `${e.you}: ` : "";
+    return c`<button
+      class=${b({ row: !0, unread: s > 0 })}
+      aria-current=${this._active === t.alias ? "true" : "false"}
+      @click=${() => this._open(t.alias)}
+    >
+      ${this._avatar(t.name, t.type === "group")}
+      <div class="row-main">
+        <div class="row-top">
+          <span class="row-name">${t.name}</span>
+        </div>
+        <div class="row-bottom">
+          <span class="row-preview">${i ? c`${r}${At(i, e)}` : c`<i>${t.type === "group" ? e.group : e.contact}</i>`}</span>
+        </div>
+      </div>
+      <div class="row-end">
+        <span class="row-time">${$t(i?.timestamp, this._lang, e.yesterday)}</span>
+        ${s > 0 ? c`<span class="badge" aria-label="${s}">${s > 99 ? "99+" : s}</span>` : p}
+      </div>
+    </button>`;
+  }
+  _renderList() {
+    const t = this.t, e = this._config, i = this._bridgeDown(), s = this._filtered(), o = this._query.trim().length >= 2;
+    return c`<aside class="list" aria-label=${t.conversations}>
+      <div class="list-head">
+        ${e.show_branding !== !1 ? c`<div class="brand">
+              <div class="brand-mark">${x.chat}</div>
+              <div class="brand-text">
+                <div class="brand-name">${e.title ?? t.title}</div>
+                <div class="brand-sub">
+                  <span class=${b({ dot: !0, on: !i, off: i })}></span>${i ? t.offline : t.brand}
+                </div>
+              </div>
+            </div>` : p}
+        ${e.show_search !== !1 ? c`<label class="search">
+              ${x.search}
+              <input
+                type="search"
+                enterkeyhint="search"
+                .value=${this._query}
+                placeholder=${t.searchPlaceholder}
+                aria-label=${t.search}
+                @input=${(r) => this._setQuery(r.target.value)}
               />
-              <path d="M8 8.8h8M8 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="brand-copy">
-            <span class="brand-name">SimpleX</span>
-            <span class="brand-subtitle">${e.subtitle}</span>
+              ${this._query ? c`<button class="icon-btn" aria-label=${t.clearSearch} @click=${() => this._setQuery("")}>${x.close}</button>` : p}
+            </label>` : p}
+        <div class="chips" role="group">
+          ${["all", "unread", "groups"].map(
+      (r) => c`<button
+              class="chip"
+              aria-pressed=${this._filter === r}
+              @click=${() => this._filter = r}
+            >
+              ${r === "all" ? t.filterAll : r === "unread" ? t.filterUnread : t.filterGroups}
+            </button>`
+    )}
+        </div>
+      </div>
+      <div class="rows">
+        ${this._convsState === "loading" ? c`<div class="skeleton" aria-label=${t.loading}>
+              ${[0, 1, 2, 3, 4].map(
+      () => c`<div class="sk-row"><div class="sk-circle"></div><div><div class="sk-line" style="width:55%"></div><div class="sk-line" style="width:85%"></div></div></div>`
+    )}
+            </div>` : this._convsState === "error" ? c`<div class="empty">
+                <strong>${/not.*config|entry/i.test(this._convsError) ? t.notConfigured : this._convsError}</strong>
+                <button class="chip" @click=${() => void this._loadConversations()}>${t.retry}</button>
+              </div>` : this._convs.length ? c`
+                  ${s.length ? pe(s, (r) => r.alias, (r) => this._renderRow(r)) : o && this._hits?.length ? p : c`<div class="empty"><span>${t.noResults}</span></div>`}
+                  ${o && this._hits?.length ? c`<div class="section-title">${t.messagesFound}</div>
+                      ${this._hits.flatMap(
+      (r) => r.messages.slice(0, 5).map((l) => {
+        const a = r.alias ?? this._convs.find((d) => d.chat_ref === r.chat_ref)?.alias;
+        return c`<button class="row" @click=${() => a && this._open(a)}>
+                            ${this._avatar(r.name ?? a ?? "?", r.type === "group")}
+                            <div class="row-main">
+                              <div class="row-top"><span class="row-name">${r.name ?? a}</span></div>
+                              <div class="row-preview">${this._highlight(At(l, t), this._query)}</div>
+                            </div>
+                            <div class="row-end"><span class="row-time">${$t(l.timestamp, this._lang, t.yesterday)}</span></div>
+                          </button>`;
+      })
+    )}` : p}
+                ` : c`<div class="empty">
+                  <div class="big">${x.chat}</div>
+                  <strong>${t.emptyListTitle}</strong>
+                  <span>${t.emptyListText}</span>
+                </div>`}
+      </div>
+    </aside>`;
+  }
+  // ------------------------------------------------------------------
+  // Rendering — thread
+  // ------------------------------------------------------------------
+  _ticks(t) {
+    if (t.direction !== "outgoing") return p;
+    if (t.pending) return c`<span class="ticks" aria-label=${this.t.sending}>${x.clock}</span>`;
+    if (t.failed) return c`<span aria-label=${this.t.sendFailed}>⚠︎</span>`;
+    const e = t.status === "delivered" || t.status === "read";
+    return c`<span class=${b({ ticks: !0, read: t.status === "read" })}>${e ? x.check2 : x.check}</span>`;
+  }
+  _renderFile(t) {
+    const e = t.file;
+    if (!e) return p;
+    const i = this.t, s = e.media_url, o = e.name || i.attachment;
+    if (e.kind === "voice" && s)
+      return c`<sx-voice-player
+        .src=${s}
+        .duration=${e.duration ?? 0}
+        label-play=${i.play}
+        label-pause=${i.pause}
+        label-speed=${i.speed}
+        label-error=${i.audioError}
+      ></sx-voice-player>`;
+    if (e.kind === "image" && s)
+      return c`<img class="media" loading="lazy" src=${s} alt=${o} @load=${() => this._stick && this._scrollBottom()} @click=${() => this._lightbox = s} />`;
+    if (s && /\.(mp4|webm|mov|m4v)$/i.test(o))
+      return c`<video class="media" controls preload="metadata" src=${s}></video>`;
+    const r = s ? be(e.size) : i.transferring, l = c`<span class="ficon">${e.kind === "image" ? x.image : x.file}</span>
+      <span><div class="fname">${o}</div><div class="fmeta">${r}${s && e.size ? " · " + i.download : ""}</div></span>`;
+    return s ? c`<a class="filechip" href=${s} target="_blank" rel="noopener" download=${o}>${l}</a>` : c`<div class="filechip">${l}</div>`;
+  }
+  _renderText(t) {
+    return !t.text || t.file && t.text === t.file.name ? p : c`<span class="text">${we(t.text, t.mentions).map(
+      (e) => e.kind === "mention" ? c`<span class="mention">${e.value}</span>` : e.kind === "link" ? c`<a href=${e.value} target="_blank" rel="noopener noreferrer">${e.value}</a>` : e.value
+    )}</span>`;
+  }
+  _renderMessage(t, e, i, s) {
+    const o = this.t, r = i[e - 1], l = i[e + 1], a = t.direction === "outgoing", d = s.type === "group", u = (m, y) => !!m && !!y && m.direction === y.direction && (m.sender ?? "") === (y.sender ?? "") && Y(m.timestamp) === Y(y.timestamp) && Math.abs(M(m.timestamp) - M(y.timestamp)) < 5 * 6e4, h = !u(r, t), g = !u(t, l), f = `${s.alias}:${t._key ?? t.item_id ?? e}`, _ = this._reactionsOf(s.alias, t), v = this._selected === f, z = !!t.file && (t.file.kind === "image" || t.file.kind === "voice"), D = new Set(_.filter((m) => m.mine).map((m) => m.emoji)), Nt = c`<span class=${b({ foot: !0, block: z && !t.text })}>
+      ${t.edited ? c`<i>${o.edited}</i>` : p}${t.pending ? o.sending : Dt(t.timestamp, this._lang)}${this._ticks(t)}
+    </span>`;
+    return c`<div
+      class=${b({ msg: !0, out: a, in: !a, first: h, last: g, "has-reactions": _.length > 0 })}
+    >
+      ${!a && d ? g ? c`<div class="gutter">${this._avatar(t.sender ?? "?", !1, !0)}</div>` : c`<div class="gutter"></div>` : p}
+      <div class="stack">
+        ${v && t.item_id ? c`<div class="actions" role="toolbar" aria-label=${o.react}>
+              ${_e.map(
+      (m) => c`<button class=${b({ on: D.has(m) })} aria-label=${m} aria-pressed=${D.has(m)} @click=${(y) => {
+        y.stopPropagation(), this._toggleReaction(t, m);
+      }}>${m}</button>`
+    )}
+              ${t.text ? c`<span class="sep"></span><button class="copy" @click=${(m) => {
+      m.stopPropagation(), this._copy(t.text ?? "");
+    }}>${o.copy}</button>` : p}
+            </div>` : p}
+        <div
+          class=${b({ bubble: !0, mentioned: !!t.mentioned && !a, failed: !!t.failed })}
+          tabindex="0"
+          role="button"
+          aria-label=${t.text ?? t.file?.name ?? ""}
+          @click=${() => t.failed ? this._retry(t) : this._selected = v ? null : f}
+          @keydown=${(m) => {
+      (m.key === "Enter" || m.key === " ") && (m.preventDefault(), this._selected = v ? null : f);
+    }}
+        >
+          ${!a && d && h ? c`<div class="sender" style=${yt({ color: `hsl(${wt(t.sender ?? "")} 60% ${this.hasAttribute("dark") ? 72 : 36}%)` })}>${t.sender}</div>` : p}
+          ${this._renderFile(t)}${this._renderText(t)}${Nt}
+          ${t.failed ? c`<div class="foot block">${o.sendFailed} · ${o.retry}</div>` : p}
+        </div>
+        ${_.length ? c`<div class="reactions">
+              ${_.map(
+      (m) => c`<button class=${b({ reaction: !0, mine: m.mine })} aria-pressed=${m.mine} aria-label="${m.emoji} ${m.count}" @click=${(y) => {
+        y.stopPropagation(), this._toggleReaction(t, m.emoji);
+      }}>
+                  ${m.emoji}${m.count > 1 ? c`<small>${m.count}</small>` : p}
+                </button>`
+    )}
+            </div>` : p}
+      </div>
+    </div>`;
+  }
+  _renderThread() {
+    const t = this.t, e = this._conv(this._active);
+    if (!e)
+      return c`<section class="thread"><div class="placeholder">
+        <div class="big">${x.chat}</div><strong>${t.pickTitle}</strong><span>${t.pickText}</span></div></section>`;
+    const i = this._thread(e.alias), s = i.messages, o = [];
+    let r = "";
+    s.forEach((d, u) => {
+      const h = Y(d.timestamp);
+      h !== r && (r = h, o.push(c`<div class="day" role="separator">${ve(d.timestamp, this._lang, t.today, t.yesterday)}</div>`)), o.push(this._renderMessage(d, u, s, e));
+    });
+    const l = (this._input()?.value ?? this._drafts.get(e.alias) ?? "").trim().length > 0, a = this._bridgeDown();
+    return c`<section class="thread" aria-label=${e.name}>
+      <header class="thread-head">
+        <button class="icon-btn back" aria-label=${t.back} @click=${() => this._close()}>${x.back}</button>
+        ${this._avatar(e.name, e.type === "group")}
+        <div class="head-main">
+          <div class="head-name">${e.name}</div>
+          <div class="head-sub">
+            <span class=${b({ dot: !0, on: !a && e.connected !== !1, off: a })}></span>
+            ${e.type === "group" ? t.group : t.contact} · ${a ? t.offline : t.online}
           </div>
         </div>
-        <span class="privacy-pill">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          ${e.pill}
-        </span>
       </header>
-    `;
+      ${a ? c`<div class="banner" role="alert">${t.bridgeDown}</div>` : p}
+      <div class="messages" role="log" aria-live="polite" @scroll=${this._onScroll}>
+        ${i.hasMore || this._loadingOlder ? c`<div class="loader">${t.loadOlder}</div>` : p}
+        ${i.error ? c`<div class="thread-empty">${i.error}<br /><button class="chip" @click=${() => void this._loadThread(e.alias)}>${t.retry}</button></div>` : i.loaded ? s.length ? o : c`<div class="thread-empty">${t.emptyThread}</div>` : c`<div class="thread-empty">${t.loading}</div>`}
+      </div>
+      ${!this._stick || this._newCount ? c`<button class="fab" aria-label=${t.scrollDown} @click=${() => this._scrollBottom()}>
+            ${this._newCount ? c`<span class="badge">${this._newCount}</span>` : p}${x.down}
+          </button>` : p}
+      ${this._renderComposer(e, l)}
+    </section>`;
+  }
+  _renderComposer(t, e) {
+    const i = this.t;
+    return this._rec ? c`<div class="composer">
+        <button class="icon-btn" aria-label=${i.cancelRecording} @click=${() => this._cancelRecording(!1)}>${x.trash}</button>
+        <div class="rec" role="status">
+          <span class="pulse"></span><span class="timer">${Ut(this._rec.elapsed)}</span>
+          <span class="hint">${i.recording}</span>
+        </div>
+        <button class="send" aria-label=${i.sendVoice} @click=${() => this._stopRecording()}>${x.send}</button>
+      </div>` : c`<div class="composer">
+      ${this._menu ? c`<div class="menu" role="menu">
+            <button role="menuitem" @click=${() => this.renderRoot.querySelector("#pick-media")?.click()}>${x.image}${i.photoVideo}</button>
+            <button role="menuitem" @click=${() => this.renderRoot.querySelector("#pick-file")?.click()}>${x.file}${i.file}</button>
+          </div>` : p}
+      ${this._mentionList.length ? c`<div class="mentions" role="listbox" aria-label=${i.members}>
+            ${this._mentionList.map(
+      (s, o) => c`<button role="option" aria-selected=${o === this._mentionIdx} @mousedown=${(r) => r.preventDefault()} @click=${() => this._pickMention(s)}>
+                ${this._avatar(s, !1, !0)}<span>${s}</span>
+              </button>`
+    )}
+          </div>` : p}
+      <input id="pick-media" type="file" accept="image/*,video/*" multiple hidden @change=${this._onFilePicked} />
+      <input id="pick-file" type="file" accept="image/*,video/*,audio/*" multiple hidden @change=${this._onFilePicked} />
+      <button class="icon-btn" aria-label=${i.attach} aria-expanded=${this._menu} @click=${() => this._menu = !this._menu}>${x.attach}</button>
+      <div class="field">
+        <textarea
+          rows="1"
+          enterkeyhint="send"
+          autocomplete="off"
+          autocapitalize="sentences"
+          placeholder=${t.type === "group" ? `${i.typeMessage} · @` : i.typeMessage}
+          aria-label=${i.typeMessage}
+          @input=${this._onInput}
+          @keydown=${this._onKeydown}
+          @focus=${() => this._menu = !1}
+        ></textarea>
+      </div>
+      ${e ? c`<button class="send" aria-label=${i.send} @click=${() => void this._sendText()}>${x.send}</button>` : c`<button class="send" aria-label=${i.record} @click=${() => void this._startRecording()}>${x.mic}</button>`}
+    </div>`;
   }
   render() {
-    if (!this._config) return h;
-    const e = this._t;
-    return A`
-      <section class="shell ${this._chatOpen ? "chat-open" : ""}" aria-label="SimpleX Messenger">
-        ${this._config.show_branding !== !1 ? this._renderTopbar(e) : h}
-
-        <div class="workspace">
-          <aside class="inbox" aria-label=${e.inbox}>
-            <simplex-conversations-card></simplex-conversations-card>
-          </aside>
-
-          <main class="thread">
-            <div class="mobile-bar">
-              <button class="mobile-back" @click=${this._goBack} aria-label=${e.back}>
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="m14.5 5-7 7 7 7"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                ${e.inbox}
-              </button>
-            </div>
-            <simplex-chat-card></simplex-chat-card>
-            ${!this._hasAlias && this._cards === "ready" ? A`<div class="placeholder">
-                  <div><strong>${e.pick}</strong>${e.pickSub}</div>
-                </div>` : h}
-          </main>
-
-          ${this._cards !== "ready" ? A`<div class="overlay" role="status">
-                <div>
-                  ${this._cards === "loading" ? A`<div class="spinner"></div>` : h}
-                  ${this._cards === "loading" ? e.loading : e.missing}
-                </div>
-              </div>` : h}
-        </div>
-      </section>
-    `;
+    if (!this._config) return c``;
+    const t = this._active ? "thread" : "list";
+    return c`<div
+        class="app"
+        data-layout=${this._layout}
+        data-view=${t}
+        @click=${(e) => {
+      const i = e.composedPath();
+      this._selected && !i.some((s) => s.classList?.contains("stack")) && (this._selected = null), this._menu && !i.some((s) => s.classList?.contains("menu") || s.classList?.contains("icon-btn")) && (this._menu = !1);
+    }}
+      >
+        ${this._renderList()}${this._renderThread()}
+        ${this._lightbox ? c`<div class="lightbox" @click=${() => this._lightbox = null}>
+              <button class="icon-btn" aria-label=${this.t.close}>${x.close}</button>
+              <img src=${this._lightbox} alt="" />
+            </div>` : p}
+        ${this._toast ? c`<div class=${b({ toast: !0, error: this._toast.error })} role="status">${this._toast.text}</div>` : p}
+      </div>`;
   }
 }
-customElements.get(z) || customElements.define(z, He);
-const L = window;
-L.customCards = L.customCards || [];
-L.customCards.push({
-  type: z,
+customElements.get("simplex-messenger-card") || customElements.define("simplex-messenger-card", Pe);
+window.customCards = window.customCards || [];
+window.customCards.some((n) => n.type === "simplex-messenger-card") || window.customCards.push({
+  type: "simplex-messenger-card",
   name: "SimpleX Messenger",
-  description: "Glass messenger: conversation list and chat in one responsive view.",
+  description: "Messagerie complète façon appli : conversations, groupes, réactions, vocaux, mentions. PC, tablette, téléphone.",
   preview: !1
 });
+export {
+  Pe as SimplexMessengerCard
+};
