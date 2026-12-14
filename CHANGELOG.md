@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.8.0] - 2026-12-14
+
+### Changed
+- **One dashboard.** The eleven bundled dashboards are replaced by a single
+  *SimpleX Messenger* (`simplex_messenger`): a full-screen messaging app for
+  desktop, tablet and phone. Dashboards you installed earlier keep working;
+  `simplex.install_dashboard` now only offers `simplex_messenger`.
+- `simplex-messenger-card` rewritten: conversation list with search and filters,
+  grouped bubbles, delivery ticks, reaction chips and picker (3 max per message),
+  voice-message recorder and waveform player, `@mention` completion in groups,
+  image lightbox, file chips, bridge-down banner, light/dark theme, three layouts.
+  The old "Glass" options are ignored.
+
+### Fixed
+- A voice recorded in the dashboard is now sent as a real SimpleX voice message
+  (the upload endpoint accepts `duration`); an audio upload without a duration
+  is sent as a plain file instead of an invalid "audio" message type.
+
 ## [2.7.0] - 2026-12-12
 
 Needs **simplex-bridge v1.7.0 or later** (or a SimpleX CLI 7.1.5 you run yourself):

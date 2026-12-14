@@ -35,7 +35,7 @@ assistants and AI agents.
 - 📇 One device per contact: last message, unread counter, connectivity
 - 🧩 21 services: send (with @mentions), voice, reactions, files, search, statistics, invitations, group management…
 - 🤖 Two Assist/LLM tools: `send_simplex_message` and `search_simplex_messages`
-- 📦 11 ready-to-use dashboards, from a status wall to a Glass messenger
+- 📦 A messaging-app style dashboard for desktop, tablet and phone
 - 🌍 English and French
 
 ---
@@ -68,24 +68,13 @@ The three SimpleX Lovelace cards (with a visual editor) and the dashboards ship 
 
 ---
 
-## Dashboards
+## Dashboard
 
-| Dashboard | [Mushroom][mushroom-url] | [Auto Entities][auto-entities-url] | SimpleX cards |
-|-----------|--------------------------|-----------------------------------|---------------|
-| `simplex_fr.yaml` / `simplex_en.yaml` | – | ✅ required | – |
-| `simplex_mushroom_fr.yaml` / `_en.yaml` | ✅ **required** | ✅ required | – |
-| `simplex_auto_fr.yaml` / `_en.yaml` | – | – | ✅ required |
-| `simplex_tablet_fr.yaml` | – | – | ✅ required (intercom) |
-| `simplex_android_home_fr.yaml` | – | – | ✅ required |
-| `simplex_android_look_fr.yaml` | – | – | ✅ required |
+One dashboard ships with the integration: **SimpleX Messenger**, a full-screen
+messaging app (conversation list + thread, reactions, voice messages, groups and
+mentions) for desktop, tablet and phone. No extra card needed.
 
-> ⚠️ **`simplex_mushroom_*.yaml` does not render at all without Mushroom.**
-> The cards show up as "Custom element: mushroom-…" with an error in the
-> browser console.
-
-Install with HACS → *Integrations* → **Mushroom** → download, then add
-`/local/mushroom.js` as a **JavaScript Module** in *Settings → Dashboards →
-Resources*.
+Install it from *Configure → Install a dashboard* (or `simplex.install_dashboard`).
 
 Full details: **[docs/dashboards.md](docs/dashboards.md)**.
 
@@ -98,7 +87,7 @@ Full details: **[docs/dashboards.md](docs/dashboards.md)**.
 | 📦 **[Installation](docs/installation.md)** | HACS, manual, Docker, bridge configuration |
 | ⚙️ **[Configuration](docs/configuration.md)** | Auto-discovery, aliases, manual contacts |
 | 💬 **[Usage](docs/usage.md)** | Services, events, entities, search, images, statistics, LLM |
-| 🗂 **[Dashboards & cards](docs/dashboards.md)** | The 11 dashboards, the Glass Messenger, dependencies, dynamic mode |
+| 🗂 **[Dashboards & cards](docs/dashboards.md)** | The Messenger dashboard and its options |
 | 🩺 **[Troubleshooting](docs/troubleshooting.md)** | By symptom: blank cards, no message, counters at zero… |
 | 🛠 **[Development](docs/development.md)** | Architecture, modules, tests, roadmap |
 

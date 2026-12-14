@@ -35,7 +35,7 @@ murale, et une cible pour les assistants vocaux et les agents IA.
 - 📇 Un device par contact : dernier message, compteur de non-lus, connectivité
 - 🧩 21 services : envoi (avec @mentions), vocaux, réactions, fichiers, recherche, statistiques, invitations, gestion de groupes…
 - 🤖 Deux outils Assist/LLM : `send_simplex_message` et `search_simplex_messages`
-- 📦 11 tableaux de bord prêts à l'emploi, du mur d'état au messager Glass
+- 📦 Un tableau de bord façon appli de messagerie pour PC, tablette et téléphone
 - 🌍 Français et anglais
 
 ---
@@ -69,24 +69,15 @@ communauté — voir ci-dessous.
 
 ---
 
-## Tableaux de bord
+## Tableau de bord
 
-| Tableau de bord | [Mushroom][mushroom-url] | [Auto Entities][auto-entities-url] | Cartes SimpleX |
-|-----------------|--------------------------|-----------------------------------|----------------|
-| `simplex_fr.yaml` / `simplex_en.yaml` | – | ✅ obligatoire | – |
-| `simplex_mushroom_fr.yaml` / `_en.yaml` | ✅ **obligatoire** | ✅ obligatoire | – |
-| `simplex_auto_fr.yaml` / `_en.yaml` | – | – | ✅ obligatoire |
-| `simplex_tablet_fr.yaml` | – | – | ✅ obligatoire (intercom) |
-| `simplex_android_home_fr.yaml` | – | – | ✅ obligatoire |
-| `simplex_android_look_fr.yaml` | – | – | ✅ obligatoire |
+Un seul tableau de bord est fourni avec l'intégration : **SimpleX Messenger**,
+une vraie messagerie plein écran (liste + conversation, réactions, messages
+vocaux, groupes et mentions) pour PC, tablette et téléphone. Aucune carte
+supplémentaire n'est nécessaire.
 
-> ⚠️ **`simplex_mushroom_*.yaml` ne s'affiche pas du tout sans Mushroom.**
-> Les cartes apparaissent comme « Custom element: mushroom-… » avec une
-> erreur dans la console du navigateur.
-
-Installez-le via HACS → *Intégrations* → **Mushroom** → téléchargement, puis
-ajoutez `/local/mushroom.js` en **JavaScript Module** dans *Paramètres →
-Tableaux de bord → Ressources*.
+Installez-le depuis *Configurer → Installer un tableau de bord* (ou
+`simplex.install_dashboard`).
 
 Détails : **[docs/dashboards.md](docs/dashboards.md)**.
 
@@ -99,7 +90,7 @@ Détails : **[docs/dashboards.md](docs/dashboards.md)**.
 | 📦 **[Installation](docs/installation.md)** | HACS, manuel, Docker, configuration du bridge |
 | ⚙️ **[Configuration](docs/configuration.md)** | Auto-découverte, alias, contacts manuels |
 | 💬 **[Utilisation](docs/usage.md)** | Services, événements, entités, recherche, images, statistiques, LLM |
-| 🗂 **[Tableaux de bord & cartes](docs/dashboards.md)** | Les 11 tableaux de bord, le Messenger Glass, dépendances, mode dynamique |
+| 🗂 **[Tableaux de bord & cartes](docs/dashboards.md)** | Le tableau de bord Messenger et ses options |
 | 🩺 **[Dépannage](docs/troubleshooting.md)** | Par symptôme : cartes vides, aucun message, compteurs à zéro… |
 | 🛠 **[Développement](docs/development.md)** | Architecture, modules, tests, feuille de route |
 
