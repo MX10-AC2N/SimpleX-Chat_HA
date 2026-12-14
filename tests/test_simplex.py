@@ -384,7 +384,7 @@ class TestEntityIdMigration(unittest.TestCase):
                     entity_id = line.split("entity:", 1)[1].strip()
                     if entity_id.startswith(("sensor.", "binary_sensor.")):
                         referenced.add(entity_id)
-        self.assertTrue(referenced, "no entity referenced by the dashboards")
+        # The single Messenger dashboard references no entity by id any more.
         for entity_id in referenced:
             self.assertNotIn(
                 "simple_x_chat",

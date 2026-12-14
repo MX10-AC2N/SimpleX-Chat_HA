@@ -91,62 +91,53 @@ class TestBundle(unittest.TestCase):
         options = set(re.findall(r"^\s+- (simplex_\w+)\s*$", block, re.M))
         self.assertEqual(options, set(CATALOG))
 
-    def test_navigation_is_rewritten_into_the_dashboard(self):
-        cfg = frontend.rewrite_navigation(frontend.load_dashboard("simplex_auto_fr"), "simplex-auto-fr")
-        prefixes = [n["navigate_prefix"] for n in frontend._walk(cfg) if isinstance(n, dict) and "navigate_prefix" in n]
-        self.assertEqual(prefixes, ["/simplex-auto-fr/simplex-chat"])
-        cfg = frontend.rewrite_navigation(frontend.load_dashboard("simplex_android_home_fr"), "my-dash")
-        for n in frontend._walk(cfg):
-            if isinstance(n, dict) and "navigate_prefix" in n:
-                self.assertEqual(n["navigate_prefix"], "/my-dash/simplex-chat")
+    def test_only_one_dashboard_is_shipped(self):
+        self.assertEqual(set(CATALOG), {"simplex_messenger"})
+        self.assertEqual(frontend.available_dashboards(), ["simplex_messenger"])
 
-
-    def test_messenger_never_navigates_away_from_its_own_view(self):
-        """The list card pushes `<prefix>#alias`; if the prefix is not the view that
-        hosts the messenger, Home Assistant routes elsewhere and unmounts it."""
-        for name in ("simplex_messenger_fr", "simplex_messenger_en"):
-            cfg = frontend.rewrite_navigation(frontend.load_dashboard(name), "my-dash")
-            views = [v["path"] for v in cfg["views"]]
-            self.assertEqual(views, ["messenger"], name)
-            cards = [n for n in frontend._walk(cfg) if isinstance(n, dict) and n.get("type") == "custom:simplex-messenger-card"]
-            self.assertEqual(len(cards), 1, name)
-            prefix = cards[0].get("navigate_prefix")
-            # Absent (auto-detected from the URL) or exactly this view.
-            self.assertIn(prefix, (None, "/my-dash/messenger"), name)
+    def test_messenger_is_one_panel_view_with_one_card(self):
+        """One full-screen view hosting the messenger card; no per-contact setup."""
+        cfg = frontend.rewrite_navigation(frontend.load_dashboard("simplex_messenger"), "my-dash")
+        self.assertEqual([v["path"] for v in cfg["views"]], ["messenger"])
+        self.assertEqual(cfg["views"][0]["type"], "panel")
+        cards = [n for n in frontend._walk(cfg) if isinstance(n, dict) and n.get("type") == "custom:simplex-messenger-card"]
+        self.assertEqual(len(cards), 1)
+        # Never a navigate_prefix: the card must stay on the view that hosts it.
+        self.assertNotIn("navigate_prefix", cards[0])
 
 
 class TestInstall(unittest.TestCase):
     def test_creates_saves_and_reports_missing_cards(self):
         hass = _Hass()
-        res = run(async_install_dashboard(hass, "simplex_auto_fr"))
+        res = run(async_install_dashboard(hass, "simplex_messenger"))
         self.assertTrue(res["created"])
-        self.assertEqual(res["url_path"], "simplex-auto-fr")
-        self.assertEqual(hass.created[0]["url_path"], "simplex-auto-fr")
+        self.assertEqual(res["url_path"], "simplex-messenger")
+        self.assertEqual(hass.created[0]["url_path"], "simplex-messenger")
         self.assertTrue(hass.created[0]["allow_single_word"])
-        self.assertIsNotNone(hass.dashboards["simplex-auto-fr"].saved)
+        self.assertIsNotNone(hass.dashboards["simplex-messenger"].saved)
 
     def test_existing_dashboard_needs_overwrite(self):
-        hass = _Hass(existing={"simplex-auto-fr": _Dash()})
+        hass = _Hass(existing={"simplex-messenger": _Dash()})
         with self.assertRaises(DashboardInstallError):
-            run(async_install_dashboard(hass, "simplex_auto_fr"))
-        self.assertIsNone(hass.dashboards["simplex-auto-fr"].saved)
-        res = run(async_install_dashboard(hass, "simplex_auto_fr", overwrite=True))
+            run(async_install_dashboard(hass, "simplex_messenger"))
+        self.assertIsNone(hass.dashboards["simplex-messenger"].saved)
+        res = run(async_install_dashboard(hass, "simplex_messenger", overwrite=True))
         self.assertFalse(res["created"])
-        self.assertIsNotNone(hass.dashboards["simplex-auto-fr"].saved)
+        self.assertIsNotNone(hass.dashboards["simplex-messenger"].saved)
         self.assertEqual(hass.created, [])
 
     def test_yaml_dashboard_is_never_written(self):
-        hass = _Hass(existing={"simplex-auto-fr": _Dash(mode="yaml")})
+        hass = _Hass(existing={"simplex-messenger": _Dash(mode="yaml")})
         with self.assertRaises(DashboardInstallError):
-            run(async_install_dashboard(hass, "simplex_auto_fr", overwrite=True))
+            run(async_install_dashboard(hass, "simplex_messenger", overwrite=True))
 
     def test_bad_inputs_and_missing_api(self):
         with self.assertRaises(DashboardInstallError):
             run(async_install_dashboard(_Hass(), "nope"))
         with self.assertRaises(DashboardInstallError):
-            run(async_install_dashboard(_Hass(), "simplex_fr", url_path="simplex"))
+            run(async_install_dashboard(_Hass(), "simplex_messenger", url_path="simplex"))
         with self.assertRaises(DashboardInstallError):
-            run(async_install_dashboard(_Hass(ws=False), "simplex_fr"))
+            run(async_install_dashboard(_Hass(ws=False), "simplex_messenger"))
 
 
 class TestCards(unittest.TestCase):
