@@ -1,34 +1,108 @@
-export interface HomeAssistant {
-  language?: string;
-  states?: Record<string, unknown>;
-  [key: string]: unknown;
+export interface HassConnection {
+  sendMessagePromise<T = any>(msg: Record<string, unknown>): Promise<T>;
+  subscribeEvents(cb: (ev: { data?: any }) => void, type: string): Promise<() => void>;
 }
 
-export type GlassIntensity = "off" | "subtle" | "balanced" | "strong";
+export interface HomeAssistant {
+  language?: string;
+  locale?: { language?: string };
+  states?: Record<string, { state: string } | undefined>;
+  themes?: { darkMode?: boolean };
+  selectedTheme?: { dark?: boolean } | null;
+  auth?: { data?: { access_token?: string } };
+  connection: HassConnection;
+  callService(
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: unknown,
+    notifyOnError?: boolean,
+    returnResponse?: boolean,
+  ): Promise<any>;
+}
 
 /** Options of `custom:simplex-messenger-card`. */
 export interface SimplexMessengerConfig {
   type: string;
-  /** Inbox header title (default: localised "Conversations"). */
+  /** Header title of the conversation list (default: "SimpleX"). */
   title?: string;
-  /**
-   * Path of the view hosting this card, e.g. /simplex-messenger-fr/messenger.
-   * Leave empty: it is detected from the current URL.
-   */
-  navigate_prefix?: string;
-  navigate_mode?: "hash" | "path";
-  show_branding?: boolean;
+  /** Accent colour (any CSS colour). Default: SimpleX teal. */
+  accent_color?: string;
   show_search?: boolean;
-  glass_intensity?: GlassIntensity;
-  // Forwarded as-is to the SimpleX cards.
+  /** Fixed height (px or CSS length). Default: fills the viewport. */
+  height?: string;
+  /** Hide the "private messenger" brand header of the list. */
+  show_branding?: boolean;
   history_limit?: number;
   auto_mark_read?: boolean;
   entry_id?: string;
   connection_entity?: string;
+  /** Kept for compatibility with the 2.6 "Glass" configuration; ignored. */
+  glass_intensity?: string;
+  navigate_prefix?: string;
+  navigate_mode?: string;
 }
 
-/** The two existing cards, driven through the standard Lovelace card API. */
-export interface LovelaceCard extends HTMLElement {
-  hass?: HomeAssistant;
-  setConfig(config: Record<string, unknown>): void;
+export interface FileInfo {
+  file_id?: number | null;
+  name?: string | null;
+  size?: number | null;
+  kind?: "image" | "voice" | "file";
+  media_url?: string | null;
+  duration?: number | null;
+}
+
+export interface ReactionCount {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/** A normalised chat item (see mapping.normalize_chat_item). */
+export interface Message {
+  item_id?: number | null;
+  alias?: string | null;
+  chat_ref?: string | null;
+  type?: "contact" | "group";
+  direction: "incoming" | "outgoing";
+  sender?: string | null;
+  text?: string;
+  file?: FileInfo | null;
+  status?: "sending" | "sent" | "delivered" | "read";
+  edited?: boolean;
+  timestamp?: string | number | null;
+  mentions?: string[];
+  mentioned?: boolean;
+  reactions?: ReactionCount[];
+  /** Client side only: an optimistic bubble not yet confirmed by the bridge. */
+  pending?: boolean;
+  failed?: boolean;
+  _key?: string;
+}
+
+export interface Conversation {
+  alias: string;
+  chat_ref: string;
+  name: string;
+  type: "contact" | "group";
+  connected?: boolean;
+  discovered?: boolean;
+  last_message?: Partial<Message> | null;
+  unread_count?: number | null;
+}
+
+export interface SearchGroup {
+  chat_ref: string;
+  alias?: string | null;
+  name?: string | null;
+  type?: string;
+  messages: Message[];
+}
+
+export interface Thread {
+  messages: Message[];
+  hasMore: boolean;
+  loaded: boolean;
+  loading: boolean;
+  error?: string;
 }

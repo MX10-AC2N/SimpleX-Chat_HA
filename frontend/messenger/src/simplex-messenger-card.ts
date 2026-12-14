@@ -1,657 +1,1365 @@
-/**
- * SimpleX Messenger — a Glass, responsive "messenger" shell.
- *
- * It does not reimplement the chat: it hosts the two existing cards
- * (`simplex-conversations-card` + `simplex-chat-card`) side by side on desktop
- * and as a list → conversation flow on mobile, and themes them through their
- * `--simplex-*` CSS variables.
- *
- * Contract with the hosted cards (see their sources):
- *  - the conversations card, on click, stores the alias in
- *    sessionStorage["simplex_chat_alias"], then does
- *    history.pushState(null, "", `${navigate_prefix}#${alias}`) + popstate;
- *  - the chat card (alias: auto) follows hash / popstate / location-changed.
- * Hence `navigate_prefix` MUST be the path of the view hosting this card,
- * otherwise a click navigates away and Home Assistant unmounts everything.
- */
-import { LitElement, css, html, nothing } from "lit";
-import { glassTokens } from "./glass-theme";
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { classMap } from "lit/directives/class-map.js";
+import { repeat } from "lit/directives/repeat.js";
+import { styleMap } from "lit/directives/style-map.js";
+import { SimplexApi } from "./api";
+import {
+  MAX_REACTIONS_PER_MESSAGE,
+  QUICK_REACTIONS,
+  dayKey,
+  epoch,
+  formatDay,
+  formatDuration,
+  formatListStamp,
+  formatSize,
+  formatTime,
+  hue,
+  initials,
+  mentionToken,
+  previewOf,
+  segments,
+} from "./format";
+import { strings, type Strings } from "./i18n";
+import { styles } from "./styles";
 import type {
-  GlassIntensity,
+  Conversation,
   HomeAssistant,
-  LovelaceCard,
+  Message,
+  ReactionCount,
+  SearchGroup,
   SimplexMessengerConfig,
+  Thread,
 } from "./types";
+import "./voice-player";
 
-const CARD_TAG = "simplex-messenger-card";
-const ALIAS_STORAGE_KEY = "simplex_chat_alias"; // written by the conversations card
-const CARDS_TIMEOUT_MS = 8000;
-const ROUTE_EVENTS = ["hashchange", "popstate", "location-changed"] as const;
+type Layout = "wide" | "medium" | "narrow";
+type Filter = "all" | "unread" | "groups";
 
-const STRINGS = {
-  en: {
-    inbox: "Conversations",
-    subtitle: "Private messenger",
-    pill: "Private communication",
-    pick: "Select a conversation",
-    pickSub: "Choose a contact or a group in the list.",
-    back: "Back to conversations",
-    loading: "Loading SimpleX…",
-    missing:
-      "The SimpleX cards are not loaded. Restart Home Assistant, then reload this page (Ctrl+F5).",
-  },
-  fr: {
-    inbox: "Conversations",
-    subtitle: "Messagerie privée",
-    pill: "Communication privée",
-    pick: "Sélectionnez une conversation",
-    pickSub: "Choisissez un contact ou un groupe dans la liste.",
-    back: "Retour aux conversations",
-    loading: "Chargement de SimpleX…",
-    missing:
-      "Les cartes SimpleX ne sont pas chargées. Redémarrez Home Assistant puis rechargez la page (Ctrl+F5).",
-  },
-} as const;
+const DEFAULT_CONNECTION = "binary_sensor.simplex_chat_connection";
+const MAX_RECORD_SECONDS = 300;
+const STORAGE_KEY = "simplex-messenger:last";
 
-type Strings = Record<keyof (typeof STRINGS)["en"], string>;
-type CardState = "loading" | "ready" | "missing";
+const ICONS = {
+  chat: html`<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12Z" /></svg>`,
+  search: html`<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>`,
+  close: html`<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>`,
+  back: html`<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>`,
+  attach: html`<svg viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l9-9a3.4 3.4 0 0 1 4.8 4.8l-9 9a1.8 1.8 0 0 1-2.6-2.6L15 6.5" /></svg>`,
+  mic: html`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>`,
+  send: html`<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></svg>`,
+  trash: html`<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>`,
+  image: html`<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 9" /></svg>`,
+  file: html`<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5" /></svg>`,
+  down: html`<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>`,
+  check: html`<svg viewBox="0 0 16 12"><path d="m1.5 6.5 3.2 3.2L11 2" /></svg>`,
+  check2: html`<svg viewBox="0 0 16 12"><path d="m1 6.5 3.2 3.2L10.5 2M7 8.6l1 1L14.8 2" /></svg>`,
+  clock: html`<svg viewBox="0 0 16 12"><circle cx="8" cy="6" r="4.2" /><path d="M8 3.8V6l1.5 1" /></svg>`,
+  group: html`<svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM9 13c-3 0-6 1.5-6 4v2h12v-2c0-2.5-3-4-6-4Zm7 .5c-.5 0-1 0-1.5.2 1.2.9 2 2.1 2 3.800V19h5v-1.800c0-2-2.500-3.700-5.500-3.700Z" /></svg>`,
+};
 
-class SimplexMessengerCard extends LitElement {
+function str(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
+
+export class SimplexMessengerCard extends LitElement {
+  static styles = styles;
+
   static properties = {
     hass: { attribute: false },
     _config: { state: true },
-    _chatOpen: { state: true },
-    _hasAlias: { state: true },
-    _cards: { state: true },
+    _convs: { state: true },
+    _convsState: { state: true },
+    _active: { state: true },
+    _layout: { state: true },
+    _query: { state: true },
+    _hits: { state: true },
+    _filter: { state: true },
+    _selected: { state: true },
+    _menu: { state: true },
+    _lightbox: { state: true },
+    _toast: { state: true },
+    _rec: { state: true },
+    _stick: { state: true },
+    _newCount: { state: true },
+    _mentionList: { state: true },
+    _tick: { state: true },
   };
-
-  static styles = [
-    glassTokens,
-    css`
-      :host {
-        width: 100%;
-        min-width: 0;
-      }
-
-      .shell {
-        position: relative;
-        isolation: isolate;
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        min-height: 520px;
-        height: min(860px, calc(100vh - 148px));
-        overflow: hidden;
-        border: 1px solid var(--sx-glass-border);
-        border-radius: var(--sx-glass-radius);
-        background:
-          radial-gradient(ellipse at 8% 0%, rgba(73, 170, 159, 0.17), transparent 36%),
-          radial-gradient(ellipse at 92% 100%, rgba(99, 125, 202, 0.13), transparent 38%),
-          var(--sx-glass-bg);
-        box-shadow:
-          0 24px 70px rgba(0, 0, 0, 0.28),
-          inset 0 1px 0 var(--sx-glass-highlight);
-        backdrop-filter: blur(var(--sx-glass-blur)) saturate(145%);
-        -webkit-backdrop-filter: blur(var(--sx-glass-blur)) saturate(145%);
-      }
-
-      :host([glass-intensity="off"]) .shell {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: none;
-      }
-
-      .topbar {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        min-height: 64px;
-        padding: 10px 20px;
-        border-bottom: 1px solid var(--sx-glass-border);
-        background: rgba(255, 255, 255, 0.025);
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 0;
-      }
-
-      .brand-mark {
-        display: grid;
-        width: 38px;
-        height: 38px;
-        place-items: center;
-        border: 1px solid rgba(112, 224, 189, 0.28);
-        border-radius: 13px;
-        color: var(--sx-glass-accent);
-        background: linear-gradient(145deg, rgba(112, 224, 189, 0.18), rgba(112, 224, 189, 0.045));
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
-      }
-
-      .brand-mark svg {
-        width: 21px;
-        height: 21px;
-      }
-
-      .brand-copy {
-        display: grid;
-        gap: 2px;
-        min-width: 0;
-      }
-
-      .brand-name {
-        font-size: 15px;
-        line-height: 1.15;
-        font-weight: 720;
-        letter-spacing: -0.025em;
-      }
-
-      .brand-subtitle {
-        color: var(--sx-glass-muted);
-        font-size: 10px;
-        line-height: 1;
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
-      }
-
-      .privacy-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 7px 10px;
-        border: 1px solid rgba(112, 224, 189, 0.17);
-        border-radius: 999px;
-        background: rgba(112, 224, 189, 0.065);
-        color: #b9f4df;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-
-      .privacy-pill svg {
-        width: 13px;
-        height: 13px;
-      }
-
-      .workspace {
-        position: relative;
-        flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
-        min-height: 0;
-        overflow: hidden;
-      }
-
-      .inbox,
-      .thread {
-        position: relative;
-        min-width: 0;
-        min-height: 0;
-      }
-
-      .inbox {
-        overflow-y: auto;
-        border-right: 1px solid var(--sx-glass-border);
-        background: rgba(255, 255, 255, 0.018);
-        scrollbar-width: thin;
-      }
-
-      .thread {
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        background: rgba(8, 14, 20, 0.16);
-      }
-
-      /* Theme the hosted cards through their public CSS variables. */
-      simplex-conversations-card,
-      simplex-chat-card {
-        display: block;
-        --simplex-bg: transparent;
-        --simplex-accent: #25a67b;
-        --simplex-input-bg: rgba(255, 255, 255, 0.075);
-        --ha-card-background: transparent;
-        --ha-card-box-shadow: none;
-        --ha-card-border-width: 0;
-        --ha-card-border-radius: 0;
-        --ha-card-border-color: transparent;
-      }
-
-      simplex-conversations-card {
-        --simplex-row-hover: rgba(255, 255, 255, 0.045);
-        --simplex-row-unread: rgba(112, 224, 189, 0.07);
-        --simplex-row-active: rgba(112, 224, 189, 0.13);
-        --simplex-row-active-bar: var(--sx-glass-accent);
-      }
-
-      simplex-chat-card {
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        --simplex-card-height: 100%;
-        --simplex-header-bg: rgba(255, 255, 255, 0.045);
-        --simplex-composer-bg: rgba(255, 255, 255, 0.04);
-        --simplex-surface: rgba(255, 255, 255, 0.085);
-        --simplex-day-sep-bg: rgba(255, 255, 255, 0.07);
-        --simplex-bubble-radius: 16px;
-        --simplex-bubble-in: rgba(255, 255, 255, 0.1);
-        /* white text needs ~5:1 here: a lighter green fails WCAG AA */
-        --simplex-bubble-out: rgba(26, 122, 92, 0.95);
-      }
-
-      .mobile-bar {
-        display: none;
-      }
-
-      .placeholder,
-      .overlay {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        display: grid;
-        place-items: center;
-        padding: 24px;
-        color: var(--sx-glass-muted);
-        text-align: center;
-        font-size: 13px;
-      }
-
-      .placeholder {
-        pointer-events: none;
-        background: rgba(8, 14, 20, 0.35);
-      }
-
-      .overlay {
-        background: rgba(8, 14, 20, 0.55);
-      }
-
-      .placeholder strong {
-        display: block;
-        margin-bottom: 6px;
-        color: var(--sx-glass-text);
-        font-size: 15px;
-        font-weight: 650;
-      }
-
-      .spinner {
-        width: 30px;
-        height: 30px;
-        margin: 0 auto 12px;
-        border: 2px solid rgba(112, 224, 189, 0.18);
-        border-top-color: var(--sx-glass-accent);
-        border-radius: 50%;
-        animation: spin 0.9s linear infinite;
-      }
-
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-
-      @media (max-width: 760px) {
-        .shell {
-          height: calc(100dvh - 112px);
-          min-height: 480px;
-          border-radius: 16px;
-        }
-
-        .topbar {
-          min-height: 56px;
-          padding: 8px 13px;
-        }
-
-        .brand-mark {
-          width: 34px;
-          height: 34px;
-          border-radius: 11px;
-        }
-
-        .privacy-pill {
-          padding: 6px 8px;
-          font-size: 10px;
-        }
-
-        .workspace {
-          display: block;
-        }
-
-        .inbox,
-        .thread {
-          position: absolute;
-          inset: 0;
-          border: 0;
-        }
-
-        .thread {
-          display: none;
-        }
-
-        .shell.chat-open .inbox {
-          display: none;
-        }
-
-        .shell.chat-open .thread {
-          display: flex;
-        }
-
-        /* Full-screen conversation: the brand bar makes room. */
-        .shell.chat-open .topbar {
-          display: none;
-        }
-
-        .mobile-bar {
-          flex: 0 0 auto;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 6px 8px;
-          border-bottom: 1px solid var(--sx-glass-border);
-          background: rgba(255, 255, 255, 0.025);
-        }
-
-        .mobile-back {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          padding: 6px 12px 6px 8px;
-          border: 1px solid var(--sx-glass-border);
-          border-radius: 12px;
-          color: var(--sx-glass-text);
-          background: rgba(18, 27, 36, 0.6);
-          font-size: 13px;
-          cursor: pointer;
-        }
-
-        .mobile-back svg {
-          width: 16px;
-          height: 16px;
-        }
-
-        .placeholder {
-          display: none;
-        }
-      }
-
-      @media (max-width: 420px) {
-        .shell {
-          height: calc(100dvh - 96px);
-          border-radius: 12px;
-        }
-
-        .brand-subtitle {
-          display: none;
-        }
-      }
-    `,
-  ];
 
   hass?: HomeAssistant;
   private _config?: SimplexMessengerConfig;
-  private _chatOpen = false;
-  private _hasAlias = false;
-  private _cards: CardState = "loading";
-  private _configuredPrefix: string | null = null;
-  private _watchdog?: number;
-  private _onRoute = () => this._syncRoute();
+  private _convs: Conversation[] = [];
+  private _convsState: "loading" | "ready" | "error" = "loading";
+  private _convsError = "";
+  private _active: string | null = null;
+  private _layout: Layout = "wide";
+  private _query = "";
+  private _hits: SearchGroup[] | null = null;
+  private _filter: Filter = "all";
+  private _selected: string | null = null; // "<alias>:<key>"
+  private _menu = false;
+  private _lightbox: string | null = null;
+  private _toast: { text: string; error: boolean } | null = null;
+  private _rec: { start: number; elapsed: number } | null = null;
+  private _stick = true;
+  private _newCount = 0;
+  private _mentionList: string[] = [];
+  private _tick = 0;
 
-  setConfig(config: SimplexMessengerConfig): void {
-    if (!config) throw new Error("SimpleX Messenger: invalid configuration.");
-    this._config = {
-      navigate_mode: "hash",
-      show_branding: true,
-      show_search: true,
-      glass_intensity: "balanced",
-      ...config,
-    };
-    this.setAttribute("glass-intensity", this._config.glass_intensity ?? "balanced");
-    this._syncRoute();
-    // Re-apply to already-created children (editor changes, YAML edits).
-    if (this.hasUpdated && this._cards === "ready") this._configureChildren();
+  private _threads = new Map<string, Thread>();
+  private _drafts = new Map<string, string>();
+  private _draftMentions = new Map<string, Set<string>>();
+  private _members = new Map<string, string[]>();
+  /** Live reaction state per message: "<alias>:<item_id>" -> emoji -> {count, mine}. */
+  private _reacts = new Map<string, Map<string, { count: number; mine: boolean }>>();
+  private _api?: SimplexApi;
+  private _unsub?: () => void;
+  private _subscribing = false;
+  private _ro?: ResizeObserver;
+  private _searchTimer?: number;
+  private _toastTimer?: number;
+  private _clockTimer?: number;
+  private _pendingSeq = 0;
+  private _recorder?: MediaRecorder;
+  private _recStream?: MediaStream;
+  private _recChunks: Blob[] = [];
+  private _recCancelled = false;
+  private _recTimer?: number;
+  private _recMime = "";
+  private _mentionAt = -1;
+  private _mentionIdx = 0;
+  private _loadingOlder = false;
+  private _lastHassConnection?: unknown;
+  private _readInFlight = new Set<string>();
+  private _boundPop = () => this._syncFromLocation();
+  private _boundKey = (e: KeyboardEvent) => this._onGlobalKey(e);
+  private _boundVis = () => this._fit();
+
+  // ------------------------------------------------------------------
+  // Lovelace card contract
+  // ------------------------------------------------------------------
+
+  static getStubConfig(): Partial<SimplexMessengerConfig> {
+    return { show_search: true, history_limit: 50, auto_mark_read: true };
   }
 
-  connectedCallback(): void {
-    super.connectedCallback();
-    for (const ev of ROUTE_EVENTS) window.addEventListener(ev, this._onRoute);
-    this._syncRoute();
-  }
-
-  disconnectedCallback(): void {
-    for (const ev of ROUTE_EVENTS) window.removeEventListener(ev, this._onRoute);
-    window.clearTimeout(this._watchdog);
-    super.disconnectedCallback();
-  }
-
-  protected firstUpdated(): void {
-    void this._waitForCards();
-  }
-
-  protected updated(changed: Map<string, unknown>): void {
-    if (changed.has("hass")) this._pushHass();
-  }
-
-  // ---- route -------------------------------------------------------------
-
-  private get _t(): Strings {
-    const lang = (this.hass?.language ?? "en").slice(0, 2);
-    return lang === "fr" ? STRINGS.fr : STRINGS.en;
-  }
-
-  private _syncRoute(): void {
-    const hash = window.location.hash.replace(/^#/, "").trim();
-    // Mobile shows the conversation only when the URL carries one.
-    this._chatOpen = hash.length > 0;
-    // Desktop: the chat card also falls back to the alias the list stored.
-    let hasAlias = this._chatOpen;
-    if (!hasAlias) {
-      try {
-        hasAlias = Boolean(window.sessionStorage.getItem(ALIAS_STORAGE_KEY));
-      } catch {
-        /* private mode: the hash is the only carrier */
-      }
-    }
-    this._hasAlias = hasAlias;
-    // The chat card reads the alias on its first `hass`: hand it over only once
-    // the URL carries one, otherwise it falls back to the last path segment
-    // (the view name) and requests a conversation that does not exist.
-    this._pushHass();
-
-    // The view may be routed after setConfig(): keep the prefix in step.
-    if (this._cards === "ready" && !this._config?.navigate_prefix) {
-      if (this._configuredPrefix !== this._viewPath()) this._configureChildren();
-    }
-  }
-
-  private _viewPath(): string {
-    return window.location.pathname.replace(/\/+$/, "") || "/";
-  }
-
-  private _goBack(): void {
-    const url = new URL(window.location.href);
-    url.hash = "";
-    window.history.replaceState(null, "", url);
-    this._syncRoute();
-  }
-
-  // ---- hosted cards ------------------------------------------------------
-
-  private _card<T extends LovelaceCard>(tag: string): T | null {
-    return this.renderRoot.querySelector(tag) as T | null;
-  }
-
-  private async _waitForCards(): Promise<void> {
-    const defined = Promise.all([
-      customElements.whenDefined("simplex-conversations-card"),
-      customElements.whenDefined("simplex-chat-card"),
-    ]).then(() => true);
-    const timeout = new Promise<boolean>((resolve) => {
-      this._watchdog = window.setTimeout(() => resolve(false), CARDS_TIMEOUT_MS);
-    });
-    const ok = await Promise.race([defined, timeout]);
-    window.clearTimeout(this._watchdog);
-    if (!ok) {
-      this._cards = "missing";
-      return;
-    }
-    // Each card requires setConfig() before its first `hass`.
-    this._configureChildren();
-    this._cards = "ready";
-    this._pushHass();
-  }
-
-  private _configureChildren(): void {
-    const cfg = this._config;
-    const inbox = this._card("simplex-conversations-card");
-    const chat = this._card("simplex-chat-card");
-    if (!cfg || !inbox || !chat) return;
-
-    const prefix = cfg.navigate_prefix || this._viewPath();
-    this._configuredPrefix = cfg.navigate_prefix ? null : prefix;
-
-    const entry = cfg.entry_id ? { entry_id: cfg.entry_id } : {};
-    inbox.setConfig({
-      title: cfg.title || this._t.inbox,
-      navigate_prefix: prefix,
-      navigate_mode: cfg.navigate_mode ?? "hash",
-      show_search: cfg.show_search !== false,
-      ...entry,
-    });
-    chat.setConfig({
-      alias: "auto",
-      ...(cfg.history_limit ? { history_limit: cfg.history_limit } : {}),
-      ...(cfg.auto_mark_read === false ? { auto_mark_read: false } : {}),
-      ...(cfg.connection_entity ? { connection_entity: cfg.connection_entity } : {}),
-      ...entry,
-    });
-    this._pushHass();
-  }
-
-  private _pushHass(): void {
-    if (this._cards !== "ready" || !this.hass) return;
-    const inbox = this._card("simplex-conversations-card");
-    const chat = this._card("simplex-chat-card");
-    if (inbox) inbox.hass = this.hass;
-    if (chat && this._hasAlias) chat.hass = this.hass;
-  }
-
-  // ---- Lovelace card API -------------------------------------------------
-
-  getCardSize(): number {
-    return 8;
-  }
-
-  getGridOptions() {
-    return { columns: 12, rows: 8, min_columns: 6, min_rows: 5 };
-  }
-
-  static getConfigElement(): HTMLElement {
+  static async getConfigElement(): Promise<HTMLElement> {
     return document.createElement("simplex-messenger-card-editor");
   }
 
-  static getStubConfig(): Partial<SimplexMessengerConfig> {
-    return { show_branding: true, glass_intensity: "balanced" as GlassIntensity };
+  setConfig(config: SimplexMessengerConfig): void {
+    this._config = {
+      show_search: true,
+      show_branding: true,
+      history_limit: 50,
+      auto_mark_read: true,
+      ...config,
+    };
+    this._api = new SimplexApi(() => this.hass, this._config.entry_id);
+    if (this._config.accent_color) this.style.setProperty("--sx-accent", this._config.accent_color);
+    else this.style.removeProperty("--sx-accent");
   }
 
-  // ---- render ------------------------------------------------------------
+  getCardSize(): number {
+    return 10;
+  }
 
-  private _renderTopbar(t: Strings) {
-    return html`
-      <header class="topbar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4.5 6.8A3.3 3.3 0 0 1 7.8 3.5h8.4a3.3 3.3 0 0 1 3.3 3.3v6.4a3.3 3.3 0 0 1-3.3 3.3h-4.4l-4.6 3.2v-3.2h-.1a3.3 3.3 0 0 1-2.6-3.3V6.8Z"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-              />
-              <path d="M8 8.8h8M8 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="brand-copy">
-            <span class="brand-name">SimpleX</span>
-            <span class="brand-subtitle">${t.subtitle}</span>
-          </div>
+  getGridOptions() {
+    return { columns: 12, rows: 10, min_columns: 6, min_rows: 6 };
+  }
+
+  private get t(): Strings {
+    return strings(this.hass?.locale?.language ?? this.hass?.language);
+  }
+
+  private get _lang(): string | undefined {
+    return this.hass?.locale?.language ?? this.hass?.language;
+  }
+
+  // ------------------------------------------------------------------
+  // Lifecycle
+  // ------------------------------------------------------------------
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this._ro = new ResizeObserver(() => this._fit());
+    this._ro.observe(this);
+    window.addEventListener("popstate", this._boundPop);
+    window.addEventListener("hashchange", this._boundPop);
+    window.addEventListener("resize", this._boundVis);
+    window.visualViewport?.addEventListener("resize", this._boundVis);
+    document.addEventListener("keydown", this._boundKey);
+    // Relative times ("12:03", "Yesterday") must roll over at midnight.
+    this._clockTimer = window.setInterval(() => (this._tick = Date.now()), 60_000);
+    if (this.hass) this._start();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._ro?.disconnect();
+    window.removeEventListener("popstate", this._boundPop);
+    window.removeEventListener("hashchange", this._boundPop);
+    window.removeEventListener("resize", this._boundVis);
+    window.visualViewport?.removeEventListener("resize", this._boundVis);
+    document.removeEventListener("keydown", this._boundKey);
+    window.clearInterval(this._clockTimer);
+    this._unsub?.();
+    this._unsub = undefined;
+    this._cancelRecording(true);
+  }
+
+  protected willUpdate(changed: PropertyValues): void {
+    if (changed.has("hass") && this.hass) {
+      const conn = this.hass.connection;
+      if (conn !== this._lastHassConnection) {
+        // First hass, or the websocket was re-created after a reconnect.
+        this._lastHassConnection = conn;
+        if (this.isConnected) this._start();
+      }
+    }
+  }
+
+  protected updated(changed: PropertyValues): void {
+    const dark = !!(this.hass?.themes?.darkMode ?? window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+    this.toggleAttribute("dark", dark);
+    if (changed.has("_active") || changed.has("_layout")) this._fit();
+  }
+
+  protected firstUpdated(): void {
+    this._fit();
+  }
+
+  private async _start(): Promise<void> {
+    if (!this._api || this._subscribing) return;
+    this._subscribing = true;
+    try {
+      this._unsub?.();
+      this._unsub = await this._api.subscribe({
+        message: (d) => this._onMessage(d),
+        reaction: (d) => this._onReaction(d),
+        targets: () => void this._loadConversations(),
+        connection: () => (this._tick = Date.now()),
+        file: (d) => this._onFile(d),
+        group: (d) => this._onGroupChange(d),
+      });
+    } finally {
+      this._subscribing = false;
+    }
+    await this._loadConversations();
+    this._syncFromLocation();
+  }
+
+  /** Size the card to the viewport (also when the phone keyboard opens). */
+  private _fit(): void {
+    const w = this.clientWidth || this.getBoundingClientRect().width;
+    const layout: Layout = w >= 880 ? "wide" : w >= 560 ? "medium" : "narrow";
+    if (layout !== this._layout) this._layout = layout;
+    const cfg = this._config as (SimplexMessengerConfig & { height?: string }) | undefined;
+    if (cfg?.height) {
+      this.style.height = /^\d+$/.test(cfg.height) ? `${cfg.height}px` : cfg.height;
+      return;
+    }
+    const top = this.getBoundingClientRect().top;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const h = Math.max(480, Math.round(vh - Math.max(0, top) - 8));
+    this.style.height = `${h}px`;
+  }
+
+  // ------------------------------------------------------------------
+  // Data
+  // ------------------------------------------------------------------
+
+  private async _loadConversations(): Promise<void> {
+    if (!this._api) return;
+    try {
+      const list = await this._api.conversations();
+      this._convs = list;
+      this._convsState = "ready";
+    } catch (err) {
+      this._convsState = "error";
+      this._convsError = (err as Error)?.message ?? String(err);
+    }
+  }
+
+  private _conv(alias: string | null): Conversation | undefined {
+    return alias ? this._convs.find((c) => c.alias === alias) : undefined;
+  }
+
+  private _thread(alias: string): Thread {
+    let th = this._threads.get(alias);
+    if (!th) {
+      th = { messages: [], hasMore: false, loaded: false, loading: false };
+      this._threads.set(alias, th);
+    }
+    return th;
+  }
+
+  private async _loadThread(alias: string): Promise<void> {
+    const th = this._thread(alias);
+    if (!this._api || th.loading) return;
+    th.loading = true;
+    th.error = undefined;
+    this.requestUpdate();
+    try {
+      const { messages, hasMore } = await this._api.history(alias, this._config?.history_limit ?? 50);
+      const keep = th.messages.filter((m) => m.pending || m.failed);
+      th.messages = [...messages, ...keep];
+      th.hasMore = hasMore;
+      th.loaded = true;
+    } catch (err) {
+      th.error = (err as Error)?.message ?? String(err);
+    } finally {
+      th.loading = false;
+      this.requestUpdate();
+    }
+    if (this._active === alias) {
+      this._scrollBottom();
+      void this._markRead(alias);
+    }
+  }
+
+  private async _loadOlder(): Promise<void> {
+    const alias = this._active;
+    if (!alias || !this._api || this._loadingOlder) return;
+    const th = this._thread(alias);
+    if (!th.hasMore) return;
+    const first = th.messages.find((m) => m.item_id);
+    if (!first?.item_id) return;
+    this._loadingOlder = true;
+    const box = this._box();
+    const prev = box?.scrollHeight ?? 0;
+    this.requestUpdate();
+    try {
+      const { messages, hasMore } = await this._api.history(alias, this._config?.history_limit ?? 50, first.item_id);
+      const have = new Set(th.messages.map((m) => m.item_id).filter(Boolean));
+      th.messages = [...messages.filter((m) => !m.item_id || !have.has(m.item_id)), ...th.messages];
+      th.hasMore = hasMore && messages.length > 0;
+      this.requestUpdate();
+      await this.updateComplete;
+      if (box) box.scrollTop += box.scrollHeight - prev;
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    } finally {
+      this._loadingOlder = false;
+      this.requestUpdate();
+    }
+  }
+
+  /** Re-fetch the latest messages and merge them (after a send or an upload). */
+  private async _syncTail(alias: string): Promise<void> {
+    if (!this._api) return;
+    try {
+      const { messages } = await this._api.history(alias, 30);
+      const th = this._thread(alias);
+      const byId = new Map<number, Message>();
+      for (const m of th.messages) if (m.item_id) byId.set(m.item_id, m);
+      for (const m of messages) if (m.item_id) byId.set(m.item_id, m);
+      const settled = [...byId.values()];
+      const noId = th.messages.filter((m) => !m.item_id);
+      // A confirmed outgoing message replaces its optimistic twin.
+      const remaining = noId.filter((p) => {
+        if (!p.pending) return true;
+        const twin = messages.some(
+          (m) => m.direction === "outgoing" && (m.text ?? "") === (p.text ?? "") && !!m.file === !!p.file,
+        );
+        if (twin) this._revoke(p);
+        return !twin;
+      });
+      th.messages = [...settled, ...remaining].sort((a, b) => epoch(a.timestamp) - epoch(b.timestamp) || (a.item_id ?? 1e15) - (b.item_id ?? 1e15));
+      th.loaded = true;
+      this.requestUpdate();
+      if (this._active === alias && this._stick) this._scrollBottom();
+    } catch {
+      /* the next event or a manual refresh will catch up */
+    }
+  }
+
+  private _revoke(m: Message): void {
+    const u = m.file?.media_url;
+    if (u?.startsWith("blob:")) URL.revokeObjectURL(u);
+  }
+
+  // ------------------------------------------------------------------
+  // Live events
+  // ------------------------------------------------------------------
+
+  private _onMessage(data: any): void {
+    const { raw: _raw, entry_id: _e, ...m } = data ?? {};
+    const alias: string | undefined = m.alias;
+    if (!alias) return void this._loadConversations();
+    const msg = m as Message;
+    const conv = this._conv(alias);
+    const visible = this._active === alias && !document.hidden;
+
+    if (!conv) void this._loadConversations();
+    else {
+      conv.last_message = msg;
+      if (msg.direction === "incoming" && !visible) conv.unread_count = (conv.unread_count ?? 0) + 1;
+      this._convs = [...this._convs];
+    }
+
+    const th = this._threads.get(alias);
+    if (th?.loaded) {
+      const idx = msg.item_id ? th.messages.findIndex((x) => x.item_id === msg.item_id) : -1;
+      if (idx >= 0) th.messages[idx] = { ...th.messages[idx], ...msg };
+      else {
+        if (msg.direction === "outgoing") {
+          const p = th.messages.findIndex((x) => x.pending && (x.text ?? "") === (msg.text ?? "") && !!x.file === !!msg.file);
+          if (p >= 0) {
+            this._revoke(th.messages[p]);
+            th.messages.splice(p, 1);
+          }
+        }
+        th.messages.push(msg);
+      }
+      th.messages = [...th.messages];
+      if (this._active === alias) {
+        if (this._stick || msg.direction === "outgoing") this._scrollBottom();
+        else if (msg.direction === "incoming") this._newCount += 1;
+      }
+    }
+    if (visible && msg.direction === "incoming") void this._markRead(alias, msg.item_id ?? undefined);
+  }
+
+  private _onFile(data: any): void {
+    const alias = data?.alias;
+    if (alias && this._threads.get(alias)?.loaded) void this._syncTail(alias);
+  }
+
+  private _onGroupChange(data: any): void {
+    const alias = data?.alias;
+    if (alias) this._members.delete(alias);
+    void this._loadConversations();
+  }
+
+  private _onReaction(data: any): void {
+    const alias: string | undefined = data?.alias;
+    const itemId: number | undefined = data?.item_id;
+    const emoji = str(data?.emoji ?? data?.reaction?.emoji);
+    if (!alias || !itemId || !emoji) return;
+    const added = data?.added !== false;
+    const outgoing = data?.direction === "outgoing" || data?.by_self === true;
+    this._applyReaction(alias, itemId, emoji, added, outgoing);
+  }
+
+  private _reactKey(alias: string, itemId: number): string {
+    return `${alias}:${itemId}`;
+  }
+
+  private _reactionMap(alias: string, itemId: number): Map<string, { count: number; mine: boolean }> {
+    const key = this._reactKey(alias, itemId);
+    let map = this._reacts.get(key);
+    if (!map) {
+      map = new Map();
+      const base = this._threads.get(alias)?.messages.find((m) => m.item_id === itemId)?.reactions ?? [];
+      for (const r of base) map.set(r.emoji, { count: r.count, mine: r.mine });
+      this._reacts.set(key, map);
+    }
+    return map;
+  }
+
+  private _applyReaction(alias: string, itemId: number, emoji: string, added: boolean, mine: boolean): void {
+    const map = this._reactionMap(alias, itemId);
+    const cur = map.get(emoji) ?? { count: 0, mine: false };
+    if (mine) {
+      // Idempotent: our own optimistic toggle and the echoed event agree.
+      if (cur.mine !== added) cur.count = Math.max(0, cur.count + (added ? 1 : -1));
+      cur.mine = added;
+    } else {
+      cur.count = Math.max(0, cur.count + (added ? 1 : -1));
+    }
+    if (cur.count <= 0 && !cur.mine) map.delete(emoji);
+    else map.set(emoji, cur);
+    this._reacts.set(this._reactKey(alias, itemId), new Map(map));
+    this.requestUpdate();
+  }
+
+  private _reactionsOf(alias: string, m: Message): ReactionCount[] {
+    const live = m.item_id ? this._reacts.get(this._reactKey(alias, m.item_id)) : undefined;
+    if (live) return [...live.entries()].map(([emoji, v]) => ({ emoji, ...v })).filter((r) => r.count > 0);
+    return (m.reactions ?? []).filter((r) => r.count > 0);
+  }
+
+  private async _toggleReaction(m: Message, emoji: string): Promise<void> {
+    const alias = this._active;
+    if (!alias || !m.item_id || !this._api) return;
+    const mine = this._reactionsOf(alias, m).filter((r) => r.mine);
+    const has = mine.some((r) => r.emoji === emoji);
+    if (!has && mine.length >= MAX_REACTIONS_PER_MESSAGE) {
+      this._notify(this.t.reactionsLimit, true);
+      return;
+    }
+    this._selected = null;
+    this._applyReaction(alias, m.item_id, emoji, !has, true);
+    try {
+      await this._api.sendReaction(alias, m.item_id, emoji, !has);
+    } catch (err) {
+      this._applyReaction(alias, m.item_id, emoji, has, true);
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private async _markRead(alias: string, only?: number): Promise<void> {
+    if (!this._api || this._config?.auto_mark_read === false) return;
+    const conv = this._conv(alias);
+    const th = this._threads.get(alias);
+    if (!conv || (!only && !(conv.unread_count ?? 0))) return;
+    const ids = only
+      ? [only]
+      : (th?.messages ?? [])
+          .filter((m) => m.direction === "incoming" && m.item_id)
+          .slice(-Math.max(1, Math.min(50, conv.unread_count ?? 1)))
+          .map((m) => m.item_id as number);
+    if (!ids.length || this._readInFlight.has(alias)) return;
+    this._readInFlight.add(alias);
+    conv.unread_count = 0;
+    this._convs = [...this._convs];
+    try {
+      await this._api.markRead(alias, ids);
+    } catch {
+      /* best effort */
+    } finally {
+      this._readInFlight.delete(alias);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Navigation
+  // ------------------------------------------------------------------
+
+  private _syncFromLocation(): void {
+    const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (hash && this._conv(hash)) {
+      if (this._active !== hash) this._select(hash, false);
+    } else if (!hash && this._active && this._layout === "narrow") {
+      this._active = null;
+    } else if (!hash && !this._active) {
+      try {
+        const last = sessionStorage.getItem(STORAGE_KEY);
+        if (last && this._layout !== "narrow" && this._conv(last)) this._select(last, false);
+      } catch {
+        /* storage unavailable */
+      }
+    }
+  }
+
+  private _open(alias: string): void {
+    this._select(alias, true);
+  }
+
+  private _select(alias: string, push: boolean): void {
+    this._saveDraft();
+    this._cancelRecording(true);
+    this._active = alias;
+    this._selected = null;
+    this._menu = false;
+    this._mentionList = [];
+    this._newCount = 0;
+    this._stick = true;
+    try {
+      sessionStorage.setItem(STORAGE_KEY, alias);
+    } catch {
+      /* storage unavailable */
+    }
+    if (push) {
+      const url = `${location.pathname}${location.search}#${encodeURIComponent(alias)}`;
+      if (this._layout === "narrow") history.pushState(null, "", url);
+      else history.replaceState(null, "", url);
+    }
+    const th = this._thread(alias);
+    if (!th.loaded) void this._loadThread(alias);
+    else {
+      this._scrollBottom();
+      void this._markRead(alias);
+      void this._syncTail(alias);
+    }
+    if (this._conv(alias)?.type === "group") void this._loadMembers(alias);
+    this.updateComplete.then(() => {
+      this._restoreDraft();
+      if (!window.matchMedia("(pointer: coarse)").matches) this._input()?.focus();
+    });
+  }
+
+  private _close(): void {
+    if (this._layout === "narrow" && location.hash) {
+      history.back();
+      return;
+    }
+    this._saveDraft();
+    this._active = null;
+  }
+
+  private _onGlobalKey(e: KeyboardEvent): void {
+    if (e.key !== "Escape") return;
+    if (this._lightbox) this._lightbox = null;
+    else if (this._selected || this._menu || this._mentionList.length) {
+      this._selected = null;
+      this._menu = false;
+      this._mentionList = [];
+    } else if (this._rec) this._cancelRecording(false);
+    else if (this._query) this._setQuery("");
+    else if (this._active && this._layout === "narrow") this._close();
+  }
+
+  // ------------------------------------------------------------------
+  // Search
+  // ------------------------------------------------------------------
+
+  private _setQuery(q: string): void {
+    this._query = q;
+    window.clearTimeout(this._searchTimer);
+    if (q.trim().length < 2) {
+      this._hits = null;
+      return;
+    }
+    this._searchTimer = window.setTimeout(async () => {
+      try {
+        const hits = await this._api?.search(q.trim());
+        if (this._query === q) this._hits = hits ?? [];
+      } catch {
+        if (this._query === q) this._hits = [];
+      }
+    }, 300);
+  }
+
+  private _highlight(text: string, q: string): TemplateResult | string {
+    const needle = q.trim().toLowerCase();
+    const i = needle ? text.toLowerCase().indexOf(needle) : -1;
+    if (i < 0) return text;
+    return html`${text.slice(0, i)}<mark>${text.slice(i, i + needle.length)}</mark>${text.slice(i + needle.length)}`;
+  }
+
+  // ------------------------------------------------------------------
+  // Scrolling
+  // ------------------------------------------------------------------
+
+  private _box(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(".messages");
+  }
+
+  private _input(): HTMLTextAreaElement | null {
+    return this.renderRoot.querySelector<HTMLTextAreaElement>("textarea");
+  }
+
+  private _scrollBottom(): void {
+    this._newCount = 0;
+    this._stick = true;
+    this.updateComplete.then(() =>
+      requestAnimationFrame(() => {
+        const b = this._box();
+        if (b) b.scrollTop = b.scrollHeight;
+      }),
+    );
+  }
+
+  private _onScroll(e: Event): void {
+    const b = e.currentTarget as HTMLElement;
+    const near = b.scrollHeight - b.scrollTop - b.clientHeight < 80;
+    if (near !== this._stick) this._stick = near;
+    if (near) this._newCount = 0;
+    if (b.scrollTop < 60) void this._loadOlder();
+  }
+
+  // ------------------------------------------------------------------
+  // Composer
+  // ------------------------------------------------------------------
+
+  private _saveDraft(): void {
+    const a = this._active;
+    const el = this._input();
+    if (a && el) this._drafts.set(a, el.value);
+  }
+
+  private _restoreDraft(): void {
+    const el = this._input();
+    if (!el || !this._active) return;
+    el.value = this._drafts.get(this._active) ?? "";
+    this._autoGrow(el);
+    this.requestUpdate();
+  }
+
+  private _autoGrow(el: HTMLTextAreaElement): void {
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }
+
+  private _onInput(e: Event): void {
+    const el = e.target as HTMLTextAreaElement;
+    this._autoGrow(el);
+    this._drafts.set(this._active ?? "", el.value);
+    this.requestUpdate();
+    this._updateMentionList(el);
+  }
+
+  private _onKeydown(e: KeyboardEvent): void {
+    if (this._mentionList.length) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const n = this._mentionList.length;
+        this._mentionIdx = (this._mentionIdx + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+        this.requestUpdate();
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        this._pickMention(this._mentionList[this._mentionIdx]);
+        return;
+      }
+    }
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !coarse) {
+      e.preventDefault();
+      void this._sendText();
+    }
+  }
+
+  private async _loadMembers(alias: string): Promise<void> {
+    if (this._members.has(alias) || !this._api) return;
+    this._members.set(alias, []);
+    const names = await this._api.groupMembers(alias);
+    this._members.set(alias, names);
+  }
+
+  private _knownMembers(alias: string): string[] {
+    const set = new Set(this._members.get(alias) ?? []);
+    for (const m of this._threads.get(alias)?.messages ?? []) if (m.direction === "incoming" && m.sender) set.add(m.sender);
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }
+
+  private _updateMentionList(el: HTMLTextAreaElement): void {
+    const alias = this._active;
+    if (!alias || this._conv(alias)?.type !== "group") {
+      this._mentionList = [];
+      return;
+    }
+    const before = el.value.slice(0, el.selectionStart ?? el.value.length);
+    const m = /(^|\s)@([^\s@']*)$/u.exec(before);
+    if (!m) {
+      this._mentionList = [];
+      return;
+    }
+    this._mentionAt = before.length - m[2].length - 1;
+    const q = m[2].toLowerCase();
+    this._mentionList = this._knownMembers(alias)
+      .filter((n) => n.toLowerCase().includes(q))
+      .slice(0, 6);
+    this._mentionIdx = 0;
+  }
+
+  private _pickMention(name: string): void {
+    const el = this._input();
+    const alias = this._active;
+    if (!el || !alias) return;
+    const caret = el.selectionStart ?? el.value.length;
+    const token = `${mentionToken(name)} `;
+    el.value = el.value.slice(0, this._mentionAt) + token + el.value.slice(caret);
+    const pos = this._mentionAt + token.length;
+    el.setSelectionRange(pos, pos);
+    let set = this._draftMentions.get(alias);
+    if (!set) this._draftMentions.set(alias, (set = new Set()));
+    set.add(name);
+    this._mentionList = [];
+    this._drafts.set(alias, el.value);
+    this._autoGrow(el);
+    el.focus();
+    this.requestUpdate();
+  }
+
+  private async _sendText(): Promise<void> {
+    const alias = this._active;
+    const el = this._input();
+    if (!alias || !el || !this._api) return;
+    const text = el.value.trim();
+    if (!text) return;
+    const mentions = [...(this._draftMentions.get(alias) ?? [])].filter((n) => text.includes(mentionToken(n)));
+    el.value = "";
+    this._drafts.delete(alias);
+    this._draftMentions.delete(alias);
+    this._autoGrow(el);
+    this._mentionList = [];
+    const pending = this._addPending(alias, { text, mentions });
+    await this._deliver(alias, pending, text, mentions);
+  }
+
+  private async _deliver(alias: string, pending: Message, text: string, mentions: string[]): Promise<void> {
+    pending.failed = false;
+    pending.pending = true;
+    this.requestUpdate();
+    try {
+      await this._api!.sendText(alias, text, mentions);
+      window.setTimeout(() => void this._syncTail(alias), 600);
+      window.setTimeout(() => void this._syncTail(alias), 2500);
+    } catch (err) {
+      pending.pending = false;
+      pending.failed = true;
+      this.requestUpdate();
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private _addPending(alias: string, extra: Partial<Message>): Message {
+    const th = this._thread(alias);
+    const m: Message = {
+      direction: "outgoing",
+      status: "sending",
+      timestamp: new Date().toISOString(),
+      pending: true,
+      _key: `p${++this._pendingSeq}`,
+      ...extra,
+    };
+    th.messages = [...th.messages, m];
+    th.loaded = true;
+    this._scrollBottom();
+    return m;
+  }
+
+  private _retry(m: Message): void {
+    const alias = this._active;
+    if (!alias || !m.failed || m.file) return;
+    void this._deliver(alias, m, m.text ?? "", m.mentions ?? []);
+  }
+
+  // --- attachments ---------------------------------------------------
+
+  private async _onFilePicked(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    this._menu = false;
+    for (const f of files) await this._uploadFile(f);
+  }
+
+  private async _uploadFile(file: File | Blob, name?: string, kind?: string, duration?: number): Promise<void> {
+    const alias = this._active;
+    if (!alias || !this._api) return;
+    const filename = name ?? (file as File).name ?? "file";
+    const mime = file.type || "";
+    const isImage = mime.startsWith("image/");
+    const isVideo = mime.startsWith("video/");
+    const isAudio = mime.startsWith("audio/");
+    const url = URL.createObjectURL(file);
+    const pending = this._addPending(alias, {
+      file: {
+        name: filename,
+        size: file.size,
+        kind: kind === "audio" ? "voice" : isImage ? "image" : "file",
+        media_url: isImage || kind === "audio" || isAudio ? url : null,
+        duration: duration ?? null,
+      },
+      text: "",
+    });
+    try {
+      await this._api.upload(alias, file, filename, kind ?? (isImage ? "image" : isVideo ? "video" : isAudio ? "audio" : undefined), duration);
+      window.setTimeout(() => void this._syncTail(alias), 800);
+      window.setTimeout(() => void this._syncTail(alias), 3000);
+    } catch (err) {
+      pending.pending = false;
+      pending.failed = true;
+      this.requestUpdate();
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  // --- voice recording -----------------------------------------------
+
+  private _pickMime(): { mime: string; ext: string } {
+    // AAC in .m4a is what the SimpleX mobile apps play; keep webm/ogg as fallbacks.
+    const candidates: Array<[string, string]> = [
+      ["audio/mp4;codecs=mp4a.40.2", ".m4a"],
+      ["audio/mp4", ".m4a"],
+      ["audio/webm;codecs=opus", ".webm"],
+      ["audio/webm", ".webm"],
+      ["audio/ogg;codecs=opus", ".ogg"],
+    ];
+    for (const [mime, ext] of candidates) {
+      if (window.MediaRecorder?.isTypeSupported?.(mime)) return { mime, ext };
+    }
+    return { mime: "", ext: ".webm" };
+  }
+
+  private async _startRecording(): Promise<void> {
+    if (!this._active) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      this._notify(this.t.micDenied, true);
+      return;
+    }
+    try {
+      this._recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      this._notify(this.t.micDenied, true);
+      return;
+    }
+    const { mime, ext } = this._pickMime();
+    this._recMime = ext;
+    this._recChunks = [];
+    this._recCancelled = false;
+    const rec = new MediaRecorder(this._recStream, mime ? { mimeType: mime } : undefined);
+    this._recorder = rec;
+    rec.ondataavailable = (ev) => ev.data.size > 0 && this._recChunks.push(ev.data);
+    const alias = this._active;
+    rec.onstop = () => void this._finishRecording(alias, rec.mimeType || mime || "audio/webm");
+    rec.start();
+    const start = Date.now();
+    this._rec = { start, elapsed: 0 };
+    this._recTimer = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - start) / 1000);
+      this._rec = { start, elapsed };
+      if (elapsed >= MAX_RECORD_SECONDS) this._stopRecording();
+    }, 250);
+  }
+
+  private _stopRecording(): void {
+    if (this._recorder?.state === "recording") this._recorder.stop();
+  }
+
+  private _cancelRecording(silent: boolean): void {
+    this._recCancelled = true;
+    if (this._recorder?.state === "recording") this._recorder.stop();
+    else this._releaseMic();
+    if (!silent) this.requestUpdate();
+  }
+
+  private _releaseMic(): void {
+    window.clearInterval(this._recTimer);
+    this._recStream?.getTracks().forEach((t) => t.stop());
+    this._recStream = undefined;
+    this._recorder = undefined;
+    this._rec = null;
+  }
+
+  private async _finishRecording(alias: string | null, mime: string): Promise<void> {
+    const seconds = this._rec ? Math.max(1, Math.round((Date.now() - this._rec.start) / 1000)) : 1;
+    const cancelled = this._recCancelled;
+    const chunks = this._recChunks;
+    this._recChunks = [];
+    this._releaseMic();
+    if (cancelled || !alias || !chunks.length) return;
+    const blob = new Blob(chunks, { type: mime.split(";")[0] });
+    if (this._active !== alias) this._active = alias;
+    await this._uploadFile(blob, `voice${this._recMime}`, "audio", seconds);
+  }
+
+  // ------------------------------------------------------------------
+  // Helpers
+  // ------------------------------------------------------------------
+
+  private _notify(text: string, error = false): void {
+    this._toast = { text, error };
+    window.clearTimeout(this._toastTimer);
+    this._toastTimer = window.setTimeout(() => (this._toast = null), error ? 5000 : 2200);
+  }
+
+  private async _copy(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this._notify(this.t.copied);
+    } catch {
+      this._notify(text, false);
+    }
+    this._selected = null;
+  }
+
+  private _bridgeDown(): boolean {
+    const id = this._config?.connection_entity ?? DEFAULT_CONNECTION;
+    return this.hass?.states?.[id]?.state === "off";
+  }
+
+  private _filtered(): Conversation[] {
+    const q = this._query.trim().toLowerCase();
+    let list = [...this._convs];
+    if (this._filter === "unread") list = list.filter((c) => (c.unread_count ?? 0) > 0);
+    if (this._filter === "groups") list = list.filter((c) => c.type === "group");
+    if (q) list = list.filter((c) => c.name.toLowerCase().includes(q));
+    return list.sort((a, b) => epoch(b.last_message?.timestamp) - epoch(a.last_message?.timestamp) || a.name.localeCompare(b.name));
+  }
+
+  // ------------------------------------------------------------------
+  // Rendering — list
+  // ------------------------------------------------------------------
+
+  private _avatar(name: string, group: boolean, small = false): TemplateResult {
+    const h = hue(name);
+    return html`<div
+      class=${classMap({ avatar: true, sm: small })}
+      style=${styleMap({ background: `hsl(${h} 42% 40%)` })}
+      aria-hidden="true"
+    >
+      ${initials(name)}${group && !small ? html`<span class="gbadge">${ICONS.group}</span>` : nothing}
+    </div>`;
+  }
+
+  private _renderRow(c: Conversation): TemplateResult {
+    const t = this.t;
+    const last = c.last_message;
+    const unread = c.unread_count ?? 0;
+    const mine = last?.direction === "outgoing";
+    const who = c.type === "group" && last?.sender && !mine ? `${last.sender}: ` : mine ? `${t.you}: ` : "";
+    return html`<button
+      class=${classMap({ row: true, unread: unread > 0 })}
+      aria-current=${this._active === c.alias ? "true" : "false"}
+      @click=${() => this._open(c.alias)}
+    >
+      ${this._avatar(c.name, c.type === "group")}
+      <div class="row-main">
+        <div class="row-top">
+          <span class="row-name">${c.name}</span>
         </div>
-        <span class="privacy-pill">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          ${t.pill}
-        </span>
-      </header>
-    `;
+        <div class="row-bottom">
+          <span class="row-preview">${last ? html`${who}${previewOf(last, t)}` : html`<i>${c.type === "group" ? t.group : t.contact}</i>`}</span>
+        </div>
+      </div>
+      <div class="row-end">
+        <span class="row-time">${formatListStamp(last?.timestamp, this._lang, t.yesterday)}</span>
+        ${unread > 0 ? html`<span class="badge" aria-label="${unread}">${unread > 99 ? "99+" : unread}</span>` : nothing}
+      </div>
+    </button>`;
   }
 
-  render() {
-    if (!this._config) return nothing;
-    const t = this._t;
-
-    return html`
-      <section class="shell ${this._chatOpen ? "chat-open" : ""}" aria-label="SimpleX Messenger">
-        ${this._config.show_branding !== false ? this._renderTopbar(t) : nothing}
-
-        <div class="workspace">
-          <aside class="inbox" aria-label=${t.inbox}>
-            <simplex-conversations-card></simplex-conversations-card>
-          </aside>
-
-          <main class="thread">
-            <div class="mobile-bar">
-              <button class="mobile-back" @click=${this._goBack} aria-label=${t.back}>
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="m14.5 5-7 7 7 7"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                ${t.inbox}
-              </button>
-            </div>
-            <simplex-chat-card></simplex-chat-card>
-            ${!this._hasAlias && this._cards === "ready"
-              ? html`<div class="placeholder">
-                  <div><strong>${t.pick}</strong>${t.pickSub}</div>
-                </div>`
-              : nothing}
-          </main>
-
-          ${this._cards !== "ready"
-            ? html`<div class="overlay" role="status">
-                <div>
-                  ${this._cards === "loading" ? html`<div class="spinner"></div>` : nothing}
-                  ${this._cards === "loading" ? t.loading : t.missing}
+  private _renderList(): TemplateResult {
+    const t = this.t;
+    const cfg = this._config!;
+    const down = this._bridgeDown();
+    const rows = this._filtered();
+    const searching = this._query.trim().length >= 2;
+    return html`<aside class="list" aria-label=${t.conversations}>
+      <div class="list-head">
+        ${cfg.show_branding !== false
+          ? html`<div class="brand">
+              <div class="brand-mark">${ICONS.chat}</div>
+              <div class="brand-text">
+                <div class="brand-name">${cfg.title ?? t.title}</div>
+                <div class="brand-sub">
+                  <span class=${classMap({ dot: true, on: !down, off: down })}></span>${down ? t.offline : t.brand}
                 </div>
-              </div>`
-            : nothing}
+              </div>
+            </div>`
+          : nothing}
+        ${cfg.show_search !== false
+          ? html`<label class="search">
+              ${ICONS.search}
+              <input
+                type="search"
+                enterkeyhint="search"
+                .value=${this._query}
+                placeholder=${t.searchPlaceholder}
+                aria-label=${t.search}
+                @input=${(e: Event) => this._setQuery((e.target as HTMLInputElement).value)}
+              />
+              ${this._query
+                ? html`<button class="icon-btn" aria-label=${t.clearSearch} @click=${() => this._setQuery("")}>${ICONS.close}</button>`
+                : nothing}
+            </label>`
+          : nothing}
+        <div class="chips" role="group">
+          ${(["all", "unread", "groups"] as Filter[]).map(
+            (f) => html`<button
+              class="chip"
+              aria-pressed=${this._filter === f}
+              @click=${() => (this._filter = f)}
+            >
+              ${f === "all" ? t.filterAll : f === "unread" ? t.filterUnread : t.filterGroups}
+            </button>`,
+          )}
         </div>
-      </section>
-    `;
+      </div>
+      <div class="rows">
+        ${this._convsState === "loading"
+          ? html`<div class="skeleton" aria-label=${t.loading}>
+              ${[0, 1, 2, 3, 4].map(
+                () => html`<div class="sk-row"><div class="sk-circle"></div><div><div class="sk-line" style="width:55%"></div><div class="sk-line" style="width:85%"></div></div></div>`,
+              )}
+            </div>`
+          : this._convsState === "error"
+            ? html`<div class="empty">
+                <strong>${/not.*config|entry/i.test(this._convsError) ? t.notConfigured : this._convsError}</strong>
+                <button class="chip" @click=${() => void this._loadConversations()}>${t.retry}</button>
+              </div>`
+            : !this._convs.length
+              ? html`<div class="empty">
+                  <div class="big">${ICONS.chat}</div>
+                  <strong>${t.emptyListTitle}</strong>
+                  <span>${t.emptyListText}</span>
+                </div>`
+              : html`
+                  ${rows.length
+                    ? repeat(rows, (c) => c.alias, (c) => this._renderRow(c))
+                    : searching && this._hits?.length
+                      ? nothing
+                      : html`<div class="empty"><span>${t.noResults}</span></div>`}
+                  ${searching && this._hits?.length
+                    ? html`<div class="section-title">${t.messagesFound}</div>
+                      ${this._hits.flatMap((g) =>
+                        g.messages.slice(0, 5).map((m) => {
+                          const alias = g.alias ?? this._convs.find((c) => c.chat_ref === g.chat_ref)?.alias;
+                          return html`<button class="row" @click=${() => alias && this._open(alias)}>
+                            ${this._avatar(g.name ?? alias ?? "?", g.type === "group")}
+                            <div class="row-main">
+                              <div class="row-top"><span class="row-name">${g.name ?? alias}</span></div>
+                              <div class="row-preview">${this._highlight(previewOf(m, t), this._query)}</div>
+                            </div>
+                            <div class="row-end"><span class="row-time">${formatListStamp(m.timestamp, this._lang, t.yesterday)}</span></div>
+                          </button>`;
+                        }),
+                      )}`
+                    : nothing}
+                `}
+      </div>
+    </aside>`;
+  }
+
+  // ------------------------------------------------------------------
+  // Rendering — thread
+  // ------------------------------------------------------------------
+
+  private _ticks(m: Message): TemplateResult | typeof nothing {
+    if (m.direction !== "outgoing") return nothing;
+    if (m.pending) return html`<span class="ticks" aria-label=${this.t.sending}>${ICONS.clock}</span>`;
+    if (m.failed) return html`<span aria-label=${this.t.sendFailed}>⚠︎</span>`;
+    const done = m.status === "delivered" || m.status === "read";
+    return html`<span class=${classMap({ ticks: true, read: m.status === "read" })}>${done ? ICONS.check2 : ICONS.check}</span>`;
+  }
+
+  private _renderFile(m: Message): TemplateResult | typeof nothing {
+    const f = m.file;
+    if (!f) return nothing;
+    const t = this.t;
+    const url = f.media_url;
+    const name = f.name || t.attachment;
+    if (f.kind === "voice" && url) {
+      return html`<sx-voice-player
+        .src=${url}
+        .duration=${f.duration ?? 0}
+        label-play=${t.play}
+        label-pause=${t.pause}
+        label-speed=${t.speed}
+        label-error=${t.audioError}
+      ></sx-voice-player>`;
+    }
+    if (f.kind === "image" && url) {
+      return html`<img class="media" loading="lazy" src=${url} alt=${name} @load=${() => this._stick && this._scrollBottom()} @click=${() => (this._lightbox = url)} />`;
+    }
+    if (url && /\.(mp4|webm|mov|m4v)$/i.test(name)) {
+      return html`<video class="media" controls preload="metadata" src=${url}></video>`;
+    }
+    const meta = url ? formatSize(f.size) : t.transferring;
+    const inner = html`<span class="ficon">${f.kind === "image" ? ICONS.image : ICONS.file}</span>
+      <span><div class="fname">${name}</div><div class="fmeta">${meta}${url && f.size ? " · " + t.download : ""}</div></span>`;
+    return url
+      ? html`<a class="filechip" href=${url} target="_blank" rel="noopener" download=${name}>${inner}</a>`
+      : html`<div class="filechip">${inner}</div>`;
+  }
+
+  private _renderText(m: Message): TemplateResult | typeof nothing {
+    if (!m.text || (m.file && m.text === m.file.name)) return nothing;
+    return html`<span class="text">${segments(m.text, m.mentions).map((s) =>
+      s.kind === "mention"
+        ? html`<span class="mention">${s.value}</span>`
+        : s.kind === "link"
+          ? html`<a href=${s.value} target="_blank" rel="noopener noreferrer">${s.value}</a>`
+          : s.value,
+    )}</span>`;
+  }
+
+  private _renderMessage(m: Message, i: number, all: Message[], conv: Conversation): TemplateResult {
+    const t = this.t;
+    const prev = all[i - 1];
+    const next = all[i + 1];
+    const out = m.direction === "outgoing";
+    const isGroup = conv.type === "group";
+    const sameRun = (a?: Message, b?: Message) =>
+      !!a && !!b && a.direction === b.direction && (a.sender ?? "") === (b.sender ?? "") && dayKey(a.timestamp) === dayKey(b.timestamp) && Math.abs(epoch(a.timestamp) - epoch(b.timestamp)) < 5 * 60_000;
+    const first = !sameRun(prev, m);
+    const last = !sameRun(m, next);
+    const key = `${conv.alias}:${m._key ?? m.item_id ?? i}`;
+    const reactions = this._reactionsOf(conv.alias, m);
+    const selected = this._selected === key;
+    const hasMedia = !!m.file && (m.file.kind === "image" || m.file.kind === "voice");
+    const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji));
+    const foot = html`<span class=${classMap({ foot: true, block: hasMedia && !m.text })}>
+      ${m.edited ? html`<i>${t.edited}</i>` : nothing}${m.pending ? t.sending : formatTime(m.timestamp, this._lang)}${this._ticks(m)}
+    </span>`;
+    return html`<div
+      class=${classMap({ msg: true, out, in: !out, first, last, "has-reactions": reactions.length > 0 })}
+    >
+      ${!out && isGroup
+        ? last
+          ? html`<div class="gutter">${this._avatar(m.sender ?? "?", false, true)}</div>`
+          : html`<div class="gutter"></div>`
+        : nothing}
+      <div class="stack">
+        ${selected && m.item_id
+          ? html`<div class="actions" role="toolbar" aria-label=${t.react}>
+              ${QUICK_REACTIONS.map(
+                (e) => html`<button class=${classMap({ on: mineSet.has(e) })} aria-label=${e} aria-pressed=${mineSet.has(e)} @click=${(ev: Event) => { ev.stopPropagation(); void this._toggleReaction(m, e); }}>${e}</button>`,
+              )}
+              ${m.text ? html`<span class="sep"></span><button class="copy" @click=${(ev: Event) => { ev.stopPropagation(); void this._copy(m.text ?? ""); }}>${t.copy}</button>` : nothing}
+            </div>`
+          : nothing}
+        <div
+          class=${classMap({ bubble: true, mentioned: !!m.mentioned && !out, failed: !!m.failed })}
+          tabindex="0"
+          role="button"
+          aria-label=${m.text ?? m.file?.name ?? ""}
+          @click=${() => (m.failed ? this._retry(m) : (this._selected = selected ? null : key))}
+          @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._selected = selected ? null : key; } }}
+        >
+          ${!out && isGroup && first ? html`<div class="sender" style=${styleMap({ color: `hsl(${hue(m.sender ?? "")} 60% ${this.hasAttribute("dark") ? 72 : 36}%)` })}>${m.sender}</div>` : nothing}
+          ${this._renderFile(m)}${this._renderText(m)}${foot}
+          ${m.failed ? html`<div class="foot block">${t.sendFailed} · ${t.retry}</div>` : nothing}
+        </div>
+        ${reactions.length
+          ? html`<div class="reactions">
+              ${reactions.map(
+                (r) => html`<button class=${classMap({ reaction: true, mine: r.mine })} aria-pressed=${r.mine} aria-label="${r.emoji} ${r.count}" @click=${(ev: Event) => { ev.stopPropagation(); void this._toggleReaction(m, r.emoji); }}>
+                  ${r.emoji}${r.count > 1 ? html`<small>${r.count}</small>` : nothing}
+                </button>`,
+              )}
+            </div>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
+  private _renderThread(): TemplateResult {
+    const t = this.t;
+    const conv = this._conv(this._active);
+    if (!conv) {
+      return html`<section class="thread"><div class="placeholder">
+        <div class="big">${ICONS.chat}</div><strong>${t.pickTitle}</strong><span>${t.pickText}</span></div></section>`;
+    }
+    const th = this._thread(conv.alias);
+    const all = th.messages;
+    const items: TemplateResult[] = [];
+    let lastDay = "";
+    all.forEach((m, i) => {
+      const dk = dayKey(m.timestamp);
+      if (dk !== lastDay) {
+        lastDay = dk;
+        items.push(html`<div class="day" role="separator">${formatDay(m.timestamp, this._lang, t.today, t.yesterday)}</div>`);
+      }
+      items.push(this._renderMessage(m, i, all, conv));
+    });
+    const hasText = (this._input()?.value ?? this._drafts.get(conv.alias) ?? "").trim().length > 0;
+    const down = this._bridgeDown();
+    return html`<section class="thread" aria-label=${conv.name}>
+      <header class="thread-head">
+        <button class="icon-btn back" aria-label=${t.back} @click=${() => this._close()}>${ICONS.back}</button>
+        ${this._avatar(conv.name, conv.type === "group")}
+        <div class="head-main">
+          <div class="head-name">${conv.name}</div>
+          <div class="head-sub">
+            <span class=${classMap({ dot: true, on: !down && conv.connected !== false, off: down })}></span>
+            ${conv.type === "group" ? t.group : t.contact} · ${down ? t.offline : t.online}
+          </div>
+        </div>
+      </header>
+      ${down ? html`<div class="banner" role="alert">${t.bridgeDown}</div>` : nothing}
+      <div class="messages" role="log" aria-live="polite" @scroll=${this._onScroll}>
+        ${th.hasMore || this._loadingOlder ? html`<div class="loader">${t.loadOlder}</div>` : nothing}
+        ${th.error
+          ? html`<div class="thread-empty">${th.error}<br /><button class="chip" @click=${() => void this._loadThread(conv.alias)}>${t.retry}</button></div>`
+          : !th.loaded
+            ? html`<div class="thread-empty">${t.loading}</div>`
+            : !all.length
+              ? html`<div class="thread-empty">${t.emptyThread}</div>`
+              : items}
+      </div>
+      ${!this._stick || this._newCount
+        ? html`<button class="fab" aria-label=${t.scrollDown} @click=${() => this._scrollBottom()}>
+            ${this._newCount ? html`<span class="badge">${this._newCount}</span>` : nothing}${ICONS.down}
+          </button>`
+        : nothing}
+      ${this._renderComposer(conv, hasText)}
+    </section>`;
+  }
+
+  private _renderComposer(conv: Conversation, hasText: boolean): TemplateResult {
+    const t = this.t;
+    if (this._rec) {
+      return html`<div class="composer">
+        <button class="icon-btn" aria-label=${t.cancelRecording} @click=${() => this._cancelRecording(false)}>${ICONS.trash}</button>
+        <div class="rec" role="status">
+          <span class="pulse"></span><span class="timer">${formatDuration(this._rec.elapsed)}</span>
+          <span class="hint">${t.recording}</span>
+        </div>
+        <button class="send" aria-label=${t.sendVoice} @click=${() => this._stopRecording()}>${ICONS.send}</button>
+      </div>`;
+    }
+    return html`<div class="composer">
+      ${this._menu
+        ? html`<div class="menu" role="menu">
+            <button role="menuitem" @click=${() => this.renderRoot.querySelector<HTMLInputElement>("#pick-media")?.click()}>${ICONS.image}${t.photoVideo}</button>
+            <button role="menuitem" @click=${() => this.renderRoot.querySelector<HTMLInputElement>("#pick-file")?.click()}>${ICONS.file}${t.file}</button>
+          </div>`
+        : nothing}
+      ${this._mentionList.length
+        ? html`<div class="mentions" role="listbox" aria-label=${t.members}>
+            ${this._mentionList.map(
+              (n, i) => html`<button role="option" aria-selected=${i === this._mentionIdx} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this._pickMention(n)}>
+                ${this._avatar(n, false, true)}<span>${n}</span>
+              </button>`,
+            )}
+          </div>`
+        : nothing}
+      <input id="pick-media" type="file" accept="image/*,video/*" multiple hidden @change=${this._onFilePicked} />
+      <input id="pick-file" type="file" accept="image/*,video/*,audio/*" multiple hidden @change=${this._onFilePicked} />
+      <button class="icon-btn" aria-label=${t.attach} aria-expanded=${this._menu} @click=${() => (this._menu = !this._menu)}>${ICONS.attach}</button>
+      <div class="field">
+        <textarea
+          rows="1"
+          enterkeyhint="send"
+          autocomplete="off"
+          autocapitalize="sentences"
+          placeholder=${conv.type === "group" ? `${t.typeMessage} · @` : t.typeMessage}
+          aria-label=${t.typeMessage}
+          @input=${this._onInput}
+          @keydown=${this._onKeydown}
+          @focus=${() => (this._menu = false)}
+        ></textarea>
+      </div>
+      ${hasText
+        ? html`<button class="send" aria-label=${t.send} @click=${() => void this._sendText()}>${ICONS.send}</button>`
+        : html`<button class="send" aria-label=${t.record} @click=${() => void this._startRecording()}>${ICONS.mic}</button>`}
+    </div>`;
+  }
+
+  protected render(): TemplateResult {
+    if (!this._config) return html``;
+    const view = this._active ? "thread" : "list";
+    return html`<div
+        class="app"
+        data-layout=${this._layout}
+        data-view=${view}
+        @click=${(e: Event) => {
+          const path = e.composedPath() as HTMLElement[];
+          if (this._selected && !path.some((n) => n.classList?.contains("stack"))) this._selected = null;
+          if (this._menu && !path.some((n) => n.classList?.contains("menu") || n.classList?.contains("icon-btn"))) this._menu = false;
+        }}
+      >
+        ${this._renderList()}${this._renderThread()}
+        ${this._lightbox
+          ? html`<div class="lightbox" @click=${() => (this._lightbox = null)}>
+              <button class="icon-btn" aria-label=${this.t.close}>${ICONS.close}</button>
+              <img src=${this._lightbox} alt="" />
+            </div>`
+          : nothing}
+        ${this._toast ? html`<div class=${classMap({ toast: true, error: this._toast.error })} role="status">${this._toast.text}</div>` : nothing}
+      </div>`;
   }
 }
 
-if (!customElements.get(CARD_TAG)) {
-  customElements.define(CARD_TAG, SimplexMessengerCard);
-}
+if (!customElements.get("simplex-messenger-card")) customElements.define("simplex-messenger-card", SimplexMessengerCard);
 
-const w = window as Window & { customCards?: Array<Record<string, unknown>> };
-w.customCards = w.customCards || [];
-w.customCards.push({
-  type: CARD_TAG,
-  name: "SimpleX Messenger",
-  description: "Glass messenger: conversation list and chat in one responsive view.",
-  preview: false,
-});
+declare global {
+  interface Window {
+    customCards?: Array<Record<string, unknown>>;
+  }
+}
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c.type === "simplex-messenger-card")) {
+  window.customCards.push({
+    type: "simplex-messenger-card",
+    name: "SimpleX Messenger",
+    description: "Messagerie complète façon appli : conversations, groupes, réactions, vocaux, mentions. PC, tablette, téléphone.",
+    preview: false,
+  });
+}
