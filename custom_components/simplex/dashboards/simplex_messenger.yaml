@@ -1,0 +1,21 @@
+# SimpleX Messenger — the single SimpleX dashboard
+# -----------------------------------------------------------------------
+# One full-screen view hosting simplex-messenger-card: conversation list +
+# thread, like a messaging app. The card adapts to its width:
+#   - desktop  : list on the left, conversation on the right;
+#   - tablet   : same, narrower list;
+#   - phone    : the list, then a full-screen conversation (Back button).
+#
+# Language and light/dark theme follow your Home Assistant profile.
+# The card is served and loaded automatically by the integration.
+
+title: SimpleX
+views:
+  - title: Messenger
+    path: messenger
+    icon: mdi:message-lock
+    type: panel
+    cards:
+      - type: custom:simplex-messenger-card
+        show_branding: true
+        # accent_color: "#1f8f6b"   # optional
