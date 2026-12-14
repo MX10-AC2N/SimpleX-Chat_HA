@@ -21,7 +21,7 @@ const SIMPLEX_EDITOR_LABELS = {
     hash: "Hash (#alias)",
     path: "Path (/alias)",
     show_branding: ["Show the SimpleX header", ""],
-    glass_intensity: ["Glass effect", "“off” disables the blur (wall tablets, older phones)."],
+    accent_color: ["Accent colour", "Any CSS colour, e.g. #1f8f6b. Empty = SimpleX green."],
     glass_off: "Off (no blur)",
     glass_subtle: "Subtle",
     glass_balanced: "Balanced",
@@ -42,7 +42,7 @@ const SIMPLEX_EDITOR_LABELS = {
     hash: "Hash (#alias)",
     path: "Chemin (/alias)",
     show_branding: ["Afficher l'en-tête SimpleX", ""],
-    glass_intensity: ["Effet Glass", "« off » désactive le flou (tablettes murales, vieux téléphones)."],
+    accent_color: ["Couleur d'accent", "Toute couleur CSS, ex. #1f8f6b. Vide = vert SimpleX."],
     glass_off: "Désactivé (sans flou)",
     glass_subtle: "Discret",
     glass_balanced: "Équilibré",
@@ -80,27 +80,13 @@ const SIMPLEX_EDITOR_SCHEMAS = {
     { name: "show_search", selector: { boolean: {} } },
     { name: "entry_id", selector: _ENTRY },
   ],
-  messenger: (t) => [
+  messenger: () => [
     { name: "title", selector: { text: {} } },
     { name: "show_branding", selector: { boolean: {} } },
-    {
-      name: "glass_intensity",
-      selector: {
-        select: {
-          mode: "dropdown",
-          options: [
-            { value: "off", label: t.glass_off },
-            { value: "subtle", label: t.glass_subtle },
-            { value: "balanced", label: t.glass_balanced },
-            { value: "strong", label: t.glass_strong },
-          ],
-        },
-      },
-    },
     { name: "show_search", selector: { boolean: {} } },
+    { name: "accent_color", selector: { text: {} } },
     { name: "history_limit", selector: { number: { min: 10, max: 500, step: 10, mode: "box" } } },
     { name: "auto_mark_read", selector: { boolean: {} } },
-    { name: "navigate_prefix", selector: { text: {} } },
     { name: "entry_id", selector: _ENTRY },
     { name: "connection_entity", selector: _CONN },
   ],
@@ -117,7 +103,7 @@ const SIMPLEX_EDITOR_SCHEMAS = {
 const SIMPLEX_EDITOR_DEFAULTS = {
   chat: { alias: "auto", history_limit: 50, auto_mark_read: true },
   conversations: { navigate_mode: "hash", show_search: true },
-  messenger: { show_branding: true, glass_intensity: "balanced", show_search: true, history_limit: 50, auto_mark_read: true },
+  messenger: { show_branding: true, show_search: true, history_limit: 50, auto_mark_read: true },
   intercom: {},
 };
 
