@@ -422,7 +422,7 @@ data:
 ```
 
 **Send everything HA notifies.** *Settings → Devices & services → SimpleX Chat →
-Configure → Forward Home Assistant notifications*, then tick the chats. Every new
+Configure → Notifications*, then tick the chats. Every new
 notification in the sidebar bell (including `notify.persistent_notification`,
 repairs and update notices) is also sent there as `🔔 *Title*` + text.
 Notifications created by SimpleX itself are never forwarded (no loop when the

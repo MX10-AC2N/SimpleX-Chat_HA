@@ -11,7 +11,7 @@ The card itself is served and loaded by the integration: nothing to copy to
 
 ## Install (one click)
 
-*Settings → Devices & services → SimpleX Chat → Configure → **Install a dashboard***,
+*Settings → Devices & services → SimpleX Chat → Configure → **Messenger dashboard***,
 or:
 
 ```yaml

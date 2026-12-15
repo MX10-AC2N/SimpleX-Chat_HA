@@ -26,8 +26,8 @@ dashboard cards.
 
 It is derived from the display name (`Éric` → `eric`). To choose your own:
 
-**Settings → Devices & services → SimpleX Chat → Configure → Rename a
-contact / group**
+**Settings → Devices & services → SimpleX Chat → Configure → Contacts (or
+Groups) → Rename**
 
 A manually configured alias always wins over the auto-derived one.
 
@@ -36,7 +36,7 @@ A manually configured alias always wins over the auto-derived one.
 ## Manual contacts
 
 1. **Settings → Devices & services → SimpleX Chat → Configure**
-2. Choose **Add a contact / group**
+2. Choose **Contacts → Add (invitation link)** (or **Groups → Join** for a group link)
 3. Enter a friendly alias (e.g. `Alice`, `Family`)
 4. Paste a SimpleX invitation link (1:1 or group)
 5. A `notify.simplex_chat_alice` entity (or similar) is created automatically
