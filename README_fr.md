@@ -76,7 +76,7 @@ une vraie messagerie plein écran (liste + conversation, réactions, messages
 vocaux, groupes et mentions) pour PC, tablette et téléphone. Aucune carte
 supplémentaire n'est nécessaire.
 
-Installez-le depuis *Configurer → Installer un tableau de bord* (ou
+Installez-le depuis *Configurer → Tableau de bord Messenger* (ou
 `simplex.install_dashboard`).
 
 Détails : **[docs/dashboards.md](docs/dashboards.md)**.

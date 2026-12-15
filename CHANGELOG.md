@@ -3,8 +3,7 @@
 ## [2.8.0] - 2026-12-14
 
 ### Added
-- **Home Assistant notifications to SimpleX.** *Configure → Forward Home Assistant
-  notifications*: pick the contacts/groups that also receive HA's own notifications
+- **Home Assistant notifications to SimpleX.** *Configure → Notifications*: pick the contacts/groups that also receive HA's own notifications
   (sidebar bell, repairs, `notify.persistent_notification`). Empty = off.
 - **`@name` in notifications.** In a group, `@Paul` (or `@'Jean Dupont'`) written in a
   `notify.simplex_chat_<group>` message becomes a real SimpleX mention when it
@@ -14,6 +13,10 @@
   (`reactions: [{emoji, count, mine}]`).
 
 ### Changed
+- **Clearer Configure menu**: five entries instead of seven — *Contacts* and *Groups*
+  (each: add or join, rename, remove, list), *Notifications*, *Messenger dashboard*,
+  *Advanced settings* — with short labels, one explanatory text per page and every text
+  translated (English and French).
 - **One dashboard.** The eleven bundled dashboards are replaced by a single
   *SimpleX Messenger* (`simplex_messenger`): a full-screen messaging app for
   desktop, tablet and phone. Dashboards you installed earlier keep working;

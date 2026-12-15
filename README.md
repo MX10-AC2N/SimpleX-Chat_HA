@@ -64,7 +64,7 @@ Running Home Assistant in Docker? The CLI runs in a separate container:
 - **SimpleX Chat CLI** in WebSocket mode (`simplex-chat -p 5225`)
 - Home Assistant **2025.8+**
 
-The three SimpleX Lovelace cards (with a visual editor) and the dashboards ship with the integration — install a dashboard in one click from *Configure → Install a dashboard*.
+The three SimpleX Lovelace cards (with a visual editor) and the dashboards ship with the integration — install a dashboard in one click from *Configure → Messenger dashboard*.
 
 ---
 
@@ -74,7 +74,7 @@ One dashboard ships with the integration: **SimpleX Messenger**, a full-screen
 messaging app (conversation list + thread, reactions, voice messages, groups and
 mentions) for desktop, tablet and phone. No extra card needed.
 
-Install it from *Configure → Install a dashboard* (or `simplex.install_dashboard`).
+Install it from *Configure → Messenger dashboard* (or `simplex.install_dashboard`).
 
 Full details: **[docs/dashboards.md](docs/dashboards.md)**.
 
