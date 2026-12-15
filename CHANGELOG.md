@@ -2,6 +2,17 @@
 
 ## [2.8.0] - 2026-12-14
 
+### Added
+- **Home Assistant notifications to SimpleX.** *Configure → Forward Home Assistant
+  notifications*: pick the contacts/groups that also receive HA's own notifications
+  (sidebar bell, repairs, `notify.persistent_notification`). Empty = off.
+- **`@name` in notifications.** In a group, `@Paul` (or `@'Jean Dupont'`) written in a
+  `notify.simplex_chat_<group>` message becomes a real SimpleX mention when it
+  matches exactly one member; otherwise it stays plain text and the message is
+  still sent.
+- History items now carry the reactions already on a message
+  (`reactions: [{emoji, count, mine}]`).
+
 ### Changed
 - **One dashboard.** The eleven bundled dashboards are replaced by a single
   *SimpleX Messenger* (`simplex_messenger`): a full-screen messaging app for

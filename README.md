@@ -20,7 +20,7 @@ assistants and AI agents.
 
 **Messaging**
 - 🔎 Auto-discovery — contacts and groups appear on their own, no invitation link to paste for each of them
-- 🔔 One `notify.*` entity per contact or group
+- 🔔 One `notify.*` entity per contact or group, `@mentions` in groups, and optional forwarding of all HA notifications
 - 💬 Incoming messages as events and sensors
 - 👥 Group management: create, invite, roles, rename, remove, leave — and `@mentions`
 - 😀 Reactions and 🎤 voice messages, sent and received
