@@ -10,6 +10,7 @@ CONF_OUTBOX_DIR = "outbox_dir"  # dossier partagé avec le conteneur simplex-ws 
 CONF_INBOX_DIR = "inbox_dir"  # dossier (lecture seule) où le CLI dépose les fichiers REÇUS
 CONF_AUTO_ACCEPT_FILES = "auto_accept_files"
 CONF_AUTO_DISCOVER = "auto_discover"
+CONF_MIRROR_TARGETS = "mirror_targets"  # aliases that receive HA's own notifications
 DEFAULT_WS_URL = "ws://127.0.0.1:5225"
 DEFAULT_OUTBOX_DIR = "/config/simplex_outbox"
 # Doit correspondre au sous-dossier où ton fork simplex-bridge écrit les

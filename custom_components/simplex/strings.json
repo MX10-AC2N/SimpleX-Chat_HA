@@ -26,7 +26,8 @@
           "rename_contact": "Rename a contact / group",
           "show_targets": "Show configured and discovered contacts",
           "settings": "Settings (outbox/inbox directories, files, auto-discovery)",
-          "install_dashboard": "Install a dashboard"
+          "install_dashboard": "Install a dashboard",
+          "notifications": "Forward Home Assistant notifications"
         }
       },
       "settings": {
@@ -72,6 +73,13 @@
           "dashboard": "Dashboard",
           "url_path": "URL path (optional, must contain a hyphen)",
           "overwrite": "Replace if it already exists"
+        }
+      },
+      "notifications": {
+        "title": "SimpleX Chat – Notifications",
+        "description": "Notifications created in Home Assistant (the sidebar bell, repairs, notify.persistent_notification) are also sent to the chats selected here. Leave empty to disable. In a group, write @name in a notification to mention a member.",
+        "data": {
+          "mirror_targets": "Send HA notifications to"
         }
       }
     },

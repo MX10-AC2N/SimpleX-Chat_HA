@@ -14,12 +14,14 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry, OptionsFlowWithReload
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers import config_validation as cv
 
 from .frontend import DashboardInstallError, async_install_dashboard, available_dashboards
 from .const import (
     CONF_AUTO_ACCEPT_FILES,
     CONF_AUTO_DISCOVER,
     CONF_INBOX_DIR,
+    CONF_MIRROR_TARGETS,
     CONF_OUTBOX_DIR,
     CONF_TARGETS,
     CONF_WS_URL,
@@ -136,8 +138,35 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 "rename_contact",
                 "show_targets",
                 "install_dashboard",
+                "notifications",
                 "settings",
             ],
+        )
+
+    async def async_step_notifications(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Choose the chats that also receive Home Assistant's own notifications."""
+        registry = registry_for(self.hass, self.config_entry.entry_id)
+        choices = {t.alias: t.name for t in registry.targets} if registry else {}
+        if not choices:
+            return self.async_abort(reason="no_targets")
+        if user_input is not None:
+            return self.async_create_entry(
+                title="",
+                data={
+                    **self.config_entry.options,
+                    CONF_MIRROR_TARGETS: list(user_input.get(CONF_MIRROR_TARGETS, [])),
+                },
+            )
+        current = [
+            a for a in self.config_entry.options.get(CONF_MIRROR_TARGETS, []) if a in choices
+        ]
+        return self.async_show_form(
+            step_id="notifications",
+            data_schema=vol.Schema(
+                {vol.Optional(CONF_MIRROR_TARGETS, default=current): cv.multi_select(choices)}
+            ),
         )
 
     async def async_step_settings(

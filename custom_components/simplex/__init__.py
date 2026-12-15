@@ -14,6 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
+from .notifications import async_setup_mirror
 from .const import (
     CONF_AUTO_ACCEPT_FILES,
     CONF_AUTO_DISCOVER,
@@ -201,6 +202,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.async_create_task(_seed_activity(hass, client, registry))
     # Forward platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # Optional: mirror Home Assistant's own notifications to chosen chats.
+    unsub_mirror = await async_setup_mirror(hass, entry)
+    if unsub_mirror is not None:
+        entry.async_on_unload(unsub_mirror)
 
     # Register the LLM / Assist tool for this entry. The `llm` helper has no
     # unregister API, so a reload (which tears down and re-runs this

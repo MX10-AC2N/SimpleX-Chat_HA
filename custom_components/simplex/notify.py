@@ -19,6 +19,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, EVENT_TARGETS_UPDATED
 from .entity_base import main_device_info
+from .notifications import send_with_auto_mentions
 from .targets import SimplexTarget, registry_for
 from .websocket_client import SimplexWsClient, SimplexWsError
 
@@ -146,7 +147,7 @@ class SimplexNotifyEntity(NotifyEntity):
 
         if self.chat_ref:
             try:
-                await client.send_text(self.chat_ref, full)
+                await send_with_auto_mentions(client, self.chat_ref, full)
             except SimplexWsError as err:
                 raise HomeAssistantError(
                     f"Failed to send to {self.alias_name}: {err}"
@@ -165,7 +166,7 @@ class SimplexNotifyEntity(NotifyEntity):
                 failures.append(f"{name}: no chat_ref")
                 continue
             try:
-                await client.send_text(chat_ref, full)
+                await send_with_auto_mentions(client, chat_ref, full)
             except SimplexWsError as err:
                 failures.append(f"{name}: {err}")
 
