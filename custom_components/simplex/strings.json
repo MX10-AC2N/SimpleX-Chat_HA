@@ -19,67 +19,114 @@
   "options": {
     "step": {
       "init": {
-        "title": "SimpleX Chat – Manage contacts",
+        "title": "SimpleX Chat",
+        "description": "What do you want to set up?\n\n**Contacts** — add, rename, remove, list.\n**Groups** — join, rename, remove, list.\n**Notifications** — send Home Assistant notifications to SimpleX.\n**Messenger dashboard** — install the SimpleX messaging app.\n**Advanced settings** — file folders, auto-accept, auto-discovery.",
         "menu_options": {
-          "add_contact": "Add a contact / group (paste invite link)",
-          "remove_contact": "Remove a contact",
-          "rename_contact": "Rename a contact / group",
-          "show_targets": "Show configured and discovered contacts",
-          "settings": "Settings (outbox/inbox directories, files, auto-discovery)",
-          "install_dashboard": "Install a dashboard",
-          "notifications": "Forward Home Assistant notifications"
+          "contacts": "Contacts",
+          "groups": "Groups",
+          "notifications": "Notifications",
+          "install_dashboard": "Messenger dashboard",
+          "settings": "Advanced settings"
         }
       },
-      "settings": {
-        "title": "SimpleX Chat – Settings",
-        "description": "{hint}",
-        "data": {
-          "outbox_dir": "Outbox directory",
-          "inbox_dir": "Inbox directory (received files, read-only)",
-          "auto_accept_files": "Auto-accept incoming files",
-          "auto_discover": "Auto-discover contacts and groups"
+      "contacts": {
+        "title": "Contacts",
+        "description": "Contacts already in SimpleX appear on their own (auto-discovery). Use a link to add a new one.",
+        "menu_options": {
+          "add_contact": "Add (invitation link)",
+          "rename_contact": "Rename",
+          "remove_contact": "Remove",
+          "show_targets": "Show the list"
+        }
+      },
+      "groups": {
+        "title": "Groups",
+        "description": "Groups you are in appear on their own (auto-discovery). Use a group link to join a new one. Members, roles and mentions are handled by the `simplex.*_group_*` actions.",
+        "menu_options": {
+          "add_group": "Join (group link)",
+          "rename_group": "Rename",
+          "remove_group": "Remove",
+          "show_groups": "Show the list"
         }
       },
       "add_contact": {
-        "title": "Add contact or group",
-        "description": "Paste a SimpleX invitation link or contact address. A new notify entity will be created.",
+        "title": "Add a contact",
+        "description": "Paste a SimpleX invitation link or contact address. A `notify` entity is created automatically.",
         "data": {
-          "alias": "Friendly name (alias)",
-          "invite_link": "Invitation / contact link"
-        }
-      },
-      "remove_contact": {
-        "title": "Remove contact",
-        "data": {
-          "alias": "Contact to remove"
+          "alias": "Name (alias)",
+          "invite_link": "Invitation link or address"
         }
       },
       "rename_contact": {
-        "title": "Rename a contact or group",
-        "description": "{hint}",
+        "title": "Rename a contact",
+        "description": "The new alias becomes the target of `simplex.send_message` / `simplex.send_file` and the name of the matching `notify.*` entity.",
         "data": {
           "alias": "Contact to rename",
           "new_alias": "New alias"
+        }
+      },
+      "remove_contact": {
+        "title": "Remove a contact",
+        "description": "Removes a contact you added by hand.",
+        "data": {
+          "alias": "Contact to remove"
         }
       },
       "show_targets": {
         "title": "Known contacts",
         "description": "{targets}"
       },
+      "add_group": {
+        "title": "Join a group",
+        "description": "Paste a SimpleX group link. A `notify` entity is created automatically.",
+        "data": {
+          "alias": "Name (alias)",
+          "invite_link": "Group link"
+        }
+      },
+      "rename_group": {
+        "title": "Rename a group",
+        "description": "The new alias becomes the target of `simplex.send_message` and the name of the matching `notify.*` entity.",
+        "data": {
+          "alias": "Group to rename",
+          "new_alias": "New alias"
+        }
+      },
+      "remove_group": {
+        "title": "Remove a group",
+        "description": "Removes a group you added by hand (you do not leave it).",
+        "data": {
+          "alias": "Group to remove"
+        }
+      },
+      "show_groups": {
+        "title": "Known groups",
+        "description": "{targets}"
+      },
       "install_dashboard": {
-        "title": "Install a dashboard",
-        "description": "Choose a bundled dashboard. {error}",
+        "title": "Messenger dashboard",
+        "description": "Adds the SimpleX messaging app (desktop, tablet, phone) to the sidebar. {error}",
         "data": {
           "dashboard": "Dashboard",
-          "url_path": "URL path (optional, must contain a hyphen)",
+          "url_path": "Sidebar address (optional, must contain a hyphen)",
           "overwrite": "Replace if it already exists"
         }
       },
       "notifications": {
-        "title": "SimpleX Chat – Notifications",
-        "description": "Notifications created in Home Assistant (the sidebar bell, repairs, notify.persistent_notification) are also sent to the chats selected here. Leave empty to disable. In a group, write @name in a notification to mention a member.",
+        "title": "Notifications",
+        "description": "Notifications created in Home Assistant (sidebar bell, repairs, `notify.persistent_notification`) are also sent to the chats selected here. Leave empty to turn off.\nIn a group, write `@name` in a notification to mention a member.",
         "data": {
-          "mirror_targets": "Send HA notifications to"
+          "mirror_targets": "Send Home Assistant notifications to"
+        }
+      },
+      "settings": {
+        "title": "Advanced settings",
+        "description": "**Folders**: the outbox and inbox must be the volume shared with simplex-bridge (see DOCKER.md). Without an inbox, received attachments cannot be displayed.\n**Auto-discovery** adds every contact and group of the SimpleX CLI, so no invitation link is needed.",
+        "data": {
+          "outbox_dir": "Outbox folder (files to send)",
+          "inbox_dir": "Inbox folder (received files, read-only)",
+          "auto_accept_files": "Auto-accept received files",
+          "auto_discover": "Auto-discover contacts and groups"
         }
       }
     },

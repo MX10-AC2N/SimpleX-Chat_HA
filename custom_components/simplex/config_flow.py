@@ -132,15 +132,25 @@ class OptionsFlowHandler(OptionsFlowWithReload):
     ) -> FlowResult:
         return self.async_show_menu(
             step_id="init",
-            menu_options=[
-                "add_contact",
-                "remove_contact",
-                "rename_contact",
-                "show_targets",
-                "install_dashboard",
-                "notifications",
-                "settings",
-            ],
+            menu_options=["contacts", "groups", "notifications", "install_dashboard", "settings"],
+        )
+
+    async def async_step_contacts(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Sub-menu: contacts (one-to-one chats)."""
+        return self.async_show_menu(
+            step_id="contacts",
+            menu_options=["add_contact", "rename_contact", "remove_contact", "show_targets"],
+        )
+
+    async def async_step_groups(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Sub-menu: groups."""
+        return self.async_show_menu(
+            step_id="groups",
+            menu_options=["add_group", "rename_group", "remove_group", "show_groups"],
         )
 
     async def async_step_notifications(
@@ -201,24 +211,12 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                     vol.Required(CONF_AUTO_DISCOVER, default=current_auto_discover): bool,
                 }
             ),
-            description_placeholders={
-                "hint": (
-                    "Outbox : dossier où la tablette dépose les clips avant envoi "
-                    "(volume partagé avec simplex-bridge). Inbox : dossier (lecture "
-                    "seule) où le CLI écrit les fichiers REÇUS — nécessite un flag "
-                    "--files-folder côté bridge pointant vers ce même volume, voir "
-                    "DOCKER.md. Sans ça, les pièces jointes reçues s'affichent par "
-                    "leur nom mais ne sont pas lisibles dans la carte. "
-                    "Auto-découverte : ajoute automatiquement tous les contacts et "
-                    "groupes du CLI (plus besoin de coller un lien d'invitation par "
-                    "contact)."
-                )
-            },
         )
 
-    async def async_step_add_contact(
-        self, user_input: dict[str, Any] | None = None
+    async def _add_step(
+        self, step_id: str, user_input: dict[str, Any] | None
     ) -> FlowResult:
+        """Shared by "add a contact" and "join a group" (same invitation links)."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -245,7 +243,7 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                             return result
 
         return self.async_show_form(
-            step_id="add_contact",
+            step_id=step_id,
             data_schema=vol.Schema(
                 {
                     vol.Required("alias"): str,
@@ -253,69 +251,109 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 }
             ),
             errors=errors,
-            description_placeholders={
-                "hint": "Paste a SimpleX invitation or contact address link."
-            },
         )
 
-    async def async_step_remove_contact(
+
+    async def async_step_add_contact(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        return await self._add_step("add_contact", user_input)
+
+    async def async_step_add_group(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        return await self._add_step("add_group", user_input)
+
+    @staticmethod
+    def _is_kind(data: dict[str, Any], kind: str) -> bool:
+        return (data.get("type") == "group") == (kind == "group")
+
+    async def _remove_step(
+        self, step_id: str, kind: str, user_input: dict[str, Any] | None
+    ) -> FlowResult:
         current = dict(self.config_entry.options.get(CONF_TARGETS, {}))
-        if not current:
+        choices = {
+            alias: data.get("name", alias)
+            for alias, data in current.items()
+            if self._is_kind(data, kind)
+        }
+        if not choices:
             return self.async_abort(reason="no_targets")
 
         if user_input is not None:
             to_remove = user_input.get("alias")
-            if to_remove in current:
+            if to_remove in choices:
                 del current[to_remove]
                 return self.async_create_entry(
                     title="", data={**self.config_entry.options, CONF_TARGETS: current}
                 )
 
         return self.async_show_form(
-            step_id="remove_contact",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("alias"): vol.In(list(current.keys())),
-                }
-            ),
+            step_id=step_id,
+            data_schema=vol.Schema({vol.Required("alias"): vol.In(choices)}),
+        )
+
+    async def async_step_remove_contact(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        return await self._remove_step("remove_contact", "contact", user_input)
+
+    async def async_step_remove_group(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        return await self._remove_step("remove_group", "group", user_input)
+    async def _show_step(
+        self, step_id: str, kind: str, user_input: dict[str, Any] | None
+    ) -> FlowResult:
+        """Show the configured chats and the auto-discovered ones."""
+        fr = str(self.hass.config.language).lower().startswith("fr")
+        current = self.config_entry.options.get(CONF_TARGETS, {})
+        lines = [
+            f"• **{data.get('name', alias)}** → `{data.get('chat_ref', '?')}` (alias `{alias}`)"
+            for alias, data in current.items()
+            if self._is_kind(data, kind)
+        ]
+
+        registry = registry_for(self.hass, self.config_entry.entry_id)
+        discovered = [
+            t for t in (registry.discovered if registry is not None else [])
+            if self._is_kind({"type": t.type}, kind)
+        ]
+        if discovered:
+            if lines:
+                lines.append("")
+            lines.append("**Découverts automatiquement :**" if fr else "**Auto-discovered:**")
+            lines.extend(
+                f"• {target.name} → `{target.chat_ref}` (alias `{target.alias}`)"
+                for target in discovered
+            )
+            lines.append("")
+            lines.append(
+                "Un alias peut être modifié avec « Renommer »."
+                if fr
+                else "An alias can be changed with “Rename”."
+            )
+
+        if not lines:
+            lines = [("*(aucun groupe pour l'instant)*" if kind == "group" else "*(aucun contact pour l'instant)*")
+            if fr
+            else ("*(no group yet)*" if kind == "group" else "*(no contact yet)*")]
+
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema({}),
+            description_placeholders={"targets": "\n".join(lines)},
         )
 
     async def async_step_show_targets(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Show the configured chats and the auto-discovered ones."""
-        current = self.config_entry.options.get(CONF_TARGETS, {})
-        lines = [
-            f"• **{data.get('name', alias)}** → `{data.get('chat_ref', '?')}`"
-            for alias, data in current.items()
-        ]
+        return await self._show_step("show_targets", "contact", user_input)
 
-        registry = registry_for(self.hass, self.config_entry.entry_id)
-        if registry is not None:
-            discovered = registry.discovered
-            if discovered:
-                lines.append("")
-                lines.append("**Découverts automatiquement :**")
-                lines.extend(
-                    f"• {target.name} → `{target.chat_ref}` (alias `{target.alias}`)"
-                    for target in discovered
-                )
-                lines.append("")
-                lines.append(
-                    "Les alias derivation ci-dessus peuvent être modifiés via "
-                    "« Renommer un contact »."
-                )
-
-        if not lines:
-            lines = ["*(aucun contact configuré)*"]
-
-        return self.async_show_form(
-            step_id="show_targets",
-            data_schema=vol.Schema({}),
-            description_placeholders={"targets": "\n".join(lines)},
-        )
+    async def async_step_show_groups(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        return await self._show_step("show_groups", "group", user_input)
 
     async def async_step_install_dashboard(
         self, user_input: dict[str, Any] | None = None
@@ -357,8 +395,8 @@ class OptionsFlowHandler(OptionsFlowWithReload):
             description_placeholders=placeholders,
         )
 
-    async def async_step_rename_contact(
-        self, user_input: dict[str, Any] | None = None
+    async def _rename_step(
+        self, step_id: str, kind: str, user_input: dict[str, Any] | None
     ) -> FlowResult:
         """Give a discovered contact/group a custom alias (persisted)."""
         registry = registry_for(self.hass, self.config_entry.entry_id)
@@ -368,6 +406,7 @@ class OptionsFlowHandler(OptionsFlowWithReload):
         options = {
             target.alias: f"{target.name} ({target.chat_ref})"
             for target in registry.targets
+            if self._is_kind({"type": target.type}, kind)
         }
         if not options:
             return self.async_abort(reason="no_targets")
@@ -397,7 +436,7 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                     )
 
         return self.async_show_form(
-            step_id="rename_contact",
+            step_id=step_id,
             data_schema=vol.Schema(
                 {
                     vol.Required("alias", default=next(iter(options))): vol.In(options),
@@ -405,14 +444,17 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 }
             ),
             errors=errors,
-            description_placeholders={
-                "hint": (
-                    "Le nouvel alias devient la cible des services "
-                    "simplex.send_message / simplex.send_file et le nom des "
-                    "entités notify.* correspondantes."
-                )
-            },
         )
+
+    async def async_step_rename_contact(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        return await self._rename_step("rename_contact", "contact", user_input)
+
+    async def async_step_rename_group(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        return await self._rename_step("rename_group", "group", user_input)
 
     # ------------------------------------------------------------------
 
