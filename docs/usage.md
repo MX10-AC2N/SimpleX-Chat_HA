@@ -408,6 +408,31 @@ Two tools are registered automatically:
 
 ---
 
+## Home Assistant notifications on SimpleX
+
+Every contact and group has a `notify.simplex_chat_<alias>` entity, so any
+automation can notify it:
+
+```yaml
+action: notify.send_message
+data:
+  entity_id: notify.simplex_chat_alice
+  title: Front door
+  message: Opened at {{ now().strftime('%H:%M') }}
+```
+
+**Send everything HA notifies.** *Settings → Devices & services → SimpleX Chat →
+Configure → Forward Home Assistant notifications*, then tick the chats. Every new
+notification in the sidebar bell (including `notify.persistent_notification`,
+repairs and update notices) is also sent there as `🔔 *Title*` + text.
+Notifications created by SimpleX itself are never forwarded (no loop when the
+bridge is down), and nothing is sent while the bridge is disconnected.
+
+**Mention someone in a group.** Write `@name` (or `@'Jean Dupont'` for a name with
+spaces) in the message sent to a group's notify entity: if it matches exactly one
+member it becomes a real SimpleX mention; otherwise it stays plain text.
+
+
 ## Next steps
 
 - [Install a dashboard](dashboards.md)
