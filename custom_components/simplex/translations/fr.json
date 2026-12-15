@@ -19,59 +19,114 @@
   "options": {
     "step": {
       "init": {
-        "title": "SimpleX Chat – Gérer les contacts",
+        "title": "SimpleX Chat",
+        "description": "Que souhaitez-vous configurer ?\n\n**Contacts** — ajouter, renommer, supprimer, lister.\n**Groupes** — rejoindre, renommer, supprimer, lister.\n**Notifications** — envoyer les notifications de Home Assistant vers SimpleX.\n**Tableau de bord Messenger** — installer la messagerie SimpleX.\n**Paramètres avancés** — dossiers de fichiers, acceptation automatique, découverte.",
         "menu_options": {
-          "add_contact": "Ajouter un contact / groupe (coller un lien d'invitation)",
-          "remove_contact": "Supprimer un contact",
-          "rename_contact": "Renommer un contact / groupe",
-          "show_targets": "Afficher les contacts configurés et découverts",
-          "settings": "Paramètres (dossiers outbox/inbox, fichiers, auto-découverte)",
-          "install_dashboard": "Installer un tableau de bord"
+          "contacts": "Contacts",
+          "groups": "Groupes",
+          "notifications": "Notifications",
+          "install_dashboard": "Tableau de bord Messenger",
+          "settings": "Paramètres avancés"
         }
       },
-      "settings": {
-        "title": "SimpleX Chat – Paramètres",
-        "description": "{hint}",
-        "data": {
-          "outbox_dir": "Dossier de dépôt",
-          "inbox_dir": "Dossier de réception (fichiers reçus, lecture seule)",
-          "auto_accept_files": "Accepter automatiquement les fichiers entrants",
-          "auto_discover": "Découvrir automatiquement les contacts et groupes"
+      "contacts": {
+        "title": "Contacts",
+        "description": "Les contacts déjà présents dans SimpleX apparaissent tout seuls (découverte automatique). Utilisez un lien pour en ajouter un nouveau.",
+        "menu_options": {
+          "add_contact": "Ajouter (lien d'invitation)",
+          "rename_contact": "Renommer",
+          "remove_contact": "Supprimer",
+          "show_targets": "Afficher la liste"
+        }
+      },
+      "groups": {
+        "title": "Groupes",
+        "description": "Les groupes dont vous faites partie apparaissent tout seuls (découverte automatique). Utilisez un lien de groupe pour en rejoindre un nouveau. Membres, rôles et mentions se gèrent avec les actions `simplex.*_group_*`.",
+        "menu_options": {
+          "add_group": "Rejoindre (lien de groupe)",
+          "rename_group": "Renommer",
+          "remove_group": "Supprimer",
+          "show_groups": "Afficher la liste"
         }
       },
       "add_contact": {
-        "title": "Ajouter un contact ou un groupe",
-        "description": "Colle un lien d'invitation SimpleX ou une adresse de contact. Une nouvelle entité notify sera créée.",
+        "title": "Ajouter un contact",
+        "description": "Collez un lien d'invitation ou une adresse de contact SimpleX. Une entité `notify` est créée automatiquement.",
         "data": {
-          "alias": "Nom convivial (alias)",
-          "invite_link": "Lien d'invitation / de contact"
+          "alias": "Nom (alias)",
+          "invite_link": "Lien d'invitation ou adresse"
+        }
+      },
+      "rename_contact": {
+        "title": "Renommer un contact",
+        "description": "Le nouvel alias devient la cible de `simplex.send_message` / `simplex.send_file` et le nom de l'entité `notify.*` correspondante.",
+        "data": {
+          "alias": "Contact à renommer",
+          "new_alias": "Nouvel alias"
         }
       },
       "remove_contact": {
         "title": "Supprimer un contact",
+        "description": "Retire un contact ajouté à la main.",
         "data": {
           "alias": "Contact à supprimer"
-        }
-      },
-      "rename_contact": {
-        "title": "Renommer un contact ou un groupe",
-        "description": "{hint}",
-        "data": {
-          "alias": "Contact à renommer",
-          "new_alias": "Nouvel alias"
         }
       },
       "show_targets": {
         "title": "Contacts connus",
         "description": "{targets}"
       },
+      "add_group": {
+        "title": "Rejoindre un groupe",
+        "description": "Collez un lien de groupe SimpleX. Une entité `notify` est créée automatiquement.",
+        "data": {
+          "alias": "Nom (alias)",
+          "invite_link": "Lien du groupe"
+        }
+      },
+      "rename_group": {
+        "title": "Renommer un groupe",
+        "description": "Le nouvel alias devient la cible de `simplex.send_message` et le nom de l'entité `notify.*` correspondante.",
+        "data": {
+          "alias": "Groupe à renommer",
+          "new_alias": "Nouvel alias"
+        }
+      },
+      "remove_group": {
+        "title": "Supprimer un groupe",
+        "description": "Retire un groupe ajouté à la main (vous ne le quittez pas).",
+        "data": {
+          "alias": "Groupe à supprimer"
+        }
+      },
+      "show_groups": {
+        "title": "Groupes connus",
+        "description": "{targets}"
+      },
       "install_dashboard": {
-        "title": "Installer un tableau de bord",
-        "description": "Choisissez un tableau de bord fourni. {error}",
+        "title": "Tableau de bord Messenger",
+        "description": "Ajoute la messagerie SimpleX (PC, tablette, téléphone) à la barre latérale. {error}",
         "data": {
           "dashboard": "Tableau de bord",
-          "url_path": "Chemin d'URL (optionnel, doit contenir un tiret)",
+          "url_path": "Adresse dans la barre latérale (optionnel, avec un tiret)",
           "overwrite": "Remplacer s'il existe déjà"
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Les notifications créées dans Home Assistant (cloche de la barre latérale, réparations, `notify.persistent_notification`) sont aussi envoyées aux conversations choisies ici. Laissez vide pour désactiver.\nDans un groupe, écrivez `@nom` dans une notification pour mentionner un membre.",
+        "data": {
+          "mirror_targets": "Envoyer les notifications Home Assistant à"
+        }
+      },
+      "settings": {
+        "title": "Paramètres avancés",
+        "description": "**Dossiers** : le dossier de dépôt (outbox) et celui de réception (inbox) doivent être le volume partagé avec simplex-bridge (voir DOCKER.md). Sans dossier de réception, les pièces jointes reçues ne s'affichent pas.\n**Découverte automatique** : ajoute tous les contacts et groupes du CLI SimpleX, sans lien d'invitation.",
+        "data": {
+          "outbox_dir": "Dossier de dépôt (fichiers à envoyer)",
+          "inbox_dir": "Dossier de réception (fichiers reçus, lecture seule)",
+          "auto_accept_files": "Accepter automatiquement les fichiers reçus",
+          "auto_discover": "Découvrir automatiquement contacts et groupes"
         }
       }
     },
