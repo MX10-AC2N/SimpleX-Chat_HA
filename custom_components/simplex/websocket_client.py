@@ -14,6 +14,8 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientWebSocketResponse, WSMsgType
 
+from .media import build_preview
+
 _LOGGER = logging.getLogger(__name__)
 
 RECONNECT_MIN_DELAY = 1.0
@@ -623,6 +625,7 @@ class SimplexWsClient:
         text: str = "",
         content_type: str | None = None,
         timeout: float = 120.0,
+        duration: int | None = None,
     ) -> dict[str, Any]:
         """Send a local file (APISendMessages + fileSource, with /f fallback).
 
@@ -633,10 +636,19 @@ class SimplexWsClient:
         JPEG sent as "file" arrives as a plain attachment.
         """
         msg_type = content_type or self.content_type_for(file_path)
+        msg_content: dict[str, Any] = {"type": msg_type, "text": text or ""}
+        if msg_type in ("image", "video"):
+            # `image` and `video` contents require a thumbnail, otherwise the
+            # CLI rejects the message as malformed.
+            msg_content["image"] = await asyncio.get_running_loop().run_in_executor(
+                None, build_preview, file_path
+            )
+            if msg_type == "video":
+                msg_content["duration"] = max(int(duration or 0), 0)
         composed = [
             {
                 "fileSource": {"filePath": file_path},
-                "msgContent": {"type": msg_type, "text": text or ""},
+                "msgContent": msg_content,
                 "mentions": {},
             }
         ]

@@ -28,7 +28,7 @@ MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 Mo
 
 # Extensions autorisées selon le type de clip
 UPLOAD_EXTENSIONS = {
-    "audio": (".ogg", ".opus", ".m4a", ".mp3", ".wav", ".webm"),
+    "audio": (".ogg", ".opus", ".m4a", ".mp3", ".wav", ".webm", ".aac", ".3gp", ".amr"),
     "video": (".webm", ".mp4", ".mov", ".mkv"),
     "image": (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".heif"),
 }
