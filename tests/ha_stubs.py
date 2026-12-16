@@ -78,6 +78,7 @@ def install() -> None:
         Required=Required,
         Optional=Optional,
         All=_identity,
+        Any=_identity,
         In=_identity,
         Range=_identity,
         Coerce=_identity,
@@ -143,7 +144,11 @@ def install() -> None:
         BINARY_SENSOR = "binary_sensor"
         SENSOR = "sensor"
 
-    _module("homeassistant.const", Platform=Platform)
+    class EntityCategory(Enum):
+        CONFIG = "config"
+        DIAGNOSTIC = "diagnostic"
+
+    _module("homeassistant.const", Platform=Platform, EntityCategory=EntityCategory)
 
     class HomeAssistant:
         def __init__(self) -> None:

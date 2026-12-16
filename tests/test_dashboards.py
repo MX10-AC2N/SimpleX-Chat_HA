@@ -171,7 +171,11 @@ class TestCards(unittest.TestCase):
         async def reg(paths):
             static.extend(paths)
 
+        async def executor(fn, *args):
+            return fn(*args)
+
         hass = type("H", (), {})()
+        hass.async_add_executor_job = executor
         hass.http = types.SimpleNamespace(async_register_static_paths=reg)
         data: dict = {}
         urls = run(frontend.async_register_cards(hass, data))
