@@ -211,8 +211,9 @@ async def async_register_cards(hass: Any, domain_data: dict[str, Any]) -> list[s
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARDS_URL, str(CARDS_DIR), False)]
     )
-    version = _version()
-    urls = [f"{CARDS_URL}/{f}?v={version}" for f in card_files()]
+    # manifest.json and the cards folder are read from disk: not in the event loop.
+    version, files = await hass.async_add_executor_job(lambda: (_version(), card_files()))
+    urls = [f"{CARDS_URL}/{f}?v={version}" for f in files]
     for url in urls:
         add_extra_js_url(hass, url)
     domain_data[_FLAG] = True

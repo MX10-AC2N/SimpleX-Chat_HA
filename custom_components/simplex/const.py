@@ -68,6 +68,7 @@ EVENT_GROUP_MEMBER_CHANGED = f"{DOMAIN}_group_member_changed"
 
 # Services
 SERVICE_SEND_MESSAGE = "send_message"
+SERVICE_INSTALL_DASHBOARD = "install_dashboard"
 SERVICE_SEND_FILE = "send_file"
 SERVICE_ACCEPT_INVITE = "accept_invite"
 SERVICE_CREATE_INVITE = "create_invite"
