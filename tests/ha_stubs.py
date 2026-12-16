@@ -228,6 +228,11 @@ def install() -> None:
         config_entry_only_config_schema=lambda schema: schema,
     )
     _module("homeassistant.helpers.typing", ConfigType=dict)
+    _module(
+        "homeassistant.helpers.event",
+        async_call_later=lambda hass, delay, action: (lambda: None),
+        async_track_time_interval=lambda hass, action, interval: (lambda: None),
+    )
 
     class DeviceEntryType(Enum):
         SERVICE = "service"

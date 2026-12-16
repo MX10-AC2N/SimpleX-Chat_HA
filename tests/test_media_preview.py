@@ -82,3 +82,22 @@ class TestPreview(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMappingPreview(unittest.TestCase):
+    def test_image_item_exposes_preview(self):
+        from custom_components.simplex.mapping import normalize_chat_item
+
+        item = {
+            "chatInfo": {"type": "direct", "contact": {"contactId": 1, "localDisplayName": "Julien"}},
+            "chatItem": {
+                "chatDir": {"type": "directSnd"},
+                "meta": {"itemId": 5, "itemTs": "2026-12-16T07:38:00Z", "itemStatus": {"type": "sndSent"}},
+                "content": {"type": "sndMsgContent", "msgContent": {
+                    "type": "image", "text": "", "image": "data:image/jpg;base64,AAAA"}},
+                "file": {"fileId": 3, "fileName": "a.jpg", "fileSize": 10},
+            },
+        }
+        out = normalize_chat_item(item, {"julien": {"chat_ref": "@1"}})
+        self.assertIsNotNone(out)
+        self.assertEqual(out["file"]["preview"], "data:image/jpg;base64,AAAA")
