@@ -91,4 +91,18 @@ Set `bottom_offset` (px) in the card configuration to lift the message field, e.
 
 ## Voice messages without HTTPS
 
-A live microphone needs HTTPS. On a plain `http://` LAN address the microphone button opens the phone's voice recorder instead and sends the result as a voice message (`.m4a` plays best on the SimpleX apps; `.amr`/`.3gp` may not).
+A live microphone needs a secure context (HTTPS, or `localhost`): browsers and the Home Assistant app refuse it on `http://192.168.x.x`. Without HTTPS the microphone button opens a file picker so you can send an existing voice recording (use a recorder app first; `.m4a` plays best on the SimpleX apps). To record directly from the dashboard:
+
+- open Home Assistant through an `https://` address (Nabu Casa, or a reverse proxy with a certificate such as Nginx Proxy Manager / Caddy), including from the LAN;
+- in the Android app, you can also point the app at your `https://` external URL.
+
+## Disk usage of media files
+
+Pictures, voice messages and files sent from the dashboard are copied to the outbox, and received attachments accumulate in the inbox. *Configure → Advanced settings* has two limits, checked at startup and every 6 hours:
+
+| Option | Default | Effect |
+|---|---|---|
+| Delete files after (days) | 30 | removes older files; `0` = keep forever |
+| Max folder size (MB) | 0 | when exceeded, oldest files go first; `0` = no limit |
+
+The inbox is mounted read-only in the documented compose file, so it is skipped unless you mount it read-write (`:rw`); otherwise clean it on the bridge side. Messages stay readable after a file is removed: the bubble keeps its thumbnail.
