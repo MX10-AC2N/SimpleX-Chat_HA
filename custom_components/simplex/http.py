@@ -195,7 +195,7 @@ class SimplexUploadView(HomeAssistantView):
 
 
 class SimplexMediaView(HomeAssistantView):
-    """Serve files SimpleX has received, read-only, so bubbles can play them.
+    """Serve files SimpleX has received (and the ones we sent), read-only, so bubbles can play them.
 
     GET /api/simplex/media/<filename>?entry_id=... (entry_id optional with a
     single configured entry). `<filename>` must be a bare name with no path
@@ -227,24 +227,26 @@ class SimplexMediaView(HomeAssistantView):
             return web.Response(status=404, text="unknown entry_id")
 
         for data in entries:
-            inbox_dir = Path(data.get("inbox_dir", DEFAULT_INBOX_DIR))
-            path = inbox_dir / filename
-            try:
-                resolved = await hass.async_add_executor_job(path.resolve)
-                inbox_resolved = await hass.async_add_executor_job(inbox_dir.resolve)
-            except OSError:
-                continue
-            # Must stay inside the configured inbox dir after resolving
-            # symlinks/".." components, even though the raw name is already
-            # separator-free above.
-            if inbox_resolved not in resolved.parents and resolved != inbox_resolved:
-                continue
-            is_file = await hass.async_add_executor_job(resolved.is_file)
-            if not is_file:
-                continue
-            content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-            data_bytes = await hass.async_add_executor_job(resolved.read_bytes)
-            return web.Response(body=data_bytes, content_type=content_type)
+            # Received files (inbox) first, then what we sent ourselves (outbox).
+            for base, default in (("inbox_dir", DEFAULT_INBOX_DIR), ("outbox_dir", DEFAULT_OUTBOX_DIR)):
+                root = Path(data.get(base, default))
+                path = root / filename
+                try:
+                    resolved = await hass.async_add_executor_job(path.resolve)
+                    root_resolved = await hass.async_add_executor_job(root.resolve)
+                except OSError:
+                    continue
+                # Must stay inside the configured directory after resolving
+                # symlinks/".." components, even though the raw name is already
+                # separator-free above.
+                if root_resolved not in resolved.parents and resolved != root_resolved:
+                    continue
+                is_file = await hass.async_add_executor_job(resolved.is_file)
+                if not is_file:
+                    continue
+                content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+                data_bytes = await hass.async_add_executor_job(resolved.read_bytes)
+                return web.Response(body=data_bytes, content_type=content_type)
 
         return web.Response(status=404, text="file not found")
 

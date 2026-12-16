@@ -20,6 +20,8 @@ from .frontend import DashboardInstallError, async_install_dashboard, available_
 from .const import (
     CONF_AUTO_ACCEPT_FILES,
     CONF_AUTO_DISCOVER,
+    CONF_MAX_STORAGE_MB,
+    CONF_RETENTION_DAYS,
     CONF_INBOX_DIR,
     CONF_MIRROR_TARGETS,
     CONF_OUTBOX_DIR,
@@ -27,6 +29,8 @@ from .const import (
     CONF_WS_URL,
     DEFAULT_AUTO_ACCEPT_FILES,
     DEFAULT_AUTO_DISCOVER,
+    DEFAULT_MAX_STORAGE_MB,
+    DEFAULT_RETENTION_DAYS,
     DEFAULT_INBOX_DIR,
     DEFAULT_OUTBOX_DIR,
     DEFAULT_WS_URL,
@@ -190,6 +194,8 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 CONF_INBOX_DIR: user_input[CONF_INBOX_DIR].strip() or DEFAULT_INBOX_DIR,
                 CONF_AUTO_ACCEPT_FILES: user_input[CONF_AUTO_ACCEPT_FILES],
                 CONF_AUTO_DISCOVER: user_input[CONF_AUTO_DISCOVER],
+                CONF_RETENTION_DAYS: user_input[CONF_RETENTION_DAYS],
+                CONF_MAX_STORAGE_MB: user_input[CONF_MAX_STORAGE_MB],
             }
             return self.async_create_entry(title="", data=new_options)
 
@@ -201,6 +207,8 @@ class OptionsFlowHandler(OptionsFlowWithReload):
         current_auto_discover = self.config_entry.options.get(
             CONF_AUTO_DISCOVER, DEFAULT_AUTO_DISCOVER
         )
+        current_retention = self.config_entry.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)
+        current_max_mb = self.config_entry.options.get(CONF_MAX_STORAGE_MB, DEFAULT_MAX_STORAGE_MB)
         return self.async_show_form(
             step_id="settings",
             data_schema=vol.Schema(
@@ -209,6 +217,12 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                     vol.Required(CONF_INBOX_DIR, default=current_inbox): str,
                     vol.Required(CONF_AUTO_ACCEPT_FILES, default=current_auto_accept): bool,
                     vol.Required(CONF_AUTO_DISCOVER, default=current_auto_discover): bool,
+                    vol.Required(CONF_RETENTION_DAYS, default=current_retention): vol.All(
+                        vol.Coerce(int), vol.Range(min=0, max=3650)
+                    ),
+                    vol.Required(CONF_MAX_STORAGE_MB, default=current_max_mb): vol.All(
+                        vol.Coerce(int), vol.Range(min=0, max=1000000)
+                    ),
                 }
             ),
         )

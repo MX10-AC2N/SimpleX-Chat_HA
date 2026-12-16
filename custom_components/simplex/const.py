@@ -10,6 +10,8 @@ CONF_OUTBOX_DIR = "outbox_dir"  # dossier partagé avec le conteneur simplex-ws 
 CONF_INBOX_DIR = "inbox_dir"  # dossier (lecture seule) où le CLI dépose les fichiers REÇUS
 CONF_AUTO_ACCEPT_FILES = "auto_accept_files"
 CONF_AUTO_DISCOVER = "auto_discover"
+CONF_RETENTION_DAYS = "retention_days"  # delete media files older than N days (0 = never)
+CONF_MAX_STORAGE_MB = "max_storage_mb"  # per-folder size cap in MB, oldest first (0 = none)
 CONF_MIRROR_TARGETS = "mirror_targets"  # aliases that receive HA's own notifications
 DEFAULT_WS_URL = "ws://127.0.0.1:5225"
 DEFAULT_OUTBOX_DIR = "/config/simplex_outbox"
@@ -22,6 +24,8 @@ DEFAULT_AUTO_ACCEPT_FILES = True
 # Auto-discovery of the CLI's contacts/groups on startup and on connection
 # events. When off, only manually configured targets are exposed.
 DEFAULT_AUTO_DISCOVER = True
+DEFAULT_RETENTION_DAYS = 30
+DEFAULT_MAX_STORAGE_MB = 0
 
 # Taille max d'un clip envoyé depuis la tablette (octets) — garde-fou upload
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 Mo

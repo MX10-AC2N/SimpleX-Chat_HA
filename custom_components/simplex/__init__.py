@@ -15,6 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
 from .notifications import async_setup_mirror
+from .storage import async_setup_cleanup
 from .const import (
     CONF_AUTO_ACCEPT_FILES,
     CONF_AUTO_DISCOVER,
@@ -205,6 +206,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Optional: mirror Home Assistant's own notifications to chosen chats.
+    unsub_cleanup = await async_setup_cleanup(hass, entry, hass.data[DOMAIN][entry.entry_id])
+    if unsub_cleanup is not None:
+        entry.async_on_unload(unsub_cleanup)
+
     unsub_mirror = await async_setup_mirror(hass, entry)
     if unsub_mirror is not None:
         entry.async_on_unload(unsub_mirror)
@@ -259,6 +264,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         entry_data["targets"],
                         inbox_dir,
                         registry,
+                        outbox_dir=outbox_dir,
                     )
                 except Exception:  # noqa: BLE001
                     _LOGGER.exception("Failed to process incoming chat item")
@@ -401,6 +407,7 @@ def _fire_message_event(
     targets: dict[str, Any],
     inbox_dir: str | None = None,
     registry: SimplexTargetRegistry | None = None,
+    outbox_dir: str | None = None,
 ) -> dict[str, Any] | None:
     """Translate a SimpleX chat item into a Home Assistant event.
 
@@ -409,7 +416,7 @@ def _fire_message_event(
     the new state. Returns the normalized message, or None when the item is
     not renderable.
     """
-    normalized = normalize_chat_item(item, targets, inbox_dir)
+    normalized = normalize_chat_item(item, targets, inbox_dir, outbox_dir=outbox_dir)
     if normalized is None:
         return None
 
@@ -998,7 +1005,7 @@ def _register_services(hass: HomeAssistant) -> None:
         groups: dict[str, dict[str, Any]] = {}
         count = 0
         for raw in raw_items:
-            normalized = normalize_chat_item(raw, targets, data.get("inbox_dir"))
+            normalized = normalize_chat_item(raw, targets, data.get("inbox_dir"), outbox_dir=data.get("outbox_dir"))
             if normalized is None:
                 continue
             chat_ref = normalized.get("chat_ref") or "?"

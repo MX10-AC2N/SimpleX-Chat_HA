@@ -77,7 +77,9 @@ async def ws_get_history(
 
     messages = []
     for raw in raw_items:
-        normalized = normalize_chat_item(raw, data.get("targets", {}), data.get("inbox_dir"))
+        normalized = normalize_chat_item(
+            raw, data.get("targets", {}), data.get("inbox_dir"), outbox_dir=data.get("outbox_dir")
+        )
         if normalized is not None:
             messages.append(normalized)
 
@@ -192,7 +194,7 @@ async def ws_get_conversations(
 
             items = chat.get("chatItems") or []
             for raw in reversed(items):
-                normalized = normalize_chat_item(raw, targets, data.get("inbox_dir"))
+                normalized = normalize_chat_item(raw, targets, data.get("inbox_dir"), outbox_dir=data.get("outbox_dir"))
                 if normalized is not None:
                     row["last_message"] = normalized
                     break
@@ -347,7 +349,7 @@ async def ws_search(
 
         groups: dict[str, dict[str, Any]] = {}
         for raw in raw_items:
-            normalized = normalize_chat_item(raw, targets, data.get("inbox_dir"))
+            normalized = normalize_chat_item(raw, targets, data.get("inbox_dir"), outbox_dir=data.get("outbox_dir"))
             if normalized is None:
                 continue
             chat_ref = normalized.get("chat_ref") or "?"

@@ -119,7 +119,9 @@ def pending_incoming_file_id(item: dict[str, Any]) -> int | None:
     return file_status.get("fileId")
 
 
-def resolve_media_url(file_info: dict[str, Any] | None, inbox_dir: str) -> str | None:
+def resolve_media_url(
+    file_info: dict[str, Any] | None, inbox_dir: str, outbox_dir: str | None = None
+) -> str | None:
     """Return a /api/simplex/media/<name> URL if the file is already on disk.
 
     Returns None (no playable media yet) until the shared inbox volume
@@ -128,8 +130,11 @@ def resolve_media_url(file_info: dict[str, Any] | None, inbox_dir: str) -> str |
     """
     if not file_info or not file_info.get("name"):
         return None
-    path = Path(inbox_dir) / file_info["name"]
-    if not path.is_file():
+    name = file_info["name"]
+    # Received files live in the inbox; pictures/clips we sent stay in the outbox.
+    if not (Path(inbox_dir) / name).is_file() and not (
+        outbox_dir and (Path(outbox_dir) / name).is_file()
+    ):
         return None
     from urllib.parse import quote
 
@@ -137,7 +142,10 @@ def resolve_media_url(file_info: dict[str, Any] | None, inbox_dir: str) -> str |
 
 
 def normalize_chat_item(
-    item: dict[str, Any], targets: dict[str, Any], inbox_dir: str | None = None
+    item: dict[str, Any],
+    targets: dict[str, Any],
+    inbox_dir: str | None = None,
+    outbox_dir: str | None = None,
 ) -> dict[str, Any] | None:
     """Turn one raw SimpleX chat item into a flat dict the frontend card understands.
 
@@ -205,8 +213,13 @@ def normalize_chat_item(
             duration = content_dict.get("duration")
             if isinstance(duration, int) and not isinstance(duration, bool):
                 file_info["duration"] = duration
-        if inbox_dir:
-            file_info["media_url"] = resolve_media_url(file_info, inbox_dir)
+        # Image / video messages carry a small JPEG preview (data URI): it
+        # lets the card show a thumbnail before the file itself is available.
+        preview = content_dict.get("image")
+        if msg_type in ("image", "video") and isinstance(preview, str) and preview.startswith("data:image/"):
+            file_info["preview"] = preview
+        if inbox_dir or outbox_dir:
+            file_info["media_url"] = resolve_media_url(file_info, inbox_dir or "", outbox_dir)
 
     if not text and not file_info:
         return None

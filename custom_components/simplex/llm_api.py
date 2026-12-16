@@ -128,7 +128,7 @@ class SimplexSearchTool(llm.Tool):
         targets = domain_data.get("targets", {})
         results = []
         for raw in raw_items:
-            normalized = normalize_chat_item(raw, targets, domain_data.get("inbox_dir"))
+            normalized = normalize_chat_item(raw, targets, domain_data.get("inbox_dir"), outbox_dir=domain_data.get("outbox_dir"))
             if normalized is None:
                 continue
             results.append(
