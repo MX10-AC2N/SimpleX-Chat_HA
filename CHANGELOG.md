@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.8.6] - 2026-12-16
+
+### Added
+- **Automatic cleanup of media files**: *Advanced settings* → "Delete files after (days)" (default 30) and "Max folder size (MB)". Oldest files go first; the inbox is only cleaned if it is writable.
+- Pictures and clips you sent are now displayed in full (the media endpoint also serves the outbox), not only as a thumbnail.
+
+### Changed
+- Microphone button without HTTPS: clearer message that live recording needs HTTPS and a file picker for an existing recording; docs explain how to get HTTPS on the LAN.
+
+## [2.8.5] - 2026-12-16
+
+### Fixed
+- **Received pictures showed a broken image.** The media endpoint requires authentication, which `<img>`, `<audio>` and `<video>` cannot send; the card now uses signed URLs (`auth/sign_path`), so received photos, voice messages and videos load.
+- Image / video bubbles show their thumbnail while the file itself is not (yet) available (e.g. a sent picture, "Transferring…").
+- Date separators no longer pile up at the top of the thread.
+
 ## [2.8.4] - 2026-12-16
 
 ### Added
