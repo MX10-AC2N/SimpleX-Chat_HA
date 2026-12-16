@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.2] - 2026-12-16
+
+### Fixed
+- **Entry setup failed** with `NameError: SERVICE_INSTALL_DASHBOARD` (constant never defined): services were not registered and the integration did not load.
+- `entity_category` now uses `EntityCategory.DIAGNOSTIC` (HA rejected the string `"diagnostic"` for the sensors / binary sensors).
+- Card registration no longer reads files in the event loop (blocking I/O warning).
+- Regression tests for service registration and entity categories.
+
 ## [2.8.0] - 2026-12-14
 
 ### Added
