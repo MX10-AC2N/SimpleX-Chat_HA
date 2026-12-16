@@ -157,6 +157,9 @@ export class SimplexMessengerCard extends LitElement {
     this._api = new SimplexApi(() => this.hass, this._config.entry_id);
     if (this._config.accent_color) this.style.setProperty("--sx-accent", this._config.accent_color);
     else this.style.removeProperty("--sx-accent");
+    const off = Number(this._config.bottom_offset);
+    if (Number.isFinite(off) && off > 0) this.style.setProperty("--sx-bottom-offset", `${Math.min(off, 300)}px`);
+    else this.style.removeProperty("--sx-bottom-offset");
   }
 
   getCardSize(): number {
@@ -828,6 +831,31 @@ export class SimplexMessengerCard extends LitElement {
     for (const f of files) await this._uploadFile(f);
   }
 
+  private async _onVoicePicked(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    const duration = await this._audioDuration(file);
+    await this._uploadFile(file, file.name || "voice.m4a", "audio", duration);
+  }
+
+  private _audioDuration(file: Blob): Promise<number> {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const audio = new Audio();
+      const done = (s: number) => {
+        URL.revokeObjectURL(url);
+        resolve(Number.isFinite(s) && s >= 1 ? Math.min(Math.round(s), 600) : 1);
+      };
+      audio.preload = "metadata";
+      audio.onloadedmetadata = () => done(audio.duration);
+      audio.onerror = () => done(1);
+      window.setTimeout(() => done(1), 4000);
+      audio.src = url;
+    });
+  }
+
   private async _uploadFile(file: File | Blob, name?: string, kind?: string, duration?: number): Promise<void> {
     const alias = this._active;
     if (!alias || !this._api) return;
@@ -878,14 +906,22 @@ export class SimplexMessengerCard extends LitElement {
 
   private async _startRecording(): Promise<void> {
     if (!this._active) return;
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      this._notify(this.t.micDenied, true);
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      // No live microphone over plain http:// (typical LAN setup): hand over to
+      // the phone's own recorder, which works without a secure context.
+      this._notify(this.t.micFallback);
+      this.renderRoot.querySelector<HTMLInputElement>("#pick-voice")?.click();
+      return;
+    }
+    if (!window.MediaRecorder) {
+      this._notify(this.t.micUnsupported, true);
       return;
     }
     try {
       this._recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      this._notify(this.t.micDenied, true);
+    } catch (err) {
+      const name = (err as DOMException)?.name;
+      this._notify(name === "NotFoundError" ? this.t.micUnsupported : this.t.micDenied, true);
       return;
     }
     const { mime, ext } = this._pickMime();
@@ -1301,6 +1337,7 @@ export class SimplexMessengerCard extends LitElement {
           </div>`
         : nothing}
       <input id="pick-media" type="file" accept="image/*,video/*" multiple hidden @change=${this._onFilePicked} />
+      <input id="pick-voice" type="file" accept="audio/*" capture hidden @change=${this._onVoicePicked} />
       <input id="pick-file" type="file" accept="image/*,video/*,audio/*" multiple hidden @change=${this._onFilePicked} />
       <button class="icon-btn" aria-label=${t.attach} aria-expanded=${this._menu} @click=${() => (this._menu = !this._menu)}>${ICONS.attach}</button>
       <div class="field">

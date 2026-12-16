@@ -119,14 +119,25 @@ export class SimplexApi {
     if (duration) form.append("duration", String(duration));
     if (this.entryId) form.append("entry_id", this.entryId);
     form.append("file", blob, filename);
-    const token = this.hass.auth?.data?.access_token;
-    const resp = await fetch(UPLOAD_URL, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
+    let resp: Response;
+    try {
+      if (typeof this.hass.fetchWithAuth === "function") {
+        // Home Assistant refreshes an expired token for us.
+        resp = await this.hass.fetchWithAuth(UPLOAD_URL, { method: "POST", body: form });
+      } else {
+        const token = this.hass.auth?.data?.access_token;
+        resp = await fetch(UPLOAD_URL, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: form,
+        });
+      }
+    } catch (err) {
+      const detail = String((err as Error)?.message ?? err);
+      throw new Error(`Upload: ${detail}`);
+    }
     const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.success) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (!resp.ok || !data.success) throw new Error(`Upload (HTTP ${resp.status}): ${data.error || resp.statusText || "?"}`);
     return data;
   }
 

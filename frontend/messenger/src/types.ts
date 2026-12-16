@@ -10,6 +10,7 @@ export interface HomeAssistant {
   themes?: { darkMode?: boolean };
   selectedTheme?: { dark?: boolean } | null;
   auth?: { data?: { access_token?: string } };
+  fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;
   connection: HassConnection;
   callService(
     domain: string,
@@ -33,6 +34,8 @@ export interface SimplexMessengerConfig {
   height?: string;
   /** Hide the "private messenger" brand header of the list. */
   show_branding?: boolean;
+  /** Extra space (px) under the message field, e.g. to clear a floating dock bar. */
+  bottom_offset?: number;
   history_limit?: number;
   auto_mark_read?: boolean;
   entry_id?: string;

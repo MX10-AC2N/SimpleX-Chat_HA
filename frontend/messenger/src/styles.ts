@@ -900,7 +900,7 @@ export const styles = css`
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 10px calc(8px + var(--sx-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
     background: var(--sx-bg);
     border-top: 1px solid var(--sx-line);
   }
