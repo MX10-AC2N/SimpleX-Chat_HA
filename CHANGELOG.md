@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.8.4] - 2026-12-16
+
+### Added
+- Card option `bottom_offset` (px): lifts the message field above a floating dock bar that would cover the send / microphone button.
+- **Voice messages over plain http:// (LAN).** The browser forbids a live microphone without HTTPS, so the microphone button now opens the phone's own voice recorder and sends the recording as a voice message.
+- Accepted audio extensions: `.aac`, `.3gp`, `.amr` (phone recorders).
+
+### Changed
+- Uploads go through `hass.fetchWithAuth` (expired tokens are refreshed) and failures show the HTTP status and the server's message.
+
+## [2.8.3] - 2026-12-16
+
+### Fixed
+- **Photos and videos sent from the dashboard stayed "Not sent".** SimpleX requires a thumbnail in `image` / `video` messages and none was provided. A thumbnail is now generated (Pillow, with a neutral placeholder as fallback, e.g. HEIC) for the dashboard, `simplex.send_file` and uploads. Videos also carry their duration.
+- Clearer microphone messages: insecure connection (HTTPS required), permission blocked (with the Android path), or no usable microphone.
+
 ## [2.8.2] - 2026-12-16
 
 ### Fixed
