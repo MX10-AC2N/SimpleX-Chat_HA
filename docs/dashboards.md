@@ -84,3 +84,11 @@ dashboards you installed before keep working.
 
 - [Sending messages](usage.md)
 - [Something not working?](troubleshooting.md)
+
+## Floating dock bar covering the send button
+
+Set `bottom_offset` (px) in the card configuration to lift the message field, e.g. `bottom_offset: 64`.
+
+## Voice messages without HTTPS
+
+A live microphone needs HTTPS. On a plain `http://` LAN address the microphone button opens the phone's voice recorder instead and sends the result as a voice message (`.m4a` plays best on the SimpleX apps; `.amr`/`.3gp` may not).
