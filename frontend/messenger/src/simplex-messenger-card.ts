@@ -376,6 +376,29 @@ export class SimplexMessengerCard extends LitElement {
     }
   }
 
+  private _signed = new Map<string, { url: string; at: number }>();
+  private _signing = new Set<string>();
+
+  /** Signed URL for a protected /api/simplex/media path (blob: and data: URLs pass through). */
+  private _src(url: string | null | undefined): string | null {
+    if (!url) return null;
+    if (!url.startsWith("/api/")) return url;
+    const hit = this._signed.get(url);
+    if (hit && Date.now() - hit.at < 45 * 60_000) return hit.url;
+    if (!this._signing.has(url) && this._api) {
+      this._signing.add(url);
+      this._api
+        .signPath(url)
+        .then((signed) => this._signed.set(url, { url: signed, at: Date.now() }))
+        .catch((err) => console.warn("simplex-messenger: cannot sign", url, err))
+        .finally(() => {
+          this._signing.delete(url);
+          this.requestUpdate();
+        });
+    }
+    return hit?.url ?? null;
+  }
+
   private _revoke(m: Message): void {
     const u = m.file?.media_url;
     if (u?.startsWith("blob:")) URL.revokeObjectURL(u);
@@ -1158,7 +1181,7 @@ export class SimplexMessengerCard extends LitElement {
     const f = m.file;
     if (!f) return nothing;
     const t = this.t;
-    const url = f.media_url;
+    const url = this._src(f.media_url);
     const name = f.name || t.attachment;
     if (f.kind === "voice" && url) {
       return html`<sx-voice-player
@@ -1169,6 +1192,9 @@ export class SimplexMessengerCard extends LitElement {
         label-speed=${t.speed}
         label-error=${t.audioError}
       ></sx-voice-player>`;
+    }
+    if (f.kind === "image" && !url && f.preview) {
+      return html`<img class="media" src=${f.preview} alt=${name} @click=${() => (this._lightbox = f.preview ?? null)} />`;
     }
     if (f.kind === "image" && url) {
       return html`<img class="media" loading="lazy" src=${url} alt=${name} @load=${() => this._stick && this._scrollBottom()} @click=${() => (this._lightbox = url)} />`;

@@ -112,6 +112,12 @@ export class SimplexApi {
     }
   }
 
+  /** The media endpoint needs a bearer token, which <img>/<audio> cannot send: use a signed path. */
+  async signPath(path: string): Promise<string> {
+    const res = await this.hass.connection.sendMessagePromise<{ path: string }>({ type: "auth/sign_path", path, expires: 3600 });
+    return res.path;
+  }
+
   async upload(alias: string, blob: Blob, filename: string, kind?: string, duration?: number) {
     const form = new FormData();
     form.append("alias", alias);

@@ -52,6 +52,8 @@ export interface FileInfo {
   size?: number | null;
   kind?: "image" | "voice" | "file";
   media_url?: string | null;
+  /** Small data-URI thumbnail carried by image/video messages. */
+  preview?: string | null;
   duration?: number | null;
 }
 

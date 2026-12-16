@@ -555,10 +555,6 @@ export const styles = css`
     color: var(--sx-muted);
     background: color-mix(in srgb, var(--sx-bg) 80%, transparent);
     border: 1px solid var(--sx-line);
-    position: sticky;
-    top: 4px;
-    z-index: 2;
-    backdrop-filter: blur(6px);
   }
   .loader {
     align-self: center;
