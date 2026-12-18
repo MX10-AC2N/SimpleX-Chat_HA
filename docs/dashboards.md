@@ -106,3 +106,24 @@ Pictures, voice messages and files sent from the dashboard are copied to the out
 | Max folder size (MB) | 0 | when exceeded, oldest files go first; `0` = no limit |
 
 The inbox is mounted read-only in the documented compose file, so it is skipped unless you mount it read-write (`:rw`); otherwise clean it on the bridge side. Messages stay readable after a file is removed: the bubble keeps its thumbnail.
+
+## Inviting someone (QR code)
+
+The person icon at the top of the list opens the invitation sheet (administrators only):
+
+- **One-time invitation**: a fresh link and QR code, valid for a single contact. The sheet waits and closes by itself, with a confirmation, when the person connects.
+- **My address**: your permanent SimpleX address, reusable; share it only with people you trust.
+
+The person scans the code in SimpleX (*Connect via QR code*), or you copy / share the link. The `simplex.create_invite` service does the same without the dashboard.
+
+## "Manage" tab: contacts, groups, invitations
+
+The *Manage* tab (next to *Chats*) gathers what used to require the integration options:
+
+| Area | What you can do |
+|---|---|
+| Quick actions | **Invite** (one-time QR code or permanent address), **Join a link** (invitation, contact address or group link), **New group** |
+| Contacts | status, unread count, open the chat |
+| Groups | members and roles; for administrators: change role, remove a member, add one of your contacts, rename (one word), leave |
+
+Management actions need an administrator account and the group services (`simplex.*_group_*`); the bot must be an owner or admin of the group for member changes.
