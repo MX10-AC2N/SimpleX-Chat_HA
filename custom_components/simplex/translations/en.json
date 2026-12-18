@@ -121,14 +121,15 @@
       },
       "settings": {
         "title": "Advanced settings",
-        "description": "**Folders**: the outbox and inbox must be the volume shared with simplex-bridge (see DOCKER.md). Without an inbox, received attachments cannot be displayed.\n**Auto-discovery** adds every contact and group of the SimpleX CLI, so no invitation link is needed.\n**Cleanup**: old files are removed from the outbox (and from the inbox if it is writable); messages keep their thumbnail.",
+        "description": "**Folders**: the outbox and inbox must be the volume shared with simplex-bridge (see DOCKER.md). Without an inbox, received attachments cannot be displayed.\n**Auto-discovery** adds every contact and group of the SimpleX CLI, so no invitation link is needed.\n**Cleanup**: old files are removed from the outbox (and from the inbox if it is writable); messages keep their thumbnail.\n**Voice recorder**: a port (e.g. 8124) starts a small HTTPS page with a self-signed certificate so voice messages can be recorded even when Home Assistant is opened over http://.",
         "data": {
           "outbox_dir": "Outbox folder (files to send)",
           "inbox_dir": "Inbox folder (received files, read-only)",
           "auto_accept_files": "Auto-accept received files",
           "auto_discover": "Auto-discover contacts and groups",
           "retention_days": "Delete files after (days, 0 = never)",
-          "max_storage_mb": "Max folder size (MB, 0 = no limit)"
+          "max_storage_mb": "Max folder size (MB, 0 = no limit)",
+          "recorder_port": "HTTPS voice recorder port (0 = off)"
         }
       }
     },

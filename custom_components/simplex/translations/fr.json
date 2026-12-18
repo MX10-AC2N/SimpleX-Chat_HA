@@ -121,14 +121,15 @@
       },
       "settings": {
         "title": "Paramètres avancés",
-        "description": "**Dossiers** : le dossier de dépôt (outbox) et celui de réception (inbox) doivent être le volume partagé avec simplex-bridge (voir DOCKER.md). Sans dossier de réception, les pièces jointes reçues ne s'affichent pas.\n**Découverte automatique** : ajoute tous les contacts et groupes du CLI SimpleX, sans lien d'invitation.\n**Nettoyage** : les anciens fichiers sont supprimés de l'outbox (et de l'inbox si elle est inscriptible) ; les messages gardent leur miniature.",
+        "description": "**Dossiers** : le dossier de dépôt (outbox) et celui de réception (inbox) doivent être le volume partagé avec simplex-bridge (voir DOCKER.md). Sans dossier de réception, les pièces jointes reçues ne s'affichent pas.\n**Découverte automatique** : ajoute tous les contacts et groupes du CLI SimpleX, sans lien d'invitation.\n**Nettoyage** : les anciens fichiers sont supprimés de l'outbox (et de l'inbox si elle est inscriptible) ; les messages gardent leur miniature.\n**Enregistreur vocal** : un port (ex. 8124) démarre une petite page HTTPS à certificat auto-signé pour enregistrer des vocaux même quand Home Assistant est ouvert en http://.",
         "data": {
           "outbox_dir": "Dossier de dépôt (fichiers à envoyer)",
           "inbox_dir": "Dossier de réception (fichiers reçus, lecture seule)",
           "auto_accept_files": "Accepter automatiquement les fichiers reçus",
           "auto_discover": "Découvrir automatiquement contacts et groupes",
           "retention_days": "Supprimer les fichiers après (jours, 0 = jamais)",
-          "max_storage_mb": "Taille max par dossier (Mo, 0 = illimitée)"
+          "max_storage_mb": "Taille max par dossier (Mo, 0 = illimitée)",
+          "recorder_port": "Port de l'enregistreur vocal HTTPS (0 = off)"
         }
       }
     },
