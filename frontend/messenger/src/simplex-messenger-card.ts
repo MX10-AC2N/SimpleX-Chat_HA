@@ -2,7 +2,10 @@ import { LitElement, html, nothing, type PropertyValues, type TemplateResult } f
 import { classMap } from "lit/directives/class-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
+import qrcode from "qrcode-generator";
+import { svg } from "lit";
 import { SimplexApi } from "./api";
+import type { GroupMember } from "./types";
 import {
   MAX_REACTIONS_PER_MESSAGE,
   QUICK_REACTIONS,
@@ -36,6 +39,7 @@ type Layout = "wide" | "medium" | "narrow";
 type Filter = "all" | "unread" | "groups";
 
 const DEFAULT_CONNECTION = "binary_sensor.simplex_chat_connection";
+const VOICE_GUIDE_URL = "https://github.com/MX10-AC2N/SimpleX-Chat_HA/blob/main/docs/voice-https.md";
 const MAX_RECORD_SECONDS = 300;
 const STORAGE_KEY = "simplex-messenger:last";
 
@@ -45,6 +49,10 @@ const ICONS = {
   close: html`<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>`,
   back: html`<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>`,
   attach: html`<svg viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l9-9a3.4 3.4 0 0 1 4.8 4.8l-9 9a1.8 1.8 0 0 1-2.6-2.6L15 6.5" /></svg>`,
+  link: html`<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" /></svg>`,
+  groupAdd: html`<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3 19a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3" /></svg>`,
+  chevron: html`<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>`,
+  invite: html`<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></svg>`,
   mic: html`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>`,
   send: html`<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></svg>`,
   trash: html`<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>`,
@@ -77,6 +85,13 @@ export class SimplexMessengerCard extends LitElement {
     _selected: { state: true },
     _menu: { state: true },
     _lightbox: { state: true },
+    _voiceHelp: { state: true },
+    _invite: { state: true },
+    _secRec: { state: true },
+    _tab: { state: true },
+    _groupOpen: { state: true },
+    _groupMembers: { state: true },
+    _dialog: { state: true },
     _toast: { state: true },
     _rec: { state: true },
     _stick: { state: true },
@@ -98,6 +113,27 @@ export class SimplexMessengerCard extends LitElement {
   private _selected: string | null = null; // "<alias>:<key>"
   private _menu = false;
   private _lightbox: string | null = null;
+  private _voiceHelp = false;
+  private _tab: "chats" | "manage" = "chats";
+  private _groupOpen: string | null = null;
+  private _groupMembers: Record<string, { loading: boolean; error?: string; list?: GroupMember[] }> = {};
+  private _dialog: {
+    kind: "join" | "newgroup" | "rename" | "addmember";
+    alias?: string;
+    value: string;
+    role: string;
+    busy: boolean;
+    error: string;
+  } | null = null;
+  private _secRec: { loading?: boolean; url?: string; error?: string } | null = null;
+  private _invite: {
+    kind: "one_time" | "address";
+    link: string;
+    loading: boolean;
+    error: string;
+    known: string[];
+    copied: boolean;
+  } | null = null;
   private _toast: { text: string; error: boolean } | null = null;
   private _rec: { start: number; elapsed: number } | null = null;
   private _stick = true;
@@ -239,7 +275,7 @@ export class SimplexMessengerCard extends LitElement {
       this._unsub = await this._api.subscribe({
         message: (d) => this._onMessage(d),
         reaction: (d) => this._onReaction(d),
-        targets: () => void this._loadConversations(),
+        targets: () => void this._loadConversations().then(() => this._checkInviteConnected()),
         connection: () => (this._tick = Date.now()),
         file: (d) => this._onFile(d),
         group: (d) => this._onGroupChange(d),
@@ -927,13 +963,380 @@ export class SimplexMessengerCard extends LitElement {
     return { mime: "", ext: ".webm" };
   }
 
+  // ------------------------------------------------------------------
+  // Invitation (QR code)
+  // ------------------------------------------------------------------
+
+  private get _isAdmin(): boolean {
+    return (this.hass as { user?: { is_admin?: boolean } } | undefined)?.user?.is_admin !== false;
+  }
+
+  private _openInvite(): void {
+    this._invite = { kind: "one_time", link: "", loading: true, error: "", copied: false, known: this._convs.map((c) => c.alias) };
+    void this._loadInvite("one_time");
+  }
+
+  private async _loadInvite(kind: "one_time" | "address"): Promise<void> {
+    if (!this._api) return;
+    const known = this._invite?.known ?? this._convs.map((c) => c.alias);
+    this._invite = { kind, link: "", loading: true, error: "", copied: false, known };
+    try {
+      const res = await this._api.invitation(kind, this._config?.entry_id);
+      if (this._invite?.kind === kind) this._invite = { ...this._invite, link: res.link, loading: false };
+    } catch (err) {
+      const msg = String((err as { message?: string })?.message ?? err);
+      if (this._invite?.kind === kind) this._invite = { ...this._invite, loading: false, error: msg };
+    }
+  }
+
+  /** A new conversation appeared while the invitation sheet is open: the contact connected. */
+  private _checkInviteConnected(): void {
+    if (!this._invite || this._invite.loading) return;
+    const known = new Set(this._invite.known);
+    const added = this._convs.find((c) => !known.has(c.alias));
+    if (!added) return;
+    this._invite = null;
+    this._notify(this.t.inviteConnected.replace("{name}", added.name || added.alias));
+  }
+
+  private async _copyInvite(): Promise<void> {
+    const link = this._invite?.link;
+    if (!link) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      ok = true;
+    } catch {
+      // Not a secure page (http://): fall back to a temporary selection.
+      const ta = document.createElement("textarea");
+      ta.value = link;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+    }
+    if (ok && this._invite) this._invite = { ...this._invite, copied: true };
+    this._notify(ok ? this.t.inviteCopied : this.t.inviteCopyFailed, !ok);
+  }
+
+  private async _shareInvite(): Promise<void> {
+    const link = this._invite?.link;
+    if (!link || !navigator.share) return;
+    try {
+      await navigator.share({ title: "SimpleX", text: this.t.inviteShareText, url: link });
+    } catch {
+      /* cancelled */
+    }
+  }
+
+  private _qr(link: string): TemplateResult {
+    // Error correction "L": the SimpleX links are long, a denser level would make the code unreadable.
+    const qr = qrcode(0, "L");
+    qr.addData(link, "Byte");
+    qr.make();
+    const n = qr.getModuleCount();
+    let d = "";
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+      }
+    }
+    const size = n + 8; // 4-module quiet zone
+    return html`<svg class="qr" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label=${this.t.inviteQrLabel}>
+      <rect width=${size} height=${size} fill="#fff" />
+      ${svg`<path d=${d} fill="#000" />`}
+    </svg>`;
+  }
+
+  private _renderInvite(): TemplateResult | typeof nothing {
+    const inv = this._invite;
+    if (!inv) return nothing;
+    const t = this.t;
+    const close = () => (this._invite = null);
+    return html`<div class="lightbox" @click=${close}>
+      <div class="sheet invite" @click=${(e: Event) => e.stopPropagation()}>
+        <h3>${t.inviteTitle}</h3>
+        <div class="seg" role="tablist">
+          ${(["one_time", "address"] as const).map(
+            (k) => html`<button
+              role="tab"
+              aria-selected=${inv.kind === k}
+              class=${classMap({ on: inv.kind === k })}
+              @click=${() => inv.kind !== k && void this._loadInvite(k)}
+            >
+              ${k === "one_time" ? t.inviteOneTime : t.inviteAddress}
+            </button>`,
+          )}
+        </div>
+        <p>${inv.kind === "one_time" ? t.inviteOneTimeHint : t.inviteAddressHint}</p>
+        ${inv.loading
+          ? html`<div class="qr-box"><span class="spinner"></span></div>`
+          : inv.error
+            ? html`<div class="qr-box err">${inv.error}</div>`
+            : html`<div class="qr-box">${this._qr(inv.link)}</div>
+                <code class="invite-link" @click=${(e: Event) => {
+                  const sel = window.getSelection();
+                  sel?.selectAllChildren(e.target as Node);
+                }}>${inv.link}</code>
+                ${inv.kind === "one_time" ? html`<p class="waiting"><span class="spinner small"></span>${t.inviteWaiting}</p>` : nothing}`}
+        <div class="sheet-actions">
+          ${inv.kind === "one_time" && !inv.loading
+            ? html`<button class="sheet-btn" @click=${() => void this._loadInvite("one_time")}>${t.inviteNew}</button>`
+            : nothing}
+          ${inv.link && typeof navigator.share === "function"
+            ? html`<button class="sheet-btn" @click=${() => void this._shareInvite()}>${t.inviteShare}</button>`
+            : nothing}
+          ${inv.link ? html`<button class="sheet-btn" @click=${() => void this._copyInvite()}>${inv.copied ? t.inviteCopiedShort : t.inviteCopy}</button>` : nothing}
+          <button class="sheet-btn primary" @click=${close}>${t.close}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /** Secure recorder page served by the integration (works when HA itself is on http://). */
+  private async _openRecorder(): Promise<void> {
+    const alias = this._active;
+    if (!alias || !this._api) return;
+    this._secRec = { loading: true };
+    try {
+      const r = await this._api.recorderLink(alias, this._config?.entry_id);
+      this._secRec = { url: `https://${location.hostname}:${r.port}/?t=${encodeURIComponent(r.token)}` };
+    } catch (err) {
+      const e = err as { code?: string; message?: string };
+      this._secRec = { error: e.code === "recorder_disabled" ? this.t.recorderDisabled : String(e.message ?? err) };
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // "Manage" tab: contacts, groups, invitations
+  // ------------------------------------------------------------------
+
+  private _totalUnread(): number {
+    return this._convs.reduce((n, c) => n + (c.unread_count ?? 0), 0);
+  }
+
+  private _openManage(): void {
+    this._tab = "manage";
+    void this._loadConversations();
+  }
+
+  private async _service<T = unknown>(service: string, data: Record<string, unknown>, response = false): Promise<T> {
+    const payload: Record<string, unknown> = { ...data };
+    if (this._config?.entry_id && !("entry_id" in payload)) payload.entry_id = this._config.entry_id;
+    const msg: Record<string, unknown> = { type: "call_service", domain: "simplex", service, service_data: payload };
+    if (response) msg.return_response = true;
+    const res = await this.hass!.connection.sendMessagePromise<{ response?: T }>(msg);
+    return (response ? res.response : undefined) as T;
+  }
+
+  private async _toggleGroup(alias: string): Promise<void> {
+    if (this._groupOpen === alias) {
+      this._groupOpen = null;
+      return;
+    }
+    this._groupOpen = alias;
+    await this._loadGroupMembers(alias);
+  }
+
+  private async _loadGroupMembers(alias: string): Promise<void> {
+    this._groupMembers = { ...this._groupMembers, [alias]: { loading: true } };
+    try {
+      const res = await this._service<{ members: GroupMember[] }>("list_group_members", { alias }, true);
+      const list = (res?.members ?? []).filter((m) => !["left", "removed"].includes(String(m.memberStatus)));
+      this._groupMembers = { ...this._groupMembers, [alias]: { loading: false, list } };
+    } catch (err) {
+      this._groupMembers = { ...this._groupMembers, [alias]: { loading: false, error: String((err as Error)?.message ?? err) } };
+    }
+  }
+
+  private async _run(action: () => Promise<unknown>, okText?: string, reloadGroup?: string): Promise<boolean> {
+    try {
+      await action();
+      if (okText) this._notify(okText);
+      await this._loadConversations();
+      if (reloadGroup) await this._loadGroupMembers(reloadGroup);
+      return true;
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+      return false;
+    }
+  }
+
+  private _memberName(m: GroupMember): string {
+    return m.memberProfile?.displayName || m.localDisplayName || `#${m.groupMemberId}`;
+  }
+
+  private async _setRole(alias: string, m: GroupMember, role: string): Promise<void> {
+    await this._run(() => this._service("set_group_member_role", { alias, member: m.groupMemberId, role }), this.t.roleChanged, alias);
+  }
+
+  private async _removeMember(alias: string, m: GroupMember): Promise<void> {
+    if (!window.confirm(this.t.confirmRemove.replace("{name}", this._memberName(m)))) return;
+    await this._run(() => this._service("remove_group_member", { alias, member: m.groupMemberId }), this.t.memberRemoved, alias);
+  }
+
+  private async _leaveGroup(alias: string, name: string): Promise<void> {
+    if (!window.confirm(this.t.confirmLeave.replace("{name}", name))) return;
+    if (await this._run(() => this._service("leave_group", { alias }), this.t.groupLeft)) this._groupOpen = null;
+  }
+
+  private _openDialog(kind: "join" | "newgroup" | "rename" | "addmember", alias?: string, value = ""): void {
+    this._dialog = { kind, alias, value, role: "member", busy: false, error: "" };
+  }
+
+  private async _submitDialog(): Promise<void> {
+    const d = this._dialog;
+    if (!d || d.busy) return;
+    const value = d.value.trim();
+    if (!value) {
+      this._dialog = { ...d, error: this.t.required };
+      return;
+    }
+    if ((d.kind === "newgroup" || d.kind === "rename") && /\s/.test(value)) {
+      this._dialog = { ...d, error: this.t.oneWord };
+      return;
+    }
+    this._dialog = { ...d, busy: true, error: "" };
+    const t = this.t;
+    let ok = false;
+    if (d.kind === "newgroup") ok = await this._run(() => this._service("create_group", { name: value }), t.groupCreated);
+    else if (d.kind === "join") ok = await this._run(() => this._service("accept_invite", { invite_link: value }), t.linkSent);
+    else if (d.kind === "rename" && d.alias) ok = await this._run(() => this._service("rename_group", { alias: d.alias, name: value }), t.groupRenamed);
+    else if (d.kind === "addmember" && d.alias)
+      ok = await this._run(() => this._service("add_group_member", { alias: d.alias, contact_alias: value, role: d.role }), t.memberAdded, d.alias);
+    if (ok) this._dialog = null;
+    else if (this._dialog) this._dialog = { ...this._dialog, busy: false };
+  }
+
+  private _renderDialog(): TemplateResult | typeof nothing {
+    const d = this._dialog;
+    if (!d) return nothing;
+    const t = this.t;
+    const close = () => (this._dialog = null);
+    const set = (patch: Partial<NonNullable<typeof d>>) => (this._dialog = { ...d, ...patch });
+    const title = { join: t.dlgJoin, newgroup: t.dlgNewGroup, rename: t.dlgRename, addmember: t.dlgAddMember }[d.kind];
+    const contacts = this._convs.filter((c) => c.type === "contact");
+    return html`<div class="lightbox" @click=${close}>
+      <form class="sheet" @click=${(e: Event) => e.stopPropagation()} @submit=${(e: Event) => { e.preventDefault(); void this._submitDialog(); }}>
+        <h3>${title}</h3>
+        ${d.kind === "join" ? html`<p>${t.dlgJoinHint}</p>` : nothing}
+        ${d.kind === "addmember"
+          ? html`<select class="field" .value=${d.value} @change=${(e: Event) => set({ value: (e.target as HTMLSelectElement).value })}>
+                <option value="">${t.pickContact}</option>
+                ${contacts.map((c) => html`<option value=${c.alias} ?selected=${d.value === c.alias}>${c.name}</option>`)}
+              </select>
+              <select class="field" .value=${d.role} @change=${(e: Event) => set({ role: (e.target as HTMLSelectElement).value })}>
+                ${["member", "moderator", "admin", "observer"].map((r) => html`<option value=${r} ?selected=${d.role === r}>${t.roles[r] ?? r}</option>`)}
+              </select>`
+          : d.kind === "join"
+            ? html`<textarea class="field" rows="3" placeholder="https://simplex.chat/…" .value=${d.value} @input=${(e: Event) => set({ value: (e.target as HTMLTextAreaElement).value })}></textarea>`
+            : html`<input class="field" type="text" autocapitalize="none" placeholder=${d.kind === "rename" ? t.newName : t.groupName} .value=${d.value} @input=${(e: Event) => set({ value: (e.target as HTMLInputElement).value })} />`}
+        ${d.error ? html`<p class="rec-error">${d.error}</p>` : nothing}
+        <div class="sheet-actions">
+          <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
+          <button type="submit" class="sheet-btn primary" ?disabled=${d.busy}>${d.busy ? "…" : t.confirm}</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  private _renderManage(): TemplateResult {
+    const t = this.t;
+    const admin = this._isAdmin;
+    const contacts = this._convs.filter((c) => c.type === "contact");
+    const groups = this._convs.filter((c) => c.type === "group");
+    const act = (icon: TemplateResult, label: string, fn: () => void) =>
+      html`<button class="act" @click=${fn}><span class="act-ic">${icon}</span><span>${label}</span></button>`;
+    return html`<div class="manage">
+      ${admin
+        ? html`<div class="manage-actions">
+            ${act(ICONS.invite, t.actInvite, () => this._openInvite())}
+            ${act(ICONS.link, t.actJoin, () => this._openDialog("join"))}
+            ${act(ICONS.groupAdd, t.actNewGroup, () => this._openDialog("newgroup"))}
+          </div>`
+        : nothing}
+      <div class="section-title">${t.contacts} · ${contacts.length}</div>
+      ${contacts.length
+        ? contacts.map(
+            (c) => html`<button class="row" @click=${() => this._open(c.alias)}>
+              ${this._avatar(c.name, false)}
+              <div class="row-main">
+                <div class="row-top"><span class="row-name">${c.name}</span></div>
+                <div class="row-preview">@${c.alias} · ${c.connected === false ? t.disconnected : t.contactOk}</div>
+              </div>
+              <div class="row-end">${(c.unread_count ?? 0) > 0 ? html`<span class="badge">${c.unread_count}</span>` : nothing}</div>
+            </button>`,
+          )
+        : html`<div class="empty"><span>${t.noContacts}</span></div>`}
+      <div class="section-title">${t.groups} · ${groups.length}</div>
+      ${groups.length
+        ? groups.map((g) => this._renderGroupCard(g, admin))
+        : html`<div class="empty"><span>${t.noGroups}</span></div>`}
+    </div>`;
+  }
+
+  private _renderGroupCard(g: Conversation, admin: boolean): TemplateResult {
+    const t = this.t;
+    const open = this._groupOpen === g.alias;
+    const st = this._groupMembers[g.alias];
+    return html`<div class=${classMap({ "group-card": true, open })}>
+      <button class="row" aria-expanded=${open} @click=${() => void this._toggleGroup(g.alias)}>
+        ${this._avatar(g.name, true)}
+        <div class="row-main">
+          <div class="row-top"><span class="row-name">${g.name}</span></div>
+          <div class="row-preview">#${g.alias}${st?.list ? ` · ${t.membersCount.replace("{n}", String(st.list.length))}` : ""}</div>
+        </div>
+        <div class="row-end"><span class=${classMap({ chev: true, open })}>${ICONS.chevron}</span></div>
+      </button>
+      ${open
+        ? html`<div class="group-body">
+            <div class="group-actions">
+              <button class="chip" @click=${() => this._open(g.alias)}>${t.openChat}</button>
+              ${admin
+                ? html`<button class="chip" @click=${() => this._openDialog("addmember", g.alias)}>${t.addMember}</button>
+                    <button class="chip" @click=${() => this._openDialog("rename", g.alias, g.name)}>${t.rename}</button>
+                    <button class="chip danger" @click=${() => void this._leaveGroup(g.alias, g.name)}>${t.leave}</button>`
+                : nothing}
+            </div>
+            ${st?.loading
+              ? html`<div class="qr-box" style="min-height:60px"><span class="spinner"></span></div>`
+              : st?.error
+                ? html`<p class="rec-error">${st.error}</p>`
+                : (st?.list ?? []).map((m) => {
+                    const me = m.memberCategory === "user";
+                    const role = String(m.memberRole ?? "member");
+                    return html`<div class="member">
+                      ${this._avatar(this._memberName(m), false, true)}
+                      <span class="member-name">${this._memberName(m)}${me ? html` <em>(${t.youMember})</em>` : nothing}</span>
+                      ${admin && !me && role !== "owner"
+                        ? html`<select class="role-select" aria-label=${t.role} .value=${role} @change=${(e: Event) => void this._setRole(g.alias, m, (e.target as HTMLSelectElement).value)}>
+                              ${["observer", "member", "moderator", "admin"].map((r) => html`<option value=${r} ?selected=${role === r}>${t.roles[r] ?? r}</option>`)}
+                            </select>
+                            <button class="icon-btn" aria-label=${t.removeMember} title=${t.removeMember} @click=${() => void this._removeMember(g.alias, m)}>${ICONS.close}</button>`
+                        : html`<span class="role-chip">${t.roles[role] ?? role}</span>`}
+                    </div>`;
+                  })}
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
   private async _startRecording(): Promise<void> {
     if (!this._active) return;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      // No live microphone over plain http:// (typical LAN setup): hand over to
-      // the phone's own recorder, which works without a secure context.
-      this._notify(this.t.micFallback);
-      this.renderRoot.querySelector<HTMLInputElement>("#pick-voice")?.click();
+      if (location.protocol === "http:") {
+        // Browsers only open a microphone in a secure context (HTTPS).
+        this._secRec = null;
+        this._voiceHelp = true;
+      } else {
+        this._notify(this.t.micUnsupported, true);
+      }
       return;
     }
     if (!window.MediaRecorder) {
@@ -944,7 +1347,9 @@ export class SimplexMessengerCard extends LitElement {
       this._recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (err) {
       const name = (err as DOMException)?.name;
-      this._notify(name === "NotFoundError" ? this.t.micUnsupported : this.t.micDenied, true);
+      const text =
+        name === "NotFoundError" ? this.t.micUnsupported : name === "NotReadableError" ? this.t.micBusy : this.t.micDenied;
+      this._notify(text, true);
       return;
     }
     const { mime, ext } = this._pickMime();
@@ -1079,8 +1484,9 @@ export class SimplexMessengerCard extends LitElement {
     const down = this._bridgeDown();
     const rows = this._filtered();
     const searching = this._query.trim().length >= 2;
-    return html`<aside class="list" aria-label=${t.conversations}>
+    return html`<aside class="list" data-tab=${this._tab} aria-label=${t.conversations}>
       <div class="list-head">
+        <div class="head-row">
         ${cfg.show_branding !== false
           ? html`<div class="brand">
               <div class="brand-mark">${ICONS.chat}</div>
@@ -1091,7 +1497,19 @@ export class SimplexMessengerCard extends LitElement {
                 </div>
               </div>
             </div>`
+          : html`<span></span>`}
+        ${this._isAdmin
+          ? html`<button class="icon-btn invite-btn" aria-label=${t.invite} title=${t.invite} @click=${() => this._openInvite()}>${ICONS.invite}</button>`
           : nothing}
+        </div>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected=${this._tab === "chats"} class=${classMap({ on: this._tab === "chats" })} @click=${() => (this._tab = "chats")}>
+            ${t.tabChats}${this._totalUnread() ? html`<span class="tab-badge">${this._totalUnread()}</span>` : nothing}
+          </button>
+          <button role="tab" aria-selected=${this._tab === "manage"} class=${classMap({ on: this._tab === "manage" })} @click=${() => this._openManage()}>
+            ${t.tabManage}
+          </button>
+        </div>
         ${cfg.show_search !== false
           ? html`<label class="search">
               ${ICONS.search}
@@ -1121,7 +1539,7 @@ export class SimplexMessengerCard extends LitElement {
         </div>
       </div>
       <div class="rows">
-        ${this._convsState === "loading"
+        ${this._tab === "manage" ? this._renderManage() : this._convsState === "loading"
           ? html`<div class="skeleton" aria-label=${t.loading}>
               ${[0, 1, 2, 3, 4].map(
                 () => html`<div class="sk-row"><div class="sk-circle"></div><div><div class="sk-line" style="width:55%"></div><div class="sk-line" style="width:85%"></div></div></div>`,
@@ -1403,6 +1821,41 @@ export class SimplexMessengerCard extends LitElement {
           ? html`<div class="lightbox" @click=${() => (this._lightbox = null)}>
               <button class="icon-btn" aria-label=${this.t.close}>${ICONS.close}</button>
               <img src=${this._lightbox} alt="" />
+            </div>`
+          : nothing}
+        ${this._renderInvite()}
+        ${this._renderDialog()}
+        ${this._voiceHelp
+          ? html`<div class="lightbox" @click=${() => (this._voiceHelp = false)}>
+              <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
+                <h3>${this.t.voiceHelpTitle}</h3>
+                <p>${this.t.voiceHelpBody}</p>
+                ${this._secRec?.loading ? html`<div class="qr-box"><span class="spinner"></span></div>` : nothing}
+                ${this._secRec?.error ? html`<p class="rec-error">${this._secRec.error}</p>` : nothing}
+                ${this._secRec?.url
+                  ? html`<p>${this.t.recorderSteps}</p>
+                      <div class="qr-box">${this._qr(this._secRec.url)}</div>
+                      <div class="sheet-actions">
+                        <a class="sheet-btn primary" href=${this._secRec.url} target="_blank" rel="noopener">${this.t.recorderOpen}</a>
+                      </div>`
+                  : nothing}
+                <div class="sheet-actions">
+                  ${!this._secRec || this._secRec.error
+                    ? html`<button class="sheet-btn primary" @click=${() => void this._openRecorder()}>${this.t.recorderUse}</button>`
+                    : nothing}
+                  <a class="sheet-btn" href=${VOICE_GUIDE_URL} target="_blank" rel="noopener">${this.t.voiceHelpGuide}</a>
+                  <button
+                    class="sheet-btn"
+                    @click=${() => {
+                      this._voiceHelp = false;
+                      this.renderRoot.querySelector<HTMLInputElement>("#pick-voice")?.click();
+                    }}
+                  >
+                    ${this.t.voiceHelpPick}
+                  </button>
+                  <button class="sheet-btn primary" @click=${() => (this._voiceHelp = false)}>${this.t.close}</button>
+                </div>
+              </div>
             </div>`
           : nothing}
         ${this._toast ? html`<div class=${classMap({ toast: true, error: this._toast.error })} role="status">${this._toast.text}</div>` : nothing}

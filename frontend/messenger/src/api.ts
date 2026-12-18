@@ -112,6 +112,18 @@ export class SimplexApi {
     }
   }
 
+  async invitation(kind: "one_time" | "address", entryId?: string): Promise<{ kind: string; link: string }> {
+    const msg: Record<string, unknown> = { type: "simplex/invitation", kind };
+    if (entryId) msg.entry_id = entryId;
+    return this.hass.connection.sendMessagePromise<{ kind: string; link: string }>(msg);
+  }
+
+  async recorderLink(alias: string, entryId?: string): Promise<{ port: number; token: string }> {
+    const msg: Record<string, unknown> = { type: "simplex/recorder_link", alias };
+    if (entryId) msg.entry_id = entryId;
+    return this.hass.connection.sendMessagePromise<{ port: number; token: string }>(msg);
+  }
+
   /** The media endpoint needs a bearer token, which <img>/<audio> cannot send: use a signed path. */
   async signPath(path: string): Promise<string> {
     const res = await this.hass.connection.sendMessagePromise<{ path: string }>({ type: "auth/sign_path", path, expires: 3600 });

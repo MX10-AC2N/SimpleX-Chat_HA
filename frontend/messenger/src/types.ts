@@ -111,3 +111,12 @@ export interface Thread {
   loading: boolean;
   error?: string;
 }
+
+export interface GroupMember {
+  groupMemberId: number;
+  localDisplayName?: string;
+  memberProfile?: { displayName?: string };
+  memberRole?: string;
+  memberStatus?: string;
+  memberCategory?: string;
+}

@@ -1119,6 +1119,289 @@ export const styles = css`
     border-radius: 8px;
     object-fit: contain;
   }
+  .sheet {
+    max-width: 420px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--sx-surface, var(--card-background-color, #fff));
+    color: var(--sx-text, var(--primary-text-color, #111));
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  }
+  .sheet h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+  }
+  .sheet p {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    opacity: 0.85;
+  }
+  .head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .invite {
+    width: min(420px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .seg {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    margin-bottom: 12px;
+    border-radius: 999px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
+  }
+  .seg button {
+    flex: 1;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .seg button.on {
+    background: var(--sx-accent, #1f8f6b);
+    color: #fff;
+  }
+  .qr-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    margin-bottom: 12px;
+  }
+  .qr-box.err {
+    color: var(--error-color, #c0392b);
+    font-size: 14px;
+    text-align: center;
+  }
+  .qr {
+    width: min(100%, 340px);
+    height: auto;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .invite-link {
+    display: block;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
+    font-size: 11px;
+    line-height: 1.35;
+    word-break: break-all;
+    max-height: 4.2em;
+    overflow: hidden;
+    user-select: all;
+  }
+  .waiting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid rgba(128, 128, 128, 0.3);
+    border-top-color: var(--sx-accent, #1f8f6b);
+    border-radius: 50%;
+    animation: sx-spin 0.8s linear infinite;
+  }
+  .spinner.small {
+    width: 14px;
+    height: 14px;
+    border-width: 2px;
+  }
+  @keyframes sx-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .rec-error {
+    color: var(--error-color, #c0392b);
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    margin: 0 0 8px;
+    border-radius: 999px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
+  }
+  .tabs button {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tabs button.on {
+    background: var(--sx-accent, #1f8f6b);
+    color: #fff;
+  }
+  .tab-badge {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--sx-accent, #1f8f6b);
+    font-size: 11px;
+    line-height: 18px;
+  }
+  .list[data-tab="manage"] .search,
+  .list[data-tab="manage"] .chips {
+    display: none;
+  }
+  .manage-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px 12px 4px;
+  }
+  .act {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 6px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+  .act-ic {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--sx-accent, #1f8f6b);
+    color: #fff;
+  }
+  .act-ic svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .group-card.open {
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.08));
+  }
+  .chev {
+    display: inline-flex;
+    transition: transform 0.15s;
+  }
+  .chev.open {
+    transform: rotate(90deg);
+  }
+  .chev svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .group-body {
+    padding: 0 16px 12px 16px;
+  }
+  .group-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .chip.danger {
+    color: var(--error-color, #c0392b);
+    border-color: currentColor;
+  }
+  .member {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+  }
+  .member-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .member-name em {
+    color: var(--sx-muted);
+    font-style: normal;
+    font-size: 12px;
+  }
+  .role-chip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
+  }
+  .role-select,
+  .field {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.4));
+    background: var(--card-background-color, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+  }
+  .field {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+  .sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .sheet-btn {
+    padding: 9px 14px;
+    border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.4));
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .sheet-btn.primary {
+    border-color: transparent;
+    background: var(--sx-accent, #1f8f6b);
+    color: #fff;
+  }
   .lightbox .icon-btn {
     position: absolute;
     top: 12px;
