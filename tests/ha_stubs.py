@@ -306,6 +306,10 @@ def install() -> None:
         func._ws_async_response = True
         return func
 
+    def require_admin(func):
+        func._ws_require_admin = True
+        return func
+
     class ActiveConnection:
         pass
 
@@ -313,6 +317,7 @@ def install() -> None:
         "homeassistant.components.websocket_api",
         websocket_command=websocket_command,
         async_response=async_response,
+        require_admin=require_admin,
         ActiveConnection=ActiveConnection,
         async_register_command=lambda hass, cmd: None,
     )
