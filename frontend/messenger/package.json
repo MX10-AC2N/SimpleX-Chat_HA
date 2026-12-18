@@ -1,7 +1,7 @@
 {
   "name": "simplex-messenger",
   "private": true,
-  "version": "2.8.0",
+  "version": "2.11.0",
   "type": "module",
   "description": "Source of custom:simplex-messenger-card. `npm run build` writes the committed bundle into custom_components/simplex/cards/.",
   "scripts": {
@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "lit": "3.3.1"
+    "lit": "3.3.1",
+    "qrcode-generator": "1.4.4"
   },
   "devDependencies": {
     "typescript": "5.8.3",
