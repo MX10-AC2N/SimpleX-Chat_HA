@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.11.0] - 2026-12-18
+
+### Added
+- **"Manage" tab in the dashboard** (next to "Chats"), with quick actions *Invite* (QR code), *Join a link* and *New group*.
+  - **Contacts**: list with status and unread count; tap to open the chat.
+  - **Groups**: expand a group to see its members and roles; administrators can change a role, remove a member, add one of their contacts, rename the group or leave it.
+- Uses the existing services (`create_group`, `add_group_member`, `set_group_member_role`, `remove_group_member`, `rename_group`, `leave_group`, `accept_invite`, `list_group_members`): no new backend.
+
+## [2.10.0] - 2026-12-17
+
+### Added
+- **HTTPS voice recorder built into the integration.** New option *Advanced settings → HTTPS voice recorder port* (0 = off, e.g. 8124). The integration then serves a small recorder page over HTTPS with a self-signed certificate it generates, so voice messages can be recorded even when Home Assistant is opened over `http://`. From the dashboard, the microphone button offers "Record on a secure page" (QR code + button). Access uses a 10-minute token tied to one conversation, created by an administrator.
+- Upload processing is shared (`process_upload`) between the HA endpoint and the recorder.
+
+## [2.9.0] - 2026-12-17
+
+### Added
+- **Voice recording from the dashboard**: when Home Assistant is opened over `http://` the microphone button now explains why (browsers allow a microphone on HTTPS pages only), links to the new guide `docs/voice-https.md` (Nabu Casa, reverse proxy with a real certificate on the LAN) and offers to send an existing recording.
+- **Invite button with QR code** in the dashboard (admins only): a one-time invitation (single contact) or your permanent address, shown as a QR code to scan from the SimpleX app, with copy / share and a "waiting for the connection" state that closes by itself when the new contact appears. New admin-only websocket command `simplex/invitation`.
+- Recordings are converted to AAC `.m4a` with `ffmpeg` when available, so they play on iOS too.
+
 ## [2.8.6] - 2026-12-16
 
 ### Added

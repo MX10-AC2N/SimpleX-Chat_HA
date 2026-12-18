@@ -103,6 +103,10 @@ Pour les dossiers dans les options de l'intégration :
 
 Le dossier de réception est monté en lecture seule dans Home Assistant. Le bridge écrit les fichiers reçus dans le volume `simplex-inbox` via `SIMPLEX_FILES_DIR`.
 
+## HTTPS sur le LAN (micro des vocaux)
+
+Le micro du dashboard exige une page en HTTPS. Guide pas à pas avec Nginx Proxy Manager et DuckDNS, adapté à ce compose : [docs/https-npm.md](docs/https-npm.md).
+
 ## Messages lus / non lus
 
 `SIMPLEX_MARK_READ` contrôle qui marque les messages comme lus.
