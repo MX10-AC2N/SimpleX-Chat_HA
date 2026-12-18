@@ -21,6 +21,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
+from .audio import ensure_m4a
 from .const import (
     DEFAULT_INBOX_DIR,
     DEFAULT_OUTBOX_DIR,
@@ -75,123 +76,131 @@ class SimplexUploadView(HomeAssistantView):
         self.hass = hass
 
     async def post(self, request: web.Request) -> web.Response:
-        hass = self.hass
         try:
             data = await request.post()
         except Exception as exc:  # noqa: BLE001
             return web.json_response(
                 {"success": False, "error": f"Invalid upload: {exc}"}, status=400
             )
+        return await process_upload(self.hass, data)
 
-        alias = str(data.get("alias", "")).strip()
-        kind = str(data.get("kind", "")).strip().lower()
-        entry_id = str(data.get("entry_id", "")).strip() or None
-        file_field = data.get("file")
 
-        if not alias:
-            return web.json_response({"success": False, "error": "missing 'alias'"}, status=400)
-        if file_field is None or not hasattr(file_field, "file"):
-            return web.json_response({"success": False, "error": "missing 'file'"}, status=400)
+async def process_upload(hass: HomeAssistant, data: Any) -> web.Response:
+    """Validate an uploaded attachment, store it in the outbox and send it through SimpleX.
 
-        # The extension of the uploaded file decides the kind when the
-        # caller did not state one — a picture picked from the gallery
-        # carries its own name.
-        original_name = str(getattr(file_field, "filename", "") or "")
-        suffix = Path(original_name).suffix.lower()
-        if not kind:
-            kind = _kind_for_suffix(suffix) or ""
-        if kind not in UPLOAD_EXTENSIONS:
-            return web.json_response(
-                {
-                    "success": False,
-                    "error": (
-                        "kind must be 'audio', 'video' or 'image'"
-                        + (f" (got '{kind}')" if kind else "")
-                    ),
-                },
-                status=400,
-            )
-        allowed = UPLOAD_EXTENSIONS[kind]
-        if suffix and suffix not in allowed:
-            return web.json_response(
-                {
-                    "success": False,
-                    "error": (
-                        f"'{suffix}' is not a valid {kind} extension "
-                        f"(allowed: {', '.join(allowed)})"
-                    ),
-                },
-                status=400,
-            )
+    `data` is the parsed form (alias, kind, duration, file, entry_id). Shared by
+    the authenticated HA endpoint and the token-protected HTTPS recorder.
+    """
+    alias = str(data.get("alias", "")).strip()
+    kind = str(data.get("kind", "")).strip().lower()
+    entry_id = str(data.get("entry_id", "")).strip() or None
+    file_field = data.get("file")
 
-        entry_data = _find_entry_for_alias(hass, alias, entry_id)
-        if entry_data is None:
-            return web.json_response(
-                {"success": False, "error": ERROR_UNKNOWN_ALIAS}, status=404
-            )
+    if not alias:
+        return web.json_response({"success": False, "error": "missing 'alias'"}, status=400)
+    if file_field is None or not hasattr(file_field, "file"):
+        return web.json_response({"success": False, "error": "missing 'file'"}, status=400)
 
-        outbox_dir = Path(entry_data.get("outbox_dir", DEFAULT_OUTBOX_DIR))
-        ext = suffix if suffix in allowed else DEFAULT_UPLOAD_EXTENSION[kind]
-        # Keep a readable name: the CLI shows it to the recipient.
-        stem = "".join(
-            ch for ch in Path(original_name).stem if ch.isalnum() or ch in "-_"
-        )[:40]
-        filename = f"{stem or 'media'}_{int(time.time())}_{secrets.token_hex(4)}{ext}"
-        dest_path = outbox_dir / filename
-
-        def _write() -> int:
-            outbox_dir.mkdir(parents=True, exist_ok=True)
-            size = 0
-            with dest_path.open("wb") as fh:
-                while True:
-                    chunk = file_field.file.read(_READ_CHUNK)
-                    if not chunk:
-                        break
-                    size += len(chunk)
-                    if size > MAX_UPLOAD_BYTES:
-                        raise HomeAssistantError(ERROR_FILE_TOO_LARGE)
-                    fh.write(chunk)
-            return size
-
-        try:
-            size = await hass.async_add_executor_job(_write)
-        except HomeAssistantError as exc:
-            await hass.async_add_executor_job(lambda: dest_path.unlink(missing_ok=True))
-            return web.json_response({"success": False, "error": str(exc)}, status=413)
-
-        _LOGGER.debug(
-            "SimpleX upload saved: %s (%d bytes, kind=%s, alias=%s)",
-            dest_path,
-            size,
-            kind,
-            alias,
+    # The extension of the uploaded file decides the kind when the
+    # caller did not state one — a picture picked from the gallery
+    # carries its own name.
+    original_name = str(getattr(file_field, "filename", "") or "")
+    suffix = Path(original_name).suffix.lower()
+    if not kind:
+        kind = _kind_for_suffix(suffix) or ""
+    if kind not in UPLOAD_EXTENSIONS:
+        return web.json_response(
+            {
+                "success": False,
+                "error": (
+                    "kind must be 'audio', 'video' or 'image'"
+                    + (f" (got '{kind}')" if kind else "")
+                ),
+            },
+            status=400,
+        )
+    allowed = UPLOAD_EXTENSIONS[kind]
+    if suffix and suffix not in allowed:
+        return web.json_response(
+            {
+                "success": False,
+                "error": (
+                    f"'{suffix}' is not a valid {kind} extension "
+                    f"(allowed: {', '.join(allowed)})"
+                ),
+            },
+            status=400,
         )
 
-        chat_ref = entry_data["targets"][alias].get("chat_ref")
-        if not chat_ref:
-            return web.json_response(
-                {"success": False, "error": f"Alias '{alias}' has no chat_ref"}, status=400
-            )
+    entry_data = _find_entry_for_alias(hass, alias, entry_id)
+    if entry_data is None:
+        return web.json_response(
+            {"success": False, "error": ERROR_UNKNOWN_ALIAS}, status=404
+        )
 
-        client = entry_data["client"]
-        try:
-            if kind == "audio":
-                # SimpleX has no "audio" message type: a recording is either
-                # a voice message (needs its length) or a plain file.
-                try:
-                    duration = int(round(float(str(data.get("duration", "")).strip())))
-                except ValueError:
-                    duration = 0
-                if duration >= 1 and hasattr(client, "send_voice"):
-                    await client.send_voice(chat_ref, str(dest_path), min(duration, 600))
-                else:
-                    await client.send_file(chat_ref, str(dest_path), content_type="file")
+    outbox_dir = Path(entry_data.get("outbox_dir", DEFAULT_OUTBOX_DIR))
+    ext = suffix if suffix in allowed else DEFAULT_UPLOAD_EXTENSION[kind]
+    # Keep a readable name: the CLI shows it to the recipient.
+    stem = "".join(
+        ch for ch in Path(original_name).stem if ch.isalnum() or ch in "-_"
+    )[:40]
+    filename = f"{stem or 'media'}_{int(time.time())}_{secrets.token_hex(4)}{ext}"
+    dest_path = outbox_dir / filename
+
+    def _write() -> int:
+        outbox_dir.mkdir(parents=True, exist_ok=True)
+        size = 0
+        with dest_path.open("wb") as fh:
+            while True:
+                chunk = file_field.file.read(_READ_CHUNK)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise HomeAssistantError(ERROR_FILE_TOO_LARGE)
+                fh.write(chunk)
+        return size
+
+    try:
+        size = await hass.async_add_executor_job(_write)
+    except HomeAssistantError as exc:
+        await hass.async_add_executor_job(lambda: dest_path.unlink(missing_ok=True))
+        return web.json_response({"success": False, "error": str(exc)}, status=413)
+
+    _LOGGER.debug(
+        "SimpleX upload saved: %s (%d bytes, kind=%s, alias=%s)",
+        dest_path,
+        size,
+        kind,
+        alias,
+    )
+
+    chat_ref = entry_data["targets"][alias].get("chat_ref")
+    if not chat_ref:
+        return web.json_response(
+            {"success": False, "error": f"Alias '{alias}' has no chat_ref"}, status=400
+        )
+
+    client = entry_data["client"]
+    try:
+        if kind == "audio":
+            # SimpleX has no "audio" message type: a recording is either
+            # a voice message (needs its length) or a plain file.
+            try:
+                duration = int(round(float(str(data.get("duration", "")).strip())))
+            except ValueError:
+                duration = 0
+            if duration >= 1 and hasattr(client, "send_voice"):
+                voice_path = await ensure_m4a(dest_path)
+                await client.send_voice(chat_ref, voice_path, min(duration, 600))
             else:
-                await client.send_file(chat_ref, str(dest_path), content_type=kind)
-        except SimplexWsError as exc:
-            return web.json_response({"success": False, "error": str(exc)}, status=502)
+                await client.send_file(chat_ref, str(dest_path), content_type="file")
+        else:
+            await client.send_file(chat_ref, str(dest_path), content_type=kind)
+    except SimplexWsError as exc:
+        return web.json_response({"success": False, "error": str(exc)}, status=502)
 
-        return web.json_response({"success": True, "file": filename, "kind": kind})
+    return web.json_response({"success": True, "file": filename, "kind": kind})
 
 
 class SimplexMediaView(HomeAssistantView):

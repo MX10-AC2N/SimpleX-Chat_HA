@@ -404,6 +404,77 @@ async def ws_activity(
     connection.send_result(msg["id"], activity_summary(targets, msg["days"]))
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/invitation",
+        vol.Optional("kind", default="one_time"): vol.In(["one_time", "address"]),
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_invitation(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Create a link a person can scan to connect with Home Assistant.
+
+    `one_time`: a fresh single-use invitation (APIAddContact). `address`: the
+    long-term contact address (created on first use), reusable by anyone who
+    has it. Admin only: a link lets someone talk to the home.
+    """
+    entries = _all_entries(hass, msg.get("entry_id"))
+    if not entries:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    client: SimplexWsClient = entries[0]["client"]
+    try:
+        if msg["kind"] == "address":
+            link = await client.get_user_address()
+        else:
+            link = await client.create_invite()
+    except SimplexWsError as err:
+        connection.send_error(msg["id"], "invite_failed", str(err))
+        return
+    if not link:
+        connection.send_error(msg["id"], "invite_failed", "No link returned by the SimpleX CLI")
+        return
+    connection.send_result(msg["id"], {"kind": msg["kind"], "link": link})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/recorder_link",
+        vol.Required("alias"): str,
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_recorder_link(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Create a short-lived token for the HTTPS voice recorder page (see recorder.py)."""
+    from .recorder import RecorderTokens  # noqa: PLC0415
+
+    entries = [
+        (eid, d)
+        for eid, d in hass.data.get(DOMAIN, {}).items()
+        if isinstance(d, dict) and "client" in d and (not msg.get("entry_id") or eid == msg["entry_id"])
+        and msg["alias"] in d.get("targets", {})
+    ]
+    if not entries:
+        connection.send_error(msg["id"], "unknown_alias", "Unknown conversation")
+        return
+    entry_id, data = entries[0]
+    if not data.get("recorder_port") or not data.get("recorder_running"):
+        connection.send_error(msg["id"], "recorder_disabled", "The HTTPS voice recorder is not enabled")
+        return
+    tokens = hass.data.setdefault(f"{DOMAIN}_recorder_tokens", RecorderTokens())
+    target = data["targets"][msg["alias"]]
+    token = tokens.create(msg["alias"], entry_id, target.get("name") or msg["alias"])
+    connection.send_result(msg["id"], {"port": data["recorder_port"], "token": token})
+
+
 def async_register(hass: HomeAssistant) -> None:
     """Register this module's websocket commands (idempotent at the caller)."""
     websocket_api.async_register_command(hass, ws_get_history)
@@ -411,3 +482,5 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_contacts)
     websocket_api.async_register_command(hass, ws_search)
     websocket_api.async_register_command(hass, ws_activity)
+    websocket_api.async_register_command(hass, ws_invitation)
+    websocket_api.async_register_command(hass, ws_recorder_link)

@@ -15,10 +15,13 @@ from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
 from .notifications import async_setup_mirror
+from .recorder import async_setup_recorder
 from .storage import async_setup_cleanup
 from .const import (
     CONF_AUTO_ACCEPT_FILES,
     CONF_AUTO_DISCOVER,
+    CONF_RECORDER_PORT,
+    DEFAULT_RECORDER_PORT,
     CONF_INBOX_DIR,
     CONF_OUTBOX_DIR,
     CONF_TARGETS,
@@ -206,6 +209,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Optional: mirror Home Assistant's own notifications to chosen chats.
+    recorder_port = int(entry.options.get(CONF_RECORDER_PORT, DEFAULT_RECORDER_PORT) or 0)
+    hass.data[DOMAIN][entry.entry_id]["recorder_port"] = recorder_port
+    stop_recorder = await async_setup_recorder(hass, entry, recorder_port)
+    hass.data[DOMAIN][entry.entry_id]["recorder_running"] = stop_recorder is not None
+    if stop_recorder is not None:
+        entry.async_on_unload(stop_recorder)
+
     unsub_cleanup = await async_setup_cleanup(hass, entry, hass.data[DOMAIN][entry.entry_id])
     if unsub_cleanup is not None:
         entry.async_on_unload(unsub_cleanup)

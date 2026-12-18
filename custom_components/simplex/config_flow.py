@@ -21,6 +21,7 @@ from .const import (
     CONF_AUTO_ACCEPT_FILES,
     CONF_AUTO_DISCOVER,
     CONF_MAX_STORAGE_MB,
+    CONF_RECORDER_PORT,
     CONF_RETENTION_DAYS,
     CONF_INBOX_DIR,
     CONF_MIRROR_TARGETS,
@@ -30,6 +31,7 @@ from .const import (
     DEFAULT_AUTO_ACCEPT_FILES,
     DEFAULT_AUTO_DISCOVER,
     DEFAULT_MAX_STORAGE_MB,
+    DEFAULT_RECORDER_PORT,
     DEFAULT_RETENTION_DAYS,
     DEFAULT_INBOX_DIR,
     DEFAULT_OUTBOX_DIR,
@@ -196,6 +198,7 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 CONF_AUTO_DISCOVER: user_input[CONF_AUTO_DISCOVER],
                 CONF_RETENTION_DAYS: user_input[CONF_RETENTION_DAYS],
                 CONF_MAX_STORAGE_MB: user_input[CONF_MAX_STORAGE_MB],
+                CONF_RECORDER_PORT: user_input[CONF_RECORDER_PORT],
             }
             return self.async_create_entry(title="", data=new_options)
 
@@ -209,6 +212,7 @@ class OptionsFlowHandler(OptionsFlowWithReload):
         )
         current_retention = self.config_entry.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)
         current_max_mb = self.config_entry.options.get(CONF_MAX_STORAGE_MB, DEFAULT_MAX_STORAGE_MB)
+        current_recorder_port = self.config_entry.options.get(CONF_RECORDER_PORT, DEFAULT_RECORDER_PORT)
         return self.async_show_form(
             step_id="settings",
             data_schema=vol.Schema(
@@ -222,6 +226,9 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                     ),
                     vol.Required(CONF_MAX_STORAGE_MB, default=current_max_mb): vol.All(
                         vol.Coerce(int), vol.Range(min=0, max=1000000)
+                    ),
+                    vol.Required(CONF_RECORDER_PORT, default=current_recorder_port): vol.All(
+                        vol.Coerce(int), vol.Range(min=0, max=65535)
                     ),
                 }
             ),
