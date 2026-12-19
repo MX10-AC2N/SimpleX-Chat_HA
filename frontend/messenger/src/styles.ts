@@ -412,6 +412,23 @@ export const styles = css`
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  .steps {
+    margin: 4px 0 12px;
+    padding-left: 22px;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .qr-more {
+    margin-bottom: 12px;
+  }
+  .qr-more summary {
+    cursor: pointer;
+    color: var(--sx-accent);
+    font-size: 14px;
+    padding: 4px 0;
+  }
   .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);

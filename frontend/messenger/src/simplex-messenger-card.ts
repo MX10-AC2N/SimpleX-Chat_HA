@@ -162,6 +162,8 @@ export class SimplexMessengerCard extends LitElement {
   private _unsub?: () => void;
   private _subscribing = false;
   private _ro?: ResizeObserver;
+  private _cover = 0; // px at the bottom of the viewport hidden by another fixed bar (Dockbar...)
+  private _coverTimer?: number;
   private _searchTimer?: number;
   private _toastTimer?: number;
   private _clockTimer?: number;
@@ -179,7 +181,10 @@ export class SimplexMessengerCard extends LitElement {
   private _readInFlight = new Set<string>();
   private _boundPop = () => this._syncFromLocation();
   private _boundKey = (e: KeyboardEvent) => this._onGlobalKey(e);
-  private _boundVis = () => this._fit();
+  private _boundVis = () => {
+    this._fit();
+    this._measureCover();
+  };
 
   // ------------------------------------------------------------------
   // Lovelace card contract
@@ -240,6 +245,9 @@ export class SimplexMessengerCard extends LitElement {
     document.addEventListener("keydown", this._boundKey);
     // Relative times ("12:03", "Yesterday") must roll over at midnight.
     this._clockTimer = window.setInterval(() => (this._tick = Date.now()), 60_000);
+    // A bar added by another integration (Dockbar...) can appear after the card.
+    for (const ms of [300, 1200, 3500]) window.setTimeout(() => this._measureCover(), ms);
+    this._coverTimer = window.setInterval(() => this._measureCover(), 4000);
     if (this.hass) this._start();
   }
 
@@ -252,6 +260,7 @@ export class SimplexMessengerCard extends LitElement {
     window.visualViewport?.removeEventListener("resize", this._boundVis);
     document.removeEventListener("keydown", this._boundKey);
     window.clearInterval(this._clockTimer);
+    window.clearInterval(this._coverTimer);
     this._unsub?.();
     this._unsub = undefined;
     this._cancelRecording(true);
@@ -298,6 +307,55 @@ export class SimplexMessengerCard extends LitElement {
     this._syncFromLocation();
   }
 
+  private _deepAt(x: number, y: number): Element | null {
+    let el = document.elementFromPoint(x, y);
+    while (el?.shadowRoot) {
+      const inner = el.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+      el = inner;
+    }
+    return el;
+  }
+
+  private static _parent(n: Node): Node | null {
+    return n.parentNode ?? (n as ShadowRoot).host ?? null;
+  }
+
+  /**
+   * Height (px) of a fixed bar covering the bottom of the screen (a Dockbar at
+   * the bottom, for instance), so the card can stop above it. Only fixed
+   * elements that are not part of the card's own ancestry count, which keeps
+   * the measure stable once the card has shrunk.
+   */
+  private _measureCover(): void {
+    const rect = this.getBoundingClientRect();
+    if (!rect.width || Number(this._config?.bottom_offset) > 0) return;
+    const vv = window.visualViewport;
+    const bottom = Math.floor(vv ? vv.offsetTop + vv.height : window.innerHeight) - 1;
+    const ours = new Set<Node>();
+    for (let n: Node | null = this; n; n = SimplexMessengerCard._parent(n)) ours.add(n);
+    const isFixedBar = (el: Element | null): boolean => {
+      if (!el) return false;
+      for (let n: Node | null = el; n; n = SimplexMessengerCard._parent(n)) {
+        if (ours.has(n)) return false;
+        if (n instanceof Element && getComputedStyle(n).position === "fixed") return true;
+      }
+      return false;
+    };
+    const covers = [0.15, 0.5, 0.85].map((f) => {
+      const x = Math.round(rect.left + rect.width * f);
+      let y = bottom;
+      while (y > bottom - 240 && isFixedBar(this._deepAt(x, y))) y -= 4;
+      return bottom - y;
+    });
+    covers.sort((a, b) => a - b);
+    const cover = covers[1] > 8 ? covers[1] + 4 : 0; // median: ignores a small floating button
+    if (Math.abs(cover - this._cover) > 2) {
+      this._cover = cover;
+      this._fit();
+    }
+  }
+
   /** Size the card to the viewport (also when the phone keyboard opens). */
   private _fit(): void {
     const w = this.clientWidth || this.getBoundingClientRect().width;
@@ -310,7 +368,8 @@ export class SimplexMessengerCard extends LitElement {
     }
     const top = this.getBoundingClientRect().top;
     const vh = window.visualViewport?.height ?? window.innerHeight;
-    const h = Math.max(480, Math.round(vh - Math.max(0, top) - 8));
+    const manual = Number(cfg?.bottom_offset) > 0;
+    const h = Math.max(480, Math.round(vh - Math.max(0, top) - 8 - (manual ? 0 : this._cover)));
     this.style.height = `${h}px`;
   }
 
@@ -1461,8 +1520,8 @@ export class SimplexMessengerCard extends LitElement {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       if (location.protocol === "http:") {
         // Browsers only open a microphone in a secure context (HTTPS).
-        this._secRec = null;
         this._voiceHelp = true;
+        void this._openRecorder();
       } else {
         this._notify(this.t.micUnsupported, true);
       }
@@ -1982,21 +2041,35 @@ export class SimplexMessengerCard extends LitElement {
           ? html`<div class="lightbox" @click=${() => (this._voiceHelp = false)}>
               <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
                 <h3>${this.t.voiceHelpTitle}</h3>
-                <p>${this.t.voiceHelpBody}</p>
                 ${this._secRec?.loading ? html`<div class="qr-box"><span class="spinner"></span></div>` : nothing}
-                ${this._secRec?.error ? html`<p class="rec-error">${this._secRec.error}</p>` : nothing}
+                ${this._secRec?.error
+                  ? html`<p><strong>${this.t.recEnableTitle}</strong></p>
+                      <ol class="steps">
+                        <li>${this.t.recEnable1}</li>
+                        <li>${this.t.recEnable2}</li>
+                        <li>${this.t.recEnable3}</li>
+                      </ol>
+                      ${this._secRec.error === this.t.recorderDisabled ? nothing : html`<p class="rec-error">${this._secRec.error}</p>`}`
+                  : nothing}
                 ${this._secRec?.url
-                  ? html`<p>${this.t.recorderSteps}</p>
-                      <div class="qr-box">${this._qr(this._secRec.url)}</div>
-                      <div class="sheet-actions">
-                        <a class="sheet-btn primary" href=${this._secRec.url} target="_blank" rel="noopener">${this.t.recorderOpen}</a>
-                      </div>`
+                  ? html`<p>${this.t.voiceHelpBody}</p>
+                      <ol class="steps">
+                        <li>${this.t.recStep1}</li>
+                        <li>${this.t.recStep2}</li>
+                        <li>${this.t.recStep3}</li>
+                      </ol>
+                      <details class="qr-more">
+                        <summary>${this.t.recQr}</summary>
+                        <div class="qr-box">${this._qr(this._secRec.url)}</div>
+                      </details>`
                   : nothing}
                 <div class="sheet-actions">
-                  ${!this._secRec || this._secRec.error
-                    ? html`<button class="sheet-btn primary" @click=${() => void this._openRecorder()}>${this.t.recorderUse}</button>`
+                  ${this._secRec?.url
+                    ? html`<a class="sheet-btn primary" href=${this._secRec.url} target="_blank" rel="noopener">${this.t.recorderOpen}</a>`
                     : nothing}
-                  <a class="sheet-btn" href=${VOICE_GUIDE_URL} target="_blank" rel="noopener">${this.t.voiceHelpGuide}</a>
+                  ${this._secRec?.error
+                    ? html`<button class="sheet-btn primary" @click=${() => void this._openRecorder()}>${this.t.retry}</button>`
+                    : nothing}
                   <button
                     class="sheet-btn"
                     @click=${() => {
@@ -2006,7 +2079,8 @@ export class SimplexMessengerCard extends LitElement {
                   >
                     ${this.t.voiceHelpPick}
                   </button>
-                  <button class="sheet-btn primary" @click=${() => (this._voiceHelp = false)}>${this.t.close}</button>
+                  <a class="sheet-btn" href=${VOICE_GUIDE_URL} target="_blank" rel="noopener">${this.t.voiceHelpGuide}</a>
+                  <button class="sheet-btn" @click=${() => (this._voiceHelp = false)}>${this.t.close}</button>
                 </div>
               </div>
             </div>`
