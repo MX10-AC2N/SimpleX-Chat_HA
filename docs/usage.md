@@ -437,3 +437,17 @@ member it becomes a real SimpleX mention; otherwise it stays plain text.
 
 - [Install a dashboard](dashboards.md)
 - [Something not working?](troubleshooting.md)
+
+
+## Pin, mute, archive, quick replies and health (2.12.0)
+
+Open a conversation and use the **⋮** menu in its header:
+
+- **Pin**: the conversation stays at the top of the list.
+- **Mute**: grey badge, not counted in the unread total of the *Chats* tab (dashboard only).
+- **Archive**: hidden from the list; an *Archived* filter appears when at least one exists.
+- **Quick replies**: one reply per line (12 max); they show as buttons above the message field of that conversation and send the text on tap.
+
+These settings are stored in Home Assistant (`.storage/simplex.prefs`) and shared by all devices.
+
+Administrators also get a **Health** section at the bottom of the *Manage* tab (bridge, version, counters, media folders, retention, recorder, last error) with a *Clean up now* button that applies the retention options immediately.
