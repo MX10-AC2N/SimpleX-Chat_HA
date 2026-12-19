@@ -387,6 +387,85 @@ export const styles = css`
     color: var(--sx-text);
     font-weight: 500;
   }
+  .thread-head {
+    position: relative;
+  }
+  .menu.head-menu {
+    left: auto;
+    right: 8px;
+    bottom: auto;
+    top: calc(100% - 4px);
+  }
+  .flag {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    margin-left: 6px;
+    color: var(--sx-muted);
+  }
+  .flag svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .badge.quiet {
+    background: var(--sx-surface);
+    color: var(--sx-muted);
+  }
+  .quick {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 8px 10px 0;
+    background: var(--sx-bg);
+    border-top: 1px solid var(--sx-line);
+  }
+  .quick::-webkit-scrollbar {
+    display: none;
+  }
+  .quick .chip {
+    max-width: 70%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--sx-accent);
+    border: 1px solid var(--sx-line);
+  }
+  .quick + .composer {
+    border-top: 0;
+  }
+  .health {
+    padding: 4px 16px 8px;
+  }
+  .health-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--sx-line);
+  }
+  .health-line span:first-child {
+    color: var(--sx-muted);
+  }
+  .health-line span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .health-line .ok {
+    color: #2e9e5b;
+    font-weight: 600;
+  }
+  .health-line .bad {
+    color: #d9534f;
+    font-weight: 600;
+  }
   .badge {
     flex: none;
     min-width: 20px;

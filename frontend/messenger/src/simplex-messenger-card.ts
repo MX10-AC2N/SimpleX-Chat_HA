@@ -5,7 +5,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import qrcode from "qrcode-generator";
 import { svg } from "lit";
 import { SimplexApi } from "./api";
-import type { GroupMember } from "./types";
+import type { GroupMember, HealthEntry, HealthFolder } from "./types";
 import {
   MAX_REACTIONS_PER_MESSAGE,
   QUICK_REACTIONS,
@@ -36,7 +36,7 @@ import type {
 import "./voice-player";
 
 type Layout = "wide" | "medium" | "narrow";
-type Filter = "all" | "unread" | "groups";
+type Filter = "all" | "unread" | "groups" | "archived";
 
 const DEFAULT_CONNECTION = "binary_sensor.simplex_chat_connection";
 const VOICE_GUIDE_URL = "https://github.com/MX10-AC2N/SimpleX-Chat_HA/blob/main/docs/voice-https.md";
@@ -52,6 +52,11 @@ const ICONS = {
   link: html`<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" /></svg>`,
   groupAdd: html`<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3 19a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3" /></svg>`,
   chevron: html`<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>`,
+  pin: html`<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7" /></svg>`,
+  bellOff: html`<svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V10a4 4 0 0 0-6-3.4M8 10v4l-2 3M10 20a2 2 0 0 0 4 0M4 4l16 16" /></svg>`,
+  archive: html`<svg viewBox="0 0 24 24"><path d="M4 5h16v4H4zM5 9v10h14V9M10 13h4" /></svg>`,
+  more: html`<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg>`,
+  reply: html`<svg viewBox="0 0 24 24"><path d="M10 8V4l-7 7 7 7v-4c6 0 9 2 11 6 0-7-4-11-11-12z" /></svg>`,
   invite: html`<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></svg>`,
   mic: html`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>`,
   send: html`<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></svg>`,
@@ -88,6 +93,9 @@ export class SimplexMessengerCard extends LitElement {
     _voiceHelp: { state: true },
     _invite: { state: true },
     _secRec: { state: true },
+    _threadMenu: { state: true },
+    _qrEdit: { state: true },
+    _health: { state: true },
     _tab: { state: true },
     _groupOpen: { state: true },
     _groupMembers: { state: true },
@@ -112,6 +120,9 @@ export class SimplexMessengerCard extends LitElement {
   private _filter: Filter = "all";
   private _selected: string | null = null; // "<alias>:<key>"
   private _menu = false;
+  private _threadMenu = false;
+  private _qrEdit: { alias: string; text: string; busy: boolean } | null = null;
+  private _health: { loading: boolean; error?: string; version?: string; entry?: HealthEntry; cleaning?: boolean } | null = null;
   private _lightbox: string | null = null;
   private _voiceHelp = false;
   private _tab: "chats" | "manage" = "chats";
@@ -1118,12 +1129,129 @@ export class SimplexMessengerCard extends LitElement {
   // ------------------------------------------------------------------
 
   private _totalUnread(): number {
-    return this._convs.reduce((n, c) => n + (c.unread_count ?? 0), 0);
+    return this._convs.reduce((n, c) => n + (c.muted || c.archived ? 0 : (c.unread_count ?? 0)), 0);
   }
 
   private _openManage(): void {
     this._tab = "manage";
     void this._loadConversations();
+    if (this._isAdmin) void this._loadHealth();
+  }
+
+  private async _setPref(conv: Conversation, patch: { pinned?: boolean; muted?: boolean; archived?: boolean; replies?: string[] }): Promise<void> {
+    this._threadMenu = false;
+    Object.assign(conv, patch); // optimistic
+    this.requestUpdate();
+    try {
+      await this.hass!.connection.sendMessagePromise({ type: "simplex/prefs_set", chat_ref: conv.chat_ref, ...patch });
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+      void this._loadConversations();
+    }
+  }
+
+  private async _saveReplies(): Promise<void> {
+    const q = this._qrEdit;
+    const conv = q ? this._conv(q.alias) : undefined;
+    if (!q || !conv) return;
+    this._qrEdit = { ...q, busy: true };
+    const replies = q.text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 12);
+    await this._setPref(conv, { replies });
+    this._qrEdit = null;
+  }
+
+  private async _quickSend(alias: string, text: string): Promise<void> {
+    if (!this._api) return;
+    const pending = this._addPending(alias, { text, mentions: [] });
+    await this._deliver(alias, pending, text, []);
+  }
+
+  private async _loadHealth(): Promise<void> {
+    this._health = { ...(this._health ?? {}), loading: true };
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ version: string; entries: HealthEntry[] }>({
+        type: "simplex/health",
+        ...(this._config?.entry_id ? { entry_id: this._config.entry_id } : {}),
+      });
+      this._health = { loading: false, version: res.version, entry: res.entries[0] };
+    } catch (err) {
+      this._health = { loading: false, error: String((err as Error)?.message ?? err) };
+    }
+  }
+
+  private async _cleanNow(): Promise<void> {
+    const h = this._health;
+    if (!h?.entry) return;
+    if (h.entry.retention_days <= 0 && h.entry.max_storage_mb <= 0) {
+      this._notify(this.t.cleanDisabled, true);
+      return;
+    }
+    this._health = { ...h, cleaning: true };
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ lines: string[] }>({
+        type: "simplex/cleanup",
+        ...(this._config?.entry_id ? { entry_id: this._config.entry_id } : {}),
+      });
+      this._notify(res.lines.length ? `${this.t.cleanDone}: ${res.lines.join(" · ")}` : this.t.cleanNothing);
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+    await this._loadHealth();
+  }
+
+  private _renderHealth(): TemplateResult | typeof nothing {
+    const t = this.t;
+    const h = this._health;
+    if (!this._isAdmin || !h) return nothing;
+    const e = h.entry;
+    const size = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} ${this._lang === "fr" ? "Mo" : "MB"}` : `${Math.round(b / 1024)} ${this._lang === "fr" ? "Ko" : "KB"}`);
+    const folder = (f: HealthFolder) =>
+      !f.exists ? t.healthMissing : `${t.healthFiles.replace("{n}", String(f.files)).replace("{s}", size(f.bytes))}${f.writable ? "" : ` · ${t.healthReadonly}`}`;
+    const line = (label: string, value: string, ok?: boolean) =>
+      html`<div class="health-line"><span>${label}</span><span class=${classMap({ ok: ok === true, bad: ok === false })}>${value}</span></div>`;
+    return html`<div class="section-title">${t.healthTitle}</div>
+      <div class="health">
+        ${h.error
+          ? html`<p class="rec-error">${h.error}</p>`
+          : !e
+            ? html`<div class="empty"><span>${t.loading}</span></div>`
+            : html`
+                ${line(t.healthBridge, e.connected ? t.healthConnected : t.healthDisconnected, e.connected)}
+                ${h.version ? line(t.healthVersion, `v${h.version}`) : nothing}
+                ${line(t.healthCounts, `${e.contacts} / ${e.groups}`)}
+                ${line(t.healthUnread, String(e.unread))}
+                ${line(t.healthReceived, folder(e.inbox))}
+                ${line(t.healthSent, folder(e.outbox))}
+                ${line(
+                  t.healthRetention,
+                  e.retention_days > 0 || e.max_storage_mb > 0
+                    ? t.healthRetentionValue.replace("{d}", String(e.retention_days)).replace("{m}", String(e.max_storage_mb))
+                    : t.healthRetentionOff,
+                )}
+                ${line(t.healthRecorder, e.recorder_running ? t.healthRecorderOn.replace("{p}", String(e.recorder_port)) : t.healthRecorderOff, e.recorder_running ? true : undefined)}
+                ${e.last_error ? line(t.healthLastError, e.last_error, false) : nothing}
+                <div class="manage-actions">
+                  <button class="act" ?disabled=${h.cleaning} @click=${() => void this._cleanNow()}><span class="act-ic">${ICONS.trash}</span><span>${h.cleaning ? "…" : t.cleanNow}</span></button>
+                </div>`}
+      </div>`;
+  }
+
+  private _renderQrEdit(): TemplateResult | typeof nothing {
+    const q = this._qrEdit;
+    if (!q) return nothing;
+    const t = this.t;
+    const close = () => (this._qrEdit = null);
+    return html`<div class="lightbox" @click=${close}>
+      <form class="sheet" @click=${(e: Event) => e.stopPropagation()} @submit=${(e: Event) => { e.preventDefault(); void this._saveReplies(); }}>
+        <h3>${t.quickReplies}</h3>
+        <p>${t.quickRepliesHint}</p>
+        <textarea class="field" rows="6" placeholder=${t.quickRepliesPlaceholder} .value=${q.text} @input=${(e: Event) => (this._qrEdit = { ...q, text: (e.target as HTMLTextAreaElement).value })}></textarea>
+        <div class="sheet-actions">
+          <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
+          <button type="submit" class="sheet-btn primary" ?disabled=${q.busy}>${q.busy ? "…" : t.save}</button>
+        </div>
+      </form>
+    </div>`;
   }
 
   private async _service<T = unknown>(service: string, data: Record<string, unknown>, response = false): Promise<T> {
@@ -1278,6 +1406,7 @@ export class SimplexMessengerCard extends LitElement {
       ${groups.length
         ? groups.map((g) => this._renderGroupCard(g, admin))
         : html`<div class="empty"><span>${t.noGroups}</span></div>`}
+      ${this._renderHealth()}
     </div>`;
   }
 
@@ -1430,10 +1559,16 @@ export class SimplexMessengerCard extends LitElement {
   private _filtered(): Conversation[] {
     const q = this._query.trim().toLowerCase();
     let list = [...this._convs];
-    if (this._filter === "unread") list = list.filter((c) => (c.unread_count ?? 0) > 0);
+    list = this._filter === "archived" ? list.filter((c) => c.archived) : list.filter((c) => !c.archived);
+    if (this._filter === "unread") list = list.filter((c) => (c.unread_count ?? 0) > 0 && !c.muted);
     if (this._filter === "groups") list = list.filter((c) => c.type === "group");
     if (q) list = list.filter((c) => c.name.toLowerCase().includes(q));
-    return list.sort((a, b) => epoch(b.last_message?.timestamp) - epoch(a.last_message?.timestamp) || a.name.localeCompare(b.name));
+    return list.sort(
+      (a, b) =>
+        Number(!!b.pinned) - Number(!!a.pinned) ||
+        epoch(b.last_message?.timestamp) - epoch(a.last_message?.timestamp) ||
+        a.name.localeCompare(b.name),
+    );
   }
 
   // ------------------------------------------------------------------
@@ -1458,7 +1593,7 @@ export class SimplexMessengerCard extends LitElement {
     const mine = last?.direction === "outgoing";
     const who = c.type === "group" && last?.sender && !mine ? `${last.sender}: ` : mine ? `${t.you}: ` : "";
     return html`<button
-      class=${classMap({ row: true, unread: unread > 0 })}
+      class=${classMap({ row: true, unread: unread > 0 && !c.muted })}
       aria-current=${this._active === c.alias ? "true" : "false"}
       @click=${() => this._open(c.alias)}
     >
@@ -1466,6 +1601,8 @@ export class SimplexMessengerCard extends LitElement {
       <div class="row-main">
         <div class="row-top">
           <span class="row-name">${c.name}</span>
+          ${c.pinned ? html`<span class="flag" aria-label=${t.pin}>${ICONS.pin}</span>` : nothing}
+          ${c.muted ? html`<span class="flag" aria-label=${t.mute}>${ICONS.bellOff}</span>` : nothing}
         </div>
         <div class="row-bottom">
           <span class="row-preview">${last ? html`${who}${previewOf(last, t)}` : html`<i>${c.type === "group" ? t.group : t.contact}</i>`}</span>
@@ -1473,7 +1610,7 @@ export class SimplexMessengerCard extends LitElement {
       </div>
       <div class="row-end">
         <span class="row-time">${formatListStamp(last?.timestamp, this._lang, t.yesterday)}</span>
-        ${unread > 0 ? html`<span class="badge" aria-label="${unread}">${unread > 99 ? "99+" : unread}</span>` : nothing}
+        ${unread > 0 ? html`<span class=${classMap({ badge: true, quiet: !!c.muted })} aria-label="${unread}">${unread > 99 ? "99+" : unread}</span>` : nothing}
       </div>
     </button>`;
   }
@@ -1527,13 +1664,13 @@ export class SimplexMessengerCard extends LitElement {
             </label>`
           : nothing}
         <div class="chips" role="group">
-          ${(["all", "unread", "groups"] as Filter[]).map(
+          ${(["all", "unread", "groups", ...(this._convs.some((x) => x.archived) || this._filter === "archived" ? ["archived"] : [])] as Filter[]).map(
             (f) => html`<button
               class="chip"
               aria-pressed=${this._filter === f}
               @click=${() => (this._filter = f)}
             >
-              ${f === "all" ? t.filterAll : f === "unread" ? t.filterUnread : t.filterGroups}
+              ${f === "all" ? t.filterAll : f === "unread" ? t.filterUnread : f === "groups" ? t.filterGroups : t.filterArchived}
             </button>`,
           )}
         </div>
@@ -1731,6 +1868,15 @@ export class SimplexMessengerCard extends LitElement {
             ${conv.type === "group" ? t.group : t.contact} · ${down ? t.offline : t.online}
           </div>
         </div>
+        <button class="icon-btn" aria-label=${t.moreActions} aria-expanded=${this._threadMenu} @click=${() => (this._threadMenu = !this._threadMenu)}>${ICONS.more}</button>
+        ${this._threadMenu
+          ? html`<div class="menu head-menu" role="menu">
+              <button role="menuitem" @click=${() => void this._setPref(conv, { pinned: !conv.pinned })}>${ICONS.pin}${conv.pinned ? t.unpin : t.pin}</button>
+              <button role="menuitem" @click=${() => void this._setPref(conv, { muted: !conv.muted })}>${ICONS.bellOff}${conv.muted ? t.unmute : t.mute}</button>
+              <button role="menuitem" @click=${() => void this._setPref(conv, { archived: !conv.archived })}>${ICONS.archive}${conv.archived ? t.unarchive : t.archive}</button>
+              <button role="menuitem" @click=${() => { this._threadMenu = false; this._qrEdit = { alias: conv.alias, text: (conv.replies ?? []).join("\n"), busy: false }; }}>${ICONS.reply}${t.quickReplies}</button>
+            </div>`
+          : nothing}
       </header>
       ${down ? html`<div class="banner" role="alert">${t.bridgeDown}</div>` : nothing}
       <div class="messages" role="log" aria-live="polite" @scroll=${this._onScroll}>
@@ -1764,7 +1910,12 @@ export class SimplexMessengerCard extends LitElement {
         <button class="send" aria-label=${t.sendVoice} @click=${() => this._stopRecording()}>${ICONS.send}</button>
       </div>`;
     }
-    return html`<div class="composer">
+    const quick = conv.replies?.length
+      ? html`<div class="quick" role="group" aria-label=${t.quickReplies}>
+          ${conv.replies.map((r) => html`<button class="chip" @click=${() => void this._quickSend(conv.alias, r)}>${r}</button>`)}
+        </div>`
+      : nothing;
+    return html`${quick}<div class="composer">
       ${this._menu
         ? html`<div class="menu" role="menu">
             <button role="menuitem" @click=${() => this.renderRoot.querySelector<HTMLInputElement>("#pick-media")?.click()}>${ICONS.image}${t.photoVideo}</button>
@@ -1814,6 +1965,7 @@ export class SimplexMessengerCard extends LitElement {
           const path = e.composedPath() as HTMLElement[];
           if (this._selected && !path.some((n) => n.classList?.contains("stack"))) this._selected = null;
           if (this._menu && !path.some((n) => n.classList?.contains("menu") || n.classList?.contains("icon-btn"))) this._menu = false;
+          if (this._threadMenu && !path.some((n) => n.classList?.contains("menu") || n.classList?.contains("icon-btn"))) this._threadMenu = false;
         }}
       >
         ${this._renderList()}${this._renderThread()}
@@ -1825,6 +1977,7 @@ export class SimplexMessengerCard extends LitElement {
           : nothing}
         ${this._renderInvite()}
         ${this._renderDialog()}
+        ${this._renderQrEdit()}
         ${this._voiceHelp
           ? html`<div class="lightbox" @click=${() => (this._voiceHelp = false)}>
               <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>

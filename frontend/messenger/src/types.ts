@@ -94,6 +94,32 @@ export interface Conversation {
   discovered?: boolean;
   last_message?: Partial<Message> | null;
   unread_count?: number | null;
+  pinned?: boolean;
+  muted?: boolean;
+  archived?: boolean;
+  replies?: string[];
+}
+
+export interface HealthEntry {
+  connected: boolean;
+  last_error: string | null;
+  contacts: number;
+  groups: number;
+  unread: number;
+  inbox: HealthFolder;
+  outbox: HealthFolder;
+  retention_days: number;
+  max_storage_mb: number;
+  recorder_port: number;
+  recorder_running: boolean;
+}
+
+export interface HealthFolder {
+  path: string;
+  exists: boolean;
+  writable: boolean;
+  files: number;
+  bytes: number;
 }
 
 export interface SearchGroup {
