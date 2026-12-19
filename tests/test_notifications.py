@@ -118,7 +118,11 @@ class TestMirror(unittest.TestCase):
         asyncio.run(go())
         self.assertEqual(
             client.sent,
-            [("@1", "🔔 *Alarm*\nSmoke", None), ("@1", "🔔 *Porte*\nOuverte", None)],
+            [
+                ("@1", "🔔 upd", None),  # same id re-created: HA reports "updated"
+                ("@1", "🔔 *Alarm*\nSmoke", None),
+                ("@1", "🔔 *Porte*\nOuverte", None),
+            ],
         )
 
     def test_service_notification_filters(self):
