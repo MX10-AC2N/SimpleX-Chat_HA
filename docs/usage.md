@@ -451,3 +451,7 @@ Open a conversation and use the **⋮** menu in its header:
 These settings are stored in Home Assistant (`.storage/simplex.prefs`) and shared by all devices.
 
 Administrators also get a **Health** section at the bottom of the *Manage* tab (bridge, version, counters, media folders, retention, recorder, last error) with a *Clean up now* button that applies the retention options immediately.
+
+## Mirroring Home Assistant notifications (2.12.1)
+
+*Configure → Notifications*: pick the chats that receive Home Assistant's notifications. Besides the sidebar bell, the option *Also include notify.\* services* relays `notify.mobile_app_*`, `notify.notify` and the notifications sent by your automations. If nothing arrives, check the log (`custom_components.simplex`): at startup it says which chats are mirrored; a warning appears when the bridge is not connected.
