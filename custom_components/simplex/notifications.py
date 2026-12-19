@@ -149,12 +149,16 @@ async def async_setup_mirror(hass: Any, entry: Any) -> Callable[[], None] | None
             hass.async_create_task(_send_text(f"{event.data.get('service')}", text))
 
     def _on_change(update_type: Any, notifications: dict[str, dict[str, Any]]) -> None:
-        if str(getattr(update_type, "value", update_type)) != "added":
+        # "updated" matters: a notification re-created with the same id (automations,
+        # repairs, "http-login"...) is reported by HA as an update, not as a new one.
+        kind = str(getattr(update_type, "value", update_type))
+        if kind not in ("added", "updated"):
             return
         for notification_id, data in notifications.items():
             # Never forward our own notifications: a down bridge would otherwise loop.
             if str(notification_id).startswith(DOMAIN):
                 continue
+            _LOGGER.debug("Mirroring persistent notification %s (%s)", notification_id, kind)
             hass.async_create_task(_forward(notification_id, data))
 
     unsub_bell = pn.async_register_callback(hass, _on_change)
