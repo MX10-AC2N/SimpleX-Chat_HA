@@ -24,6 +24,7 @@ from .const import (
     CONF_RECORDER_PORT,
     CONF_RETENTION_DAYS,
     CONF_INBOX_DIR,
+    CONF_MIRROR_SERVICES,
     CONF_MIRROR_TARGETS,
     CONF_OUTBOX_DIR,
     CONF_TARGETS,
@@ -173,6 +174,7 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 data={
                     **self.config_entry.options,
                     CONF_MIRROR_TARGETS: list(user_input.get(CONF_MIRROR_TARGETS, [])),
+                    CONF_MIRROR_SERVICES: bool(user_input.get(CONF_MIRROR_SERVICES, True)),
                 },
             )
         current = [
@@ -181,7 +183,13 @@ class OptionsFlowHandler(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="notifications",
             data_schema=vol.Schema(
-                {vol.Optional(CONF_MIRROR_TARGETS, default=current): cv.multi_select(choices)}
+                {
+                    vol.Optional(CONF_MIRROR_TARGETS, default=current): cv.multi_select(choices),
+                    vol.Optional(
+                        CONF_MIRROR_SERVICES,
+                        default=self.config_entry.options.get(CONF_MIRROR_SERVICES, True),
+                    ): bool,
+                }
             ),
         )
 
