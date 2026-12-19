@@ -87,7 +87,7 @@ dashboards you installed before keep working.
 
 ## Floating dock bar covering the send button
 
-Set `bottom_offset` (px) in the card configuration to lift the message field, e.g. `bottom_offset: 64`.
+Since 2.12.3 the card detects a fixed bar at the bottom of the screen (Dockbar, a custom footer…) and stops above it by itself. If detection ever fails, set `bottom_offset` (px) in the card configuration to lift the message field, e.g. `bottom_offset: 64`; it then replaces the automatic detection.
 
 ## Voice messages without HTTPS
 
