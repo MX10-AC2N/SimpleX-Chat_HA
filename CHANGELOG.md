@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.12.4] - 2026-12-19
+
+### Fixed
+- **A notification visible in Home Assistant could still be missing in SimpleX.** When a notification is created again with the same id (automations with a fixed `notification_id`, repairs, `http-login`…), Home Assistant reports it as *updated*, not *added*, and the mirror ignored it. Both are now forwarded. Debug log: `custom_components.simplex.notifications`.
+
 ## [2.12.3] - 2026-12-19
 
 ### Fixed
