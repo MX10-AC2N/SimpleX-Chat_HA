@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.12.0] - 2026-12-18
+
+### Added
+- **Pinned, muted and archived conversations.** From the "⋮" menu of a conversation: pinned chats stay at the top of the list, muted ones show a quiet badge and no longer count in the unread total, archived ones move to a new *Archived* filter. Stored on the Home Assistant side (`.storage/simplex.prefs`), shared by every device, independent of the SimpleX CLI. Muting only affects the dashboard (it does not change SimpleX notifications).
+- **Quick replies per conversation** (text only): buttons above the message field that send the text in one tap. Edited from the conversation menu (one reply per line, 12 max).
+- **Health panel** (administrators, bottom of the *Manage* tab): bridge connection, integration version, contacts/groups, unread count, received/sent files (count and size), retention settings, HTTPS recorder status, last CLI error, and a *Clean up now* button.
+- New WebSocket commands `simplex/prefs_set`, `simplex/health` (admin), `simplex/cleanup` (admin); `simplex/conversations` rows now carry `pinned`, `muted`, `archived`, `replies`.
+
 ## [2.11.0] - 2026-12-18
 
 ### Added
