@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.12.1] - 2026-12-19
+
+### Fixed
+- **Home Assistant notifications were not reaching SimpleX unless they came from the sidebar bell.** The mirror now also relays calls to `notify.*` services (`notify.mobile_app_*`, `notify.notify`, automations…). New option *Also include notify.\* services* (on by default) in *Configure → Notifications*. Our own services, `persistent_notification` (already covered) and mobile_app commands (`clear_notification`, `request_location_update`, `command_*`) are never forwarded.
+- The mirror now logs what it does: the chats it mirrors to at startup, and a warning when the bridge is down or a chat in the options no longer exists.
+
 ## [2.12.0] - 2026-12-18
 
 ### Added
