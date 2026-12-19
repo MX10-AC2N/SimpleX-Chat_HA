@@ -80,6 +80,7 @@ def install() -> None:
         All=_identity,
         Any=_identity,
         In=_identity,
+        Match=_identity,
         Range=_identity,
         Coerce=_identity,
         ensure_list=lambda v: v if isinstance(v, list) else [v],
@@ -233,6 +234,20 @@ def install() -> None:
         async_call_later=lambda hass, delay, action: (lambda: None),
         async_track_time_interval=lambda hass, action, interval: (lambda: None),
     )
+
+    class _Store:
+        _mem: dict = {}
+
+        def __init__(self, hass: Any, version: int, key: str) -> None:
+            self.key = key
+
+        async def async_load(self) -> Any:
+            return _Store._mem.get(self.key)
+
+        async def async_save(self, data: Any) -> None:
+            _Store._mem[self.key] = data
+
+    _module("homeassistant.helpers.storage", Store=_Store)
 
     class DeviceEntryType(Enum):
         SERVICE = "service"
