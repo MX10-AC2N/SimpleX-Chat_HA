@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.12.3] - 2026-12-19
+
+### Fixed
+- **The messenger card no longer slides under a fixed bar at the bottom of the screen** (Dockbar, custom footers…). The card detects it by itself and stops above it, so the message field and the microphone stay reachable. No setting needed; `bottom_offset` still works and, when set, replaces the automatic detection.
+
+## [2.12.2] - 2026-12-19
+
+### Changed
+- **Clearer voice recording flow when Home Assistant is opened over `http://`.** The dialog now opens the secure recorder straight away and explains it in 3 numbered steps (open, accept the certificate once, record and send); the QR code is folded away (only useful for another device). If the recorder port is not set yet, it shows the exact settings path and the value to enter (8124) instead of a generic HTTPS warning.
+
 ## [2.12.1] - 2026-12-19
 
 ### Fixed
