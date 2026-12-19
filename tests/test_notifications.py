@@ -92,9 +92,11 @@ class TestMirror(unittest.TestCase):
         client = FakeClient()
         registry = SimplexTargetRegistry({"alice": {"chat_ref": "@1", "name": "Alice", "type": "contact"}})
         tasks = []
+        listeners = []
         hass = types.SimpleNamespace(
             data={DOMAIN: {"e": {"client": client, "registry": registry}}},
             async_create_task=lambda coro: tasks.append(coro),
+            bus=types.SimpleNamespace(async_listen=lambda name, cb: listeners.append((name, cb)) or (lambda: None)),
         )
         entry = types.SimpleNamespace(options={"mirror_targets": ["alice", "ghost"]}, entry_id="e")
 
@@ -106,11 +108,29 @@ class TestMirror(unittest.TestCase):
             cb(types.SimpleNamespace(value="updated"), {"a": {"message": "upd"}})
             cb(types.SimpleNamespace(value="added"), {"simplex_error": {"message": "own"}})
             cb(types.SimpleNamespace(value="added"), {"b": {"title": "Alarm", "message": "Smoke"}})
+            self.assertEqual(listeners[0][0], "call_service")
+            ev = lambda dom, svc, data: types.SimpleNamespace(data={"domain": dom, "service": svc, "service_data": data})
+            listeners[0][1](ev("notify", "mobile_app_pixel", {"title": "Porte", "message": "Ouverte"}))
+            listeners[0][1](ev("notify", "mobile_app_pixel", {"message": "clear_notification"}))
             for t in tasks:
                 await t
 
         asyncio.run(go())
-        self.assertEqual(client.sent, [("@1", "🔔 *Alarm*\nSmoke", None)])
+        self.assertEqual(
+            client.sent,
+            [("@1", "🔔 *Alarm*\nSmoke", None), ("@1", "🔔 *Porte*\nOuverte", None)],
+        )
+
+    def test_service_notification_filters(self):
+        f = n.service_notification
+        self.assertEqual(f("notify", "notify", {"message": "Hi"}), "🔔 Hi")
+        self.assertIsNone(f("light", "turn_on", {"message": "x"}))
+        self.assertIsNone(f("notify", "persistent_notification", {"message": "x"}))
+        self.assertIsNone(f("notify", "simplex_alice", {"message": "x"}))
+        self.assertIsNone(f("notify", "send_message", {"entity_id": "notify.simplex_alice", "message": "x"}))
+        self.assertIsNone(f("notify", "mobile_app_a", {"message": "request_location_update"}))
+        self.assertIsNone(f("notify", "mobile_app_a", {"message": "command_webview"}))
+        self.assertIsNone(f("notify", "notify", {"message": "  "}))
 
 
 if __name__ == "__main__":
