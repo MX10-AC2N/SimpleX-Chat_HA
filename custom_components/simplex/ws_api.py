@@ -18,7 +18,16 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import DOMAIN
+from .const import (
+    CONF_MAX_STORAGE_MB,
+    CONF_RETENTION_DAYS,
+    DEFAULT_INBOX_DIR,
+    DEFAULT_MAX_STORAGE_MB,
+    DEFAULT_OUTBOX_DIR,
+    DEFAULT_RETENTION_DAYS,
+    DOMAIN,
+)
+from .prefs import async_get_prefs
 from .websocket_client import SimplexWsClient, SimplexWsError
 
 _LOGGER = logging.getLogger(__name__)
@@ -225,6 +234,10 @@ async def ws_get_conversations(
                 row["unread_count"] = target.unread_count
 
         conversations.extend(rows.values())
+
+    prefs = await async_get_prefs(hass)
+    for row in conversations:
+        row.update(prefs.get(row["chat_ref"]))
 
     connection.send_result(msg["id"], {"conversations": conversations})
 
@@ -475,6 +488,121 @@ async def ws_recorder_link(
     connection.send_result(msg["id"], {"port": data["recorder_port"], "token": token})
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/prefs_set",
+        vol.Required("chat_ref"): vol.Match(r"^[@#]\d+$"),
+        vol.Optional("pinned"): bool,
+        vol.Optional("muted"): bool,
+        vol.Optional("archived"): bool,
+        vol.Optional("replies"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_prefs_set(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Pin / mute / archive a conversation and edit its text quick replies (stored in HA)."""
+    prefs = await async_get_prefs(hass)
+    changes = {k: msg[k] for k in ("pinned", "muted", "archived", "replies") if k in msg}
+    result = await prefs.async_update(msg["chat_ref"], changes)
+    connection.send_result(msg["id"], {"chat_ref": msg["chat_ref"], **result})
+
+
+def _entry_options(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return dict(entry.options) if entry is not None else {}
+
+
+def _short_error(err: Any) -> str | None:
+    if not err:
+        return None
+    return str(err.get("message") if isinstance(err, dict) and err.get("message") else err)[:200]
+
+
+def _health_for_entry(entry_id: str, data: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+    """Blocking part of the health report (folder statistics)."""
+    from .storage import directory_stats  # noqa: PLC0415
+
+    client: SimplexWsClient = data["client"]
+    registry = data.get("registry")
+    targets = data.get("targets", {})
+    return {
+        "entry_id": entry_id,
+        "connected": bool(client.connected),
+        "last_error": _short_error(client.last_error),
+        "contacts": sum(1 for t in targets.values() if t.get("type", "contact") != "group"),
+        "groups": sum(1 for t in targets.values() if t.get("type") == "group"),
+        "unread": sum(int(t.unread_count or 0) for t in registry.targets) if registry is not None else 0,
+        "inbox": directory_stats(data.get("inbox_dir", DEFAULT_INBOX_DIR)),
+        "outbox": directory_stats(data.get("outbox_dir", DEFAULT_OUTBOX_DIR)),
+        "retention_days": int(options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS) or 0),
+        "max_storage_mb": int(options.get(CONF_MAX_STORAGE_MB, DEFAULT_MAX_STORAGE_MB) or 0),
+        "recorder_port": data.get("recorder_port") or 0,
+        "recorder_running": bool(data.get("recorder_running")),
+    }
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/health",
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_health(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Health report: bridge connection, counters, media folders, retention, recorder."""
+    report = []
+    for eid, data in hass.data.get(DOMAIN, {}).items():
+        if not isinstance(data, dict) or "client" not in data:
+            continue
+        if msg.get("entry_id") and eid != msg["entry_id"]:
+            continue
+        report.append(await hass.async_add_executor_job(_health_for_entry, eid, data, _entry_options(hass, eid)))
+    if not report:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    try:
+        from homeassistant.loader import async_get_integration  # noqa: PLC0415
+
+        version = str((await async_get_integration(hass, DOMAIN)).version)
+    except Exception:  # noqa: BLE001
+        version = ""
+    connection.send_result(msg["id"], {"version": version, "entries": report})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/cleanup",
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_cleanup(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Run the media retention cleanup now, with the limits set in the options."""
+    from .storage import _cleanup_entry  # noqa: PLC0415
+
+    lines: list[str] = []
+    for eid, data in hass.data.get(DOMAIN, {}).items():
+        if not isinstance(data, dict) or "client" not in data:
+            continue
+        if msg.get("entry_id") and eid != msg["entry_id"]:
+            continue
+        opts = _entry_options(hass, eid)
+        days = int(opts.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS) or 0)
+        max_mb = int(opts.get(CONF_MAX_STORAGE_MB, DEFAULT_MAX_STORAGE_MB) or 0)
+        if days <= 0 and max_mb <= 0:
+            continue
+        lines.extend(await hass.async_add_executor_job(_cleanup_entry, data, days, max_mb))
+    connection.send_result(msg["id"], {"lines": lines})
+
+
 def async_register(hass: HomeAssistant) -> None:
     """Register this module's websocket commands (idempotent at the caller)."""
     websocket_api.async_register_command(hass, ws_get_history)
@@ -484,3 +612,6 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_activity)
     websocket_api.async_register_command(hass, ws_invitation)
     websocket_api.async_register_command(hass, ws_recorder_link)
+    websocket_api.async_register_command(hass, ws_prefs_set)
+    websocket_api.async_register_command(hass, ws_health)
+    websocket_api.async_register_command(hass, ws_cleanup)

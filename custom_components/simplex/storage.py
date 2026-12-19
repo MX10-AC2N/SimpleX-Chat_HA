@@ -100,6 +100,24 @@ def prune_directory(
     return deleted, freed
 
 
+def directory_stats(directory: str | Path) -> dict[str, Any]:
+    """Count the files directly inside `directory` and add up their size (blocking)."""
+    root = Path(directory)
+    info: dict[str, Any] = {"path": str(root), "exists": root.is_dir(), "writable": False, "files": 0, "bytes": 0}
+    if not info["exists"]:
+        return info
+    info["writable"] = os.access(root, os.W_OK)
+    try:
+        with os.scandir(root) as it:
+            for item in it:
+                if item.is_file(follow_symlinks=False) and not item.name.startswith("."):
+                    info["files"] += 1
+                    info["bytes"] += item.stat(follow_symlinks=False).st_size
+    except OSError:
+        pass
+    return info
+
+
 def _cleanup_entry(entry_data: dict[str, Any], days: int, max_mb: int) -> list[str]:
     """Run the cleanup for one entry (blocking). Returns log lines."""
     lines: list[str] = []
