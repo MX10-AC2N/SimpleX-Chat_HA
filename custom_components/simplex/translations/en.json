@@ -114,9 +114,10 @@
       },
       "notifications": {
         "title": "Notifications",
-        "description": "Notifications created in Home Assistant (sidebar bell, repairs, `notify.persistent_notification`) are also sent to the chats selected here. Leave empty to turn off.\nIn a group, write `@name` in a notification to mention a member.",
+        "description": "Notifications created in Home Assistant (sidebar bell, repairs, `notify.persistent_notification`) and, when the option is ticked, calls to `notify.*` services (mobile app, automations…) are also sent to the chats selected here. Leave the chats empty to turn off.\nIn a group, write `@name` in a notification to mention a member.",
         "data": {
-          "mirror_targets": "Send Home Assistant notifications to"
+          "mirror_targets": "Send Home Assistant notifications to",
+          "mirror_services": "Also include notify.* services (mobile app, automations…)"
         }
       },
       "settings": {

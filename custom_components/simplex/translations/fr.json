@@ -114,9 +114,10 @@
       },
       "notifications": {
         "title": "Notifications",
-        "description": "Les notifications créées dans Home Assistant (cloche de la barre latérale, réparations, `notify.persistent_notification`) sont aussi envoyées aux conversations choisies ici. Laissez vide pour désactiver.\nDans un groupe, écrivez `@nom` dans une notification pour mentionner un membre.",
+        "description": "Les notifications créées dans Home Assistant (cloche de la barre latérale, réparations, `notify.persistent_notification`) et, si l'option est cochée, les appels aux services `notify.*` (appli mobile, automatisations…) sont aussi envoyés aux discussions choisies ici. Laissez vide pour désactiver.\nDans un groupe, écrivez `@nom` pour mentionner un membre.",
         "data": {
-          "mirror_targets": "Envoyer les notifications Home Assistant à"
+          "mirror_targets": "Envoyer les notifications Home Assistant à",
+          "mirror_services": "Inclure aussi les services notify.* (appli mobile, automatisations…)"
         }
       },
       "settings": {
