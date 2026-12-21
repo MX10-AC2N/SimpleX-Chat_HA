@@ -421,8 +421,8 @@ data:
   message: Opened at {{ now().strftime('%H:%M') }}
 ```
 
-**Send everything HA notifies.** *Settings → Devices & services → SimpleX Chat →
-Configure → Notifications*, then tick the chats. Every new
+**Send everything HA notifies.** *Messenger dashboard → Notifications* tab (since
+2.13.0, see "Notification rules" below), then pick the chats. Every new
 notification in the sidebar bell (including `notify.persistent_notification`,
 repairs and update notices) is also sent there as `🔔 *Title*` + text.
 Notifications created by SimpleX itself are never forwarded (no loop when the
@@ -454,4 +454,17 @@ Administrators also get a **Health** section at the bottom of the *Manage* tab (
 
 ## Mirroring Home Assistant notifications (2.12.1)
 
-*Configure → Notifications*: pick the chats that receive Home Assistant's notifications. Besides the sidebar bell, the option *Also include notify.\* services* relays `notify.mobile_app_*`, `notify.notify` and the notifications sent by your automations. If nothing arrives, check the log (`custom_components.simplex`): at startup it says which chats are mirrored; a warning appears when the bridge is not connected.
+*(Superseded in 2.13.0 by the Notifications tab, see below.)* Besides the sidebar bell, the option *Also include notify.\* services* relays `notify.mobile_app_*`, `notify.notify` and the notifications sent by your automations. If nothing arrives, use the **Test** button of the rule and check the log (`custom_components.simplex`): a warning appears when the bridge is not connected.
+
+## Notification rules (2.13.0)
+
+*Messenger dashboard → Notifications* tab (administrators). Press **Send all HA notifications…** to forward everything to a chat in two taps, or **New rule** to choose precisely:
+
+| Source | Sends |
+|---|---|
+| All Home Assistant notifications | the sidebar bell **and** `notify.*` calls |
+| Bell only | `persistent_notification`, repairs, update notices… |
+| `notify.*` only | mobile app, automations calling `notify.xxx` |
+| An entity changing state | e.g. `binary_sensor.front_door` becoming `on`, with an optional message such as `🚪 {name} : {state}` |
+
+Each rule can have a text filter (case-insensitive), several chats and an on/off switch. **Test** sends a test message and shows the error if it fails. The chats selected in the old *Configure → Notifications* options were migrated into a first rule.
