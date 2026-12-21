@@ -20,11 +20,10 @@
     "step": {
       "init": {
         "title": "SimpleX Chat",
-        "description": "Que souhaitez-vous configurer ?\n\n**Contacts** — ajouter, renommer, supprimer, lister.\n**Groupes** — rejoindre, renommer, supprimer, lister.\n**Notifications** — envoyer les notifications de Home Assistant vers SimpleX.\n**Tableau de bord Messenger** — installer la messagerie SimpleX.\n**Paramètres avancés** — dossiers de fichiers, acceptation automatique, découverte.",
+        "description": "Que souhaitez-vous configurer ?\n\n**Contacts** — ajouter, renommer, supprimer, lister.\n**Groupes** — rejoindre, renommer, supprimer, lister.\n**Tableau de bord Messenger** — installer la messagerie SimpleX.\n**Paramètres avancés** — dossiers de fichiers, acceptation automatique, découverte.\n\nLes notifications Home Assistant → SimpleX se gèrent dans l'onglet **Notifications** du dashboard Messenger.",
         "menu_options": {
           "contacts": "Contacts",
           "groups": "Groupes",
-          "notifications": "Notifications",
           "install_dashboard": "Tableau de bord Messenger",
           "settings": "Paramètres avancés"
         }
@@ -110,14 +109,6 @@
           "dashboard": "Tableau de bord",
           "url_path": "Adresse dans la barre latérale (optionnel, avec un tiret)",
           "overwrite": "Remplacer s'il existe déjà"
-        }
-      },
-      "notifications": {
-        "title": "Notifications",
-        "description": "Les notifications créées dans Home Assistant (cloche de la barre latérale, réparations, `notify.persistent_notification`) et, si l'option est cochée, les appels aux services `notify.*` (appli mobile, automatisations…) sont aussi envoyés aux discussions choisies ici. Laissez vide pour désactiver.\nDans un groupe, écrivez `@nom` pour mentionner un membre.",
-        "data": {
-          "mirror_targets": "Envoyer les notifications Home Assistant à",
-          "mirror_services": "Inclure aussi les services notify.* (appli mobile, automatisations…)"
         }
       },
       "settings": {
