@@ -14,7 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
-from .notifications import async_setup_mirror
+from .rules import async_setup_rules
 from .recorder import async_setup_recorder
 from .storage import async_setup_cleanup
 from .const import (
@@ -220,9 +220,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unsub_cleanup is not None:
         entry.async_on_unload(unsub_cleanup)
 
-    unsub_mirror = await async_setup_mirror(hass, entry)
-    if unsub_mirror is not None:
-        entry.async_on_unload(unsub_mirror)
+    entry.async_on_unload(await async_setup_rules(hass, entry))
 
     # Register the LLM / Assist tool for this entry. The `llm` helper has no
     # unregister API, so a reload (which tears down and re-runs this

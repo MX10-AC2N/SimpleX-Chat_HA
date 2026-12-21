@@ -28,6 +28,7 @@ from .const import (
     DOMAIN,
 )
 from .prefs import async_get_prefs
+from .rules import async_get_rules, async_send_to_chats, clean_rule
 from .websocket_client import SimplexWsClient, SimplexWsError
 
 _LOGGER = logging.getLogger(__name__)
@@ -603,6 +604,89 @@ async def ws_cleanup(
     connection.send_result(msg["id"], {"lines": lines})
 
 
+def _entry_for(hass: HomeAssistant, entry_id: str | None) -> str | None:
+    for eid, data in hass.data.get(DOMAIN, {}).items():
+        if isinstance(data, dict) and "client" in data and (not entry_id or eid == entry_id):
+            return eid
+    return None
+
+
+@websocket_api.websocket_command({vol.Required("type"): "simplex/rules_list", vol.Optional("entry_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rules_list(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Notification rules (HA events -> SimpleX chats)."""
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    store = await async_get_rules(hass)
+    connection.send_result(msg["id"], {"entry_id": eid, "rules": store.rules(eid)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "simplex/rules_save", vol.Required("rule"): dict, vol.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rules_save(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Create or update a rule (an `id` that already exists updates it)."""
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    store = await async_get_rules(hass)
+    try:
+        rule = await store.async_upsert(eid, msg["rule"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_rule", str(err))
+        return
+    connection.send_result(msg["id"], {"rule": rule, "rules": store.rules(eid)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "simplex/rules_delete", vol.Required("id"): str, vol.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rules_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    store = await async_get_rules(hass)
+    await store.async_delete(eid, msg["id"])
+    connection.send_result(msg["id"], {"rules": store.rules(eid)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "simplex/rules_test", vol.Required("targets"): [str], vol.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rules_test(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send a test message to the given chats and report what happened."""
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    try:
+        targets = clean_rule({"targets": msg["targets"]})["targets"]
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_rule", str(err))
+        return
+    errors = await async_send_to_chats(hass, eid, targets, "🔔 *Home Assistant*\nTest de notification ✅")
+    connection.send_result(msg["id"], {"ok": not errors, "errors": errors})
+
+
 def async_register(hass: HomeAssistant) -> None:
     """Register this module's websocket commands (idempotent at the caller)."""
     websocket_api.async_register_command(hass, ws_get_history)
@@ -615,3 +699,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_prefs_set)
     websocket_api.async_register_command(hass, ws_health)
     websocket_api.async_register_command(hass, ws_cleanup)
+    websocket_api.async_register_command(hass, ws_rules_list)
+    websocket_api.async_register_command(hass, ws_rules_save)
+    websocket_api.async_register_command(hass, ws_rules_delete)
+    websocket_api.async_register_command(hass, ws_rules_test)

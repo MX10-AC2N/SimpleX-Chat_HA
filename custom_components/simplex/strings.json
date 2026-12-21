@@ -20,11 +20,10 @@
     "step": {
       "init": {
         "title": "SimpleX Chat",
-        "description": "What do you want to set up?\n\n**Contacts** — add, rename, remove, list.\n**Groups** — join, rename, remove, list.\n**Notifications** — send Home Assistant notifications to SimpleX.\n**Messenger dashboard** — install the SimpleX messaging app.\n**Advanced settings** — file folders, auto-accept, auto-discovery.",
+        "description": "What do you want to set up?\n\n**Contacts** — add, rename, remove, list.\n**Groups** — join, rename, remove, list.\n**Messenger dashboard** — install the SimpleX messaging app.\n**Advanced settings** — file folders, auto-accept, auto-discovery.\n\nHome Assistant → SimpleX notifications are managed in the **Notifications** tab of the Messenger dashboard.",
         "menu_options": {
           "contacts": "Contacts",
           "groups": "Groups",
-          "notifications": "Notifications",
           "install_dashboard": "Messenger dashboard",
           "settings": "Advanced settings"
         }
@@ -110,14 +109,6 @@
           "dashboard": "Dashboard",
           "url_path": "Sidebar address (optional, must contain a hyphen)",
           "overwrite": "Replace if it already exists"
-        }
-      },
-      "notifications": {
-        "title": "Notifications",
-        "description": "Notifications created in Home Assistant (sidebar bell, repairs, `notify.persistent_notification`) and, when the option is ticked, calls to `notify.*` services (mobile app, automations…) are also sent to the chats selected here. Leave the chats empty to turn off.\nIn a group, write `@name` in a notification to mention a member.",
-        "data": {
-          "mirror_targets": "Send Home Assistant notifications to",
-          "mirror_services": "Also include notify.* services (mobile app, automations…)"
         }
       },
       "settings": {

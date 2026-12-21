@@ -3,19 +3,18 @@
 * `send_with_auto_mentions` — a notification written as ``"@Paul the door is open"``
   to a group really mentions Paul (SimpleX mention, push notification for him)
   without the caller having to build the `mentions` map.
-* `async_setup_mirror` — forwards Home Assistant's own notifications (the bell
-  in the sidebar, `notify.persistent_notification`, system repairs...) to the
-  SimpleX chats chosen in *Configure → Notifications*.
+* `format_notification` / `service_notification` — the SimpleX text for a bell
+  notification or a `notify.*` call. Which events go to which chats is decided
+  by the rules in `rules.py` (*Notifications* tab of the dashboard).
 """
 
 from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Callable
+from typing import Any
 
-from .const import CONF_MIRROR_SERVICES, CONF_MIRROR_TARGETS, DOMAIN
-from .targets import registry_for
+from .const import DOMAIN
 from .websocket_client import SimplexWsError
 
 _LOGGER = logging.getLogger(__name__)
@@ -104,69 +103,3 @@ async def send_with_auto_mentions(client: Any, chat_ref: str, text: str) -> None
             except (SimplexWsError, ValueError) as err:
                 _LOGGER.debug("auto-mention skipped (%s), sending plain text", err)
     await client.send_text(chat_ref, text)
-
-
-async def async_setup_mirror(hass: Any, entry: Any) -> Callable[[], None] | None:
-    """Mirror new HA notifications to the configured chats. Returns the unsubscribe."""
-    aliases = list(entry.options.get(CONF_MIRROR_TARGETS) or [])
-    if not aliases:
-        _LOGGER.debug("Notification mirror is off (no chat selected in the options)")
-        return None
-    mirror_services = bool(entry.options.get(CONF_MIRROR_SERVICES, True))
-    _LOGGER.info(
-        "Mirroring Home Assistant notifications to %s (bell: yes, notify.* services: %s)",
-        ", ".join(aliases),
-        "yes" if mirror_services else "no",
-    )
-
-    from homeassistant.components import persistent_notification as pn  # lazy: needs HA
-
-    async def _send_text(label: str, text: str) -> None:
-        runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}
-        client = runtime.get("client")
-        registry = registry_for(hass, entry.entry_id)
-        if client is None or registry is None or not client.connected:
-            _LOGGER.warning("Notification %s not mirrored to SimpleX: bridge not connected", label)
-            return
-        for alias in aliases:
-            target = registry.get(alias)
-            if target is None:
-                _LOGGER.warning("Notification mirror: chat '%s' is not known any more (check the options)", alias)
-                continue
-            try:
-                await send_with_auto_mentions(client, target.chat_ref, text)
-            except SimplexWsError as err:
-                _LOGGER.warning("Could not mirror notification to %s: %s", alias, err)
-
-    async def _forward(notification_id: str, data: dict[str, Any]) -> None:
-        await _send_text(notification_id, format_notification(data.get("title"), data.get("message")))
-
-    def _on_service(event: Any) -> None:
-        text = service_notification(
-            event.data.get("domain", ""), event.data.get("service", ""), event.data.get("service_data") or {}
-        )
-        if text:
-            hass.async_create_task(_send_text(f"{event.data.get('service')}", text))
-
-    def _on_change(update_type: Any, notifications: dict[str, dict[str, Any]]) -> None:
-        # "updated" matters: a notification re-created with the same id (automations,
-        # repairs, "http-login"...) is reported by HA as an update, not as a new one.
-        kind = str(getattr(update_type, "value", update_type))
-        if kind not in ("added", "updated"):
-            return
-        for notification_id, data in notifications.items():
-            # Never forward our own notifications: a down bridge would otherwise loop.
-            if str(notification_id).startswith(DOMAIN):
-                continue
-            _LOGGER.debug("Mirroring persistent notification %s (%s)", notification_id, kind)
-            hass.async_create_task(_forward(notification_id, data))
-
-    unsub_bell = pn.async_register_callback(hass, _on_change)
-    unsub_services = hass.bus.async_listen("call_service", _on_service) if mirror_services else None
-
-    def _unsub() -> None:
-        unsub_bell()
-        if unsub_services is not None:
-            unsub_services()
-
-    return _unsub
