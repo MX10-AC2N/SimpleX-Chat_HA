@@ -429,6 +429,100 @@ export const styles = css`
     font-size: 14px;
     padding: 4px 0;
   }
+  .hint {
+    margin: 4px 16px 8px;
+    font-size: 13px;
+    color: var(--sx-muted);
+  }
+  .rule {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    align-items: center;
+    margin: 8px 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
+  }
+  .rule.off .rule-main {
+    opacity: 0.55;
+  }
+  .rule-name {
+    font-weight: 600;
+  }
+  .rule-sub {
+    font-size: 12px;
+    color: var(--sx-muted);
+    overflow-wrap: anywhere;
+  }
+  .rule-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    flex: none;
+  }
+  .switch input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .switch span {
+    position: absolute;
+    inset: 0;
+    border-radius: 13px;
+    background: rgba(128, 128, 128, 0.45);
+    transition: background 0.15s;
+  }
+  .switch span::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch input:checked + span {
+    background: var(--sx-accent);
+  }
+  .switch input:checked + span::after {
+    transform: translateX(18px);
+  }
+  .lbl {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0;
+    font-size: 13px;
+    color: var(--sx-muted);
+  }
+  .lbl small {
+    font-size: 12px;
+  }
+  .targets {
+    display: grid;
+    gap: 2px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .target {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 2px;
+    font-size: 14px;
+    color: var(--primary-text-color, inherit);
+  }
   .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);
@@ -1363,6 +1457,8 @@ export const styles = css`
     line-height: 18px;
   }
   .list[data-tab="manage"] .search,
+  .list[data-tab="notifs"] .search,
+  .list[data-tab="notifs"] .chips,
   .list[data-tab="manage"] .chips {
     display: none;
   }

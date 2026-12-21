@@ -146,3 +146,15 @@ export interface GroupMember {
   memberStatus?: string;
   memberCategory?: string;
 }
+
+export interface NotifRule {
+  id?: string;
+  name: string;
+  enabled: boolean;
+  source: "all" | "bell" | "notify" | "state";
+  contains: string;
+  targets: string[];
+  entity_id: string;
+  to_state: string;
+  message: string;
+}

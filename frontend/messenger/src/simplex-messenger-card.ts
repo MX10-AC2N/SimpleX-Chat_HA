@@ -5,7 +5,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import qrcode from "qrcode-generator";
 import { svg } from "lit";
 import { SimplexApi } from "./api";
-import type { GroupMember, HealthEntry, HealthFolder } from "./types";
+import type { GroupMember, HealthEntry, HealthFolder, NotifRule } from "./types";
 import {
   MAX_REACTIONS_PER_MESSAGE,
   QUICK_REACTIONS,
@@ -52,6 +52,8 @@ const ICONS = {
   link: html`<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" /></svg>`,
   groupAdd: html`<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3 19a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3" /></svg>`,
   chevron: html`<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>`,
+  bell: html`<svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V10a4 4 0 0 0-8 0v4zM10 20a2 2 0 0 0 4 0" /></svg>`,
+  plus: html`<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>`,
   pin: html`<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7" /></svg>`,
   bellOff: html`<svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V10a4 4 0 0 0-6-3.4M8 10v4l-2 3M10 20a2 2 0 0 0 4 0M4 4l16 16" /></svg>`,
   archive: html`<svg viewBox="0 0 24 24"><path d="M4 5h16v4H4zM5 9v10h14V9M10 13h4" /></svg>`,
@@ -97,6 +99,9 @@ export class SimplexMessengerCard extends LitElement {
     _qrEdit: { state: true },
     _health: { state: true },
     _tab: { state: true },
+    _rules: { state: true },
+    _rulesError: { state: true },
+    _ruleEdit: { state: true },
     _groupOpen: { state: true },
     _groupMembers: { state: true },
     _dialog: { state: true },
@@ -125,7 +130,10 @@ export class SimplexMessengerCard extends LitElement {
   private _health: { loading: boolean; error?: string; version?: string; entry?: HealthEntry; cleaning?: boolean } | null = null;
   private _lightbox: string | null = null;
   private _voiceHelp = false;
-  private _tab: "chats" | "manage" = "chats";
+  private _tab: "chats" | "manage" | "notifs" = "chats";
+  private _rules: NotifRule[] | null = null;
+  private _rulesError = "";
+  private _ruleEdit: { rule: NotifRule; busy: boolean; error: string } | null = null;
   private _groupOpen: string | null = null;
   private _groupMembers: Record<string, { loading: boolean; error?: string; list?: GroupMember[] }> = {};
   private _dialog: {
@@ -1191,6 +1199,200 @@ export class SimplexMessengerCard extends LitElement {
     return this._convs.reduce((n, c) => n + (c.muted || c.archived ? 0 : (c.unread_count ?? 0)), 0);
   }
 
+  private _openNotifs(): void {
+    this._tab = "notifs";
+    void this._loadRules();
+    void this._loadConversations();
+  }
+
+  private async _loadRules(): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ rules: NotifRule[] }>({
+        type: "simplex/rules_list",
+        ...(this._config?.entry_id ? { entry_id: this._config.entry_id } : {}),
+      });
+      this._rules = res.rules;
+      this._rulesError = "";
+    } catch (err) {
+      this._rulesError = String((err as Error)?.message ?? err);
+      this._rules ??= [];
+    }
+  }
+
+  private _newRule(source: NotifRule["source"] = "all"): NotifRule {
+    return { name: "", enabled: true, source, contains: "", targets: [], entity_id: "", to_state: "", message: "" };
+  }
+
+  private async _saveRule(): Promise<void> {
+    const e = this._ruleEdit;
+    if (!e) return;
+    const t = this.t;
+    if (!e.rule.targets.length) return void (this._ruleEdit = { ...e, error: t.ruleNeedTarget });
+    if (e.rule.source === "state" && !e.rule.entity_id.trim()) return void (this._ruleEdit = { ...e, error: t.ruleNeedEntity });
+    this._ruleEdit = { ...e, busy: true, error: "" };
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ rules: NotifRule[] }>({
+        type: "simplex/rules_save",
+        rule: e.rule,
+        ...(this._config?.entry_id ? { entry_id: this._config.entry_id } : {}),
+      });
+      this._rules = res.rules;
+      this._ruleEdit = null;
+    } catch (err) {
+      this._ruleEdit = { ...e, busy: false, error: String((err as Error)?.message ?? err) };
+    }
+  }
+
+  private async _toggleRule(rule: NotifRule): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ rules: NotifRule[] }>({
+        type: "simplex/rules_save",
+        rule: { ...rule, enabled: !rule.enabled },
+      });
+      this._rules = res.rules;
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private async _deleteRule(rule: NotifRule): Promise<void> {
+    if (!window.confirm(`${this.t.ruleDeleteConfirm}\n${rule.name}`)) return;
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ rules: NotifRule[] }>({
+        type: "simplex/rules_delete",
+        id: rule.id,
+      });
+      this._rules = res.rules;
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private async _testRule(rule: NotifRule): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ ok: boolean; errors: string[] }>({
+        type: "simplex/rules_test",
+        targets: rule.targets,
+      });
+      if (res.ok) this._notify(this.t.ruleTestOk);
+      else this._notify(`${this.t.ruleTestFail}: ${res.errors.join(" · ")}`, true);
+    } catch (err) {
+      this._notify(`${this.t.ruleTestFail}: ${String((err as Error)?.message ?? err)}`, true);
+    }
+  }
+
+  private _targetName(ref: string): string {
+    return this._convs.find((c) => c.chat_ref === ref)?.name ?? ref;
+  }
+
+  private _ruleSummary(r: NotifRule): string {
+    const t = this.t;
+    const what =
+      r.source === "state"
+        ? t.ruleSummaryState.replace("{e}", r.entity_id).replace("{s}", r.to_state || "*")
+        : { all: t.srcAll, bell: t.srcBell, notify: t.srcNotify, state: "" }[r.source];
+    const filter = r.contains ? ` · « ${r.contains} »` : "";
+    return `${what}${filter}`;
+  }
+
+  private _renderNotifs(): TemplateResult {
+    const t = this.t;
+    const rules = this._rules;
+    return html`<div class="manage">
+      <p class="hint">${t.notifsIntro}</p>
+      <div class="manage-actions">
+        <button class="act" @click=${() => (this._ruleEdit = { rule: { ...this._newRule("all"), name: t.srcAll }, busy: false, error: "" })}>
+          <span class="act-ic">${ICONS.bell}</span><span>${t.notifsAddAll}</span>
+        </button>
+        <button class="act" @click=${() => (this._ruleEdit = { rule: this._newRule("state"), busy: false, error: "" })}>
+          <span class="act-ic">${ICONS.plus}</span><span>${t.notifsAdd}</span>
+        </button>
+      </div>
+      ${this._rulesError ? html`<p class="rec-error">${this._rulesError}</p>` : nothing}
+      ${rules === null
+        ? html`<div class="empty"><span>${t.loading}</span></div>`
+        : rules.length === 0
+          ? html`<div class="empty"><span>${t.notifsEmpty}</span></div>`
+          : rules.map(
+              (r) => html`<div class=${classMap({ rule: true, off: !r.enabled })}>
+                <div class="rule-main">
+                  <div class="rule-name">${r.name}${r.enabled ? nothing : html` <small>(${t.ruleDisabled})</small>`}</div>
+                  <div class="rule-sub">${this._ruleSummary(r)}</div>
+                  <div class="rule-sub">→ ${r.targets.map((x) => this._targetName(x)).join(", ")}</div>
+                </div>
+                <label class="switch" title=${r.enabled ? t.ruleDisabled : ""}>
+                  <input type="checkbox" .checked=${r.enabled} @change=${() => void this._toggleRule(r)} />
+                  <span></span>
+                </label>
+                <div class="rule-actions">
+                  <button class="sheet-btn" @click=${() => void this._testRule(r)}>${t.ruleTest}</button>
+                  <button class="sheet-btn" @click=${() => (this._ruleEdit = { rule: { ...r }, busy: false, error: "" })}>${t.ruleEdit}</button>
+                  <button class="sheet-btn" @click=${() => void this._deleteRule(r)}>${t.ruleDelete}</button>
+                </div>
+              </div>`,
+            )}
+    </div>`;
+  }
+
+  private _renderRuleEdit(): TemplateResult | typeof nothing {
+    const e = this._ruleEdit;
+    if (!e) return nothing;
+    const t = this.t;
+    const r = e.rule;
+    const set = (patch: Partial<NotifRule>) => (this._ruleEdit = { ...e, rule: { ...r, ...patch } });
+    const close = () => (this._ruleEdit = null);
+    const entities = Object.keys(this.hass?.states ?? {}).sort().slice(0, 4000);
+    const toggleTarget = (ref: string) =>
+      set({ targets: r.targets.includes(ref) ? r.targets.filter((x) => x !== ref) : [...r.targets, ref] });
+    return html`<div class="lightbox" @click=${close}>
+      <form class="sheet" @click=${(ev: Event) => ev.stopPropagation()} @submit=${(ev: Event) => { ev.preventDefault(); void this._saveRule(); }}>
+        <h3>${r.id ? t.ruleEdit : t.notifsAdd}</h3>
+        <label class="lbl">${t.ruleName}
+          <input class="field" type="text" .value=${r.name} @input=${(ev: Event) => set({ name: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <label class="lbl">${t.ruleSource}
+          <select class="field" .value=${r.source} @change=${(ev: Event) => set({ source: (ev.target as HTMLSelectElement).value as NotifRule["source"] })}>
+            <option value="all" ?selected=${r.source === "all"}>${t.srcAll}</option>
+            <option value="bell" ?selected=${r.source === "bell"}>${t.srcBell}</option>
+            <option value="notify" ?selected=${r.source === "notify"}>${t.srcNotify}</option>
+            <option value="state" ?selected=${r.source === "state"}>${t.srcState}</option>
+          </select>
+        </label>
+        ${r.source === "state"
+          ? html`<label class="lbl">${t.ruleEntity}
+                <input class="field" type="text" list="sx-entities" autocapitalize="none" placeholder=${t.ruleEntityPlaceholder} .value=${r.entity_id} @input=${(ev: Event) => set({ entity_id: (ev.target as HTMLInputElement).value })} />
+                <datalist id="sx-entities">${entities.map((x) => html`<option value=${x}></option>`)}</datalist>
+              </label>
+              <label class="lbl">${t.ruleToState}
+                <input class="field" type="text" autocapitalize="none" placeholder=${t.ruleToStatePlaceholder} .value=${r.to_state} @input=${(ev: Event) => set({ to_state: (ev.target as HTMLInputElement).value })} />
+              </label>
+              <label class="lbl">${t.ruleMessage}
+                <input class="field" type="text" placeholder="🏠 {name}: {state}" .value=${r.message} @input=${(ev: Event) => set({ message: (ev.target as HTMLInputElement).value })} />
+                <small>${t.ruleMessageHint}</small>
+              </label>`
+          : nothing}
+        <label class="lbl">${t.ruleContains}
+          <input class="field" type="text" .value=${r.contains} @input=${(ev: Event) => set({ contains: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <div class="lbl">${t.ruleTargets}
+          <div class="targets">
+            ${this._convs.map(
+              (c) => html`<label class="target">
+                <input type="checkbox" .checked=${r.targets.includes(c.chat_ref)} @change=${() => toggleTarget(c.chat_ref)} />
+                <span>${c.type === "group" ? "👥 " : ""}${c.name}</span>
+              </label>`,
+            )}
+          </div>
+        </div>
+        ${e.error ? html`<p class="rec-error">${e.error}</p>` : nothing}
+        <div class="sheet-actions">
+          <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
+          <button type="submit" class="sheet-btn primary" ?disabled=${e.busy}>${e.busy ? "…" : t.save}</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
   private _openManage(): void {
     this._tab = "manage";
     void this._loadConversations();
@@ -1705,6 +1907,11 @@ export class SimplexMessengerCard extends LitElement {
           <button role="tab" aria-selected=${this._tab === "manage"} class=${classMap({ on: this._tab === "manage" })} @click=${() => this._openManage()}>
             ${t.tabManage}
           </button>
+          ${this._isAdmin
+            ? html`<button role="tab" aria-selected=${this._tab === "notifs"} class=${classMap({ on: this._tab === "notifs" })} @click=${() => this._openNotifs()}>
+                ${t.tabNotifs}
+              </button>`
+            : nothing}
         </div>
         ${cfg.show_search !== false
           ? html`<label class="search">
@@ -1735,7 +1942,7 @@ export class SimplexMessengerCard extends LitElement {
         </div>
       </div>
       <div class="rows">
-        ${this._tab === "manage" ? this._renderManage() : this._convsState === "loading"
+        ${this._tab === "notifs" ? this._renderNotifs() : this._tab === "manage" ? this._renderManage() : this._convsState === "loading"
           ? html`<div class="skeleton" aria-label=${t.loading}>
               ${[0, 1, 2, 3, 4].map(
                 () => html`<div class="sk-row"><div class="sk-circle"></div><div><div class="sk-line" style="width:55%"></div><div class="sk-line" style="width:85%"></div></div></div>`,
@@ -2037,6 +2244,7 @@ export class SimplexMessengerCard extends LitElement {
         ${this._renderInvite()}
         ${this._renderDialog()}
         ${this._renderQrEdit()}
+        ${this._renderRuleEdit()}
         ${this._voiceHelp
           ? html`<div class="lightbox" @click=${() => (this._voiceHelp = false)}>
               <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
