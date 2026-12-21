@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.13.0] - 2026-12-21
+
+### Added
+- **Notification rules and a new *Notifications* tab** in the Messenger dashboard (administrators). Choose what goes to which SimpleX chat(s), per rule:
+  - all Home Assistant notifications (sidebar bell + `notify.*` calls), or only the bell, or only `notify.*` calls (mobile app, automations);
+  - or **an entity changing state** (door opened, alarm triggered…), optionally only when it becomes a given state, with an optional message using `{name}`, `{state}`, `{old}`, `{entity_id}`;
+  - optional text filter, several chats per rule, enable/disable switch, edit, delete.
+  - A **Test** button sends a test message to the rule's chats right away and shows the exact error if it fails (bridge down, unknown chat…).
+- WebSocket commands `simplex/rules_list`, `rules_save`, `rules_delete`, `rules_test` (admin). Rules are stored in `.storage/simplex.rules`.
+
+### Changed
+- The former *Configure → Notifications* options step is replaced by the tab. Chats that were selected there are migrated once into a first rule ("Notifications Home Assistant").
+- Delivery is logged (`custom_components.simplex.rules`): a warning with the reason when a rule cannot be delivered.
+
 ## [2.12.4] - 2026-12-19
 
 ### Fixed
