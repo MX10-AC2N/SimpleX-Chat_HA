@@ -72,59 +72,7 @@ class TestAutoMentions(unittest.TestCase):
         self.assertEqual(sent, [("#5", "@Paul hi", None)])
 
 
-class TestMirror(unittest.TestCase):
-    def setUp(self):
-        self.callbacks = []
-        pn = types.ModuleType("homeassistant.components.persistent_notification")
-        pn.async_register_callback = lambda hass, cb: self.callbacks.append(cb) or (lambda: None)
-        comps = sys.modules.setdefault("homeassistant.components", types.ModuleType("homeassistant.components"))
-        comps.persistent_notification = pn
-        sys.modules["homeassistant.components.persistent_notification"] = pn
-
-    def test_disabled_without_targets(self):
-        entry = types.SimpleNamespace(options={}, entry_id="e")
-        self.assertIsNone(asyncio.run(n.async_setup_mirror(object(), entry)))
-
-    def test_added_notification_is_forwarded_once_and_own_ones_are_skipped(self):
-        from custom_components.simplex.const import DOMAIN
-        from custom_components.simplex.targets import SimplexTargetRegistry
-
-        client = FakeClient()
-        registry = SimplexTargetRegistry({"alice": {"chat_ref": "@1", "name": "Alice", "type": "contact"}})
-        tasks = []
-        listeners = []
-        hass = types.SimpleNamespace(
-            data={DOMAIN: {"e": {"client": client, "registry": registry}}},
-            async_create_task=lambda coro: tasks.append(coro),
-            bus=types.SimpleNamespace(async_listen=lambda name, cb: listeners.append((name, cb)) or (lambda: None)),
-        )
-        entry = types.SimpleNamespace(options={"mirror_targets": ["alice", "ghost"]}, entry_id="e")
-
-        async def go():
-            unsub = await n.async_setup_mirror(hass, entry)
-            self.assertTrue(callable(unsub))
-            cb = self.callbacks[0]
-            cb(types.SimpleNamespace(value="current"), {"a": {"message": "old"}})
-            cb(types.SimpleNamespace(value="updated"), {"a": {"message": "upd"}})
-            cb(types.SimpleNamespace(value="added"), {"simplex_error": {"message": "own"}})
-            cb(types.SimpleNamespace(value="added"), {"b": {"title": "Alarm", "message": "Smoke"}})
-            self.assertEqual(listeners[0][0], "call_service")
-            ev = lambda dom, svc, data: types.SimpleNamespace(data={"domain": dom, "service": svc, "service_data": data})
-            listeners[0][1](ev("notify", "mobile_app_pixel", {"title": "Porte", "message": "Ouverte"}))
-            listeners[0][1](ev("notify", "mobile_app_pixel", {"message": "clear_notification"}))
-            for t in tasks:
-                await t
-
-        asyncio.run(go())
-        self.assertEqual(
-            client.sent,
-            [
-                ("@1", "🔔 upd", None),  # same id re-created: HA reports "updated"
-                ("@1", "🔔 *Alarm*\nSmoke", None),
-                ("@1", "🔔 *Porte*\nOuverte", None),
-            ],
-        )
-
+class TestServiceNotification(unittest.TestCase):
     def test_service_notification_filters(self):
         f = n.service_notification
         self.assertEqual(f("notify", "notify", {"message": "Hi"}), "🔔 Hi")

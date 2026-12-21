@@ -33,7 +33,7 @@ class TestOptionsStrings(unittest.TestCase):
             menus.setdefault("init", re.findall(r'"(\w+)"', opts))
         self.assertIn("contacts", menus)
         self.assertIn("groups", menus)
-        self.assertEqual(set(menus["init"]), {"contacts", "groups", "notifications", "install_dashboard", "settings"})
+        self.assertEqual(set(menus["init"]), {"contacts", "groups", "install_dashboard", "settings"})
         steps = set(re.findall(r'step_id="(\w+)"', src))
         for f in FILES:
             opt = json.loads((ROOT / f).read_text("utf-8"))["options"]["step"]
