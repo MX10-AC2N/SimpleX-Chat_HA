@@ -9,7 +9,11 @@ Sources
 * `all`    — every Home Assistant notification: the sidebar bell **and** `notify.*` calls
 * `bell`   — the sidebar bell only (`persistent_notification`, repairs…)
 * `notify` — calls to `notify.*` services (mobile app, automations…) only
-* `state`  — an entity changing state (door opened, alarm triggered…)
+* `state`  — an entity changing state (door opened, alarm triggered…), or a numeric
+  entity crossing a threshold (outside temperature below -6 °C)
+
+The same store also keeps the *commands* (`/stop_chauffage` → a Home Assistant
+service), see `commands.py`.
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ DATA_KEY = f"{DOMAIN}_rules"
 
 SOURCES = ("all", "bell", "notify", "state")
 MAX_RULES = 50
+MAX_COMMANDS = 30
 MAX_TEXT = 500
 _CHAT_REF = re.compile(r"^[@#]\d+$")
 _IGNORED_STATES = {"unknown", "unavailable", ""}
@@ -59,6 +64,8 @@ def clean_rule(raw: dict[str, Any], rule_id: str | None = None) -> dict[str, Any
         "entity_id": "",
         "to_state": "",
         "message": "",
+        "mode": "change",
+        "threshold": None,
     }
     if source == "state":
         entity = str(raw.get("entity_id") or "").strip().lower()
@@ -67,6 +74,15 @@ def clean_rule(raw: dict[str, Any], rule_id: str | None = None) -> dict[str, Any
         rule["entity_id"] = entity
         rule["to_state"] = str(raw.get("to_state") or "").strip()[:80]
         rule["message"] = str(raw.get("message") or "").strip()[:MAX_TEXT]
+        mode = str(raw.get("mode") or "change")
+        if mode not in ("change", "below", "above"):
+            raise ValueError(f"unknown mode: {mode}")
+        rule["mode"] = mode
+        if mode != "change":
+            try:
+                rule["threshold"] = float(str(raw.get("threshold")).replace(",", "."))
+            except (TypeError, ValueError):
+                raise ValueError("enter a number for the threshold") from None
     return rule
 
 
@@ -98,17 +114,41 @@ def state_text(
         return None
     if new is None or new in _IGNORED_STATES or new == old:
         return None
-    to_state = rule.get("to_state")
-    if to_state and str(new).lower() != to_state.lower():
-        return None
+    mode = rule.get("mode") or "change"
+    if mode == "change":
+        to_state = rule.get("to_state")
+        if to_state and str(new).lower() != to_state.lower():
+            return None
+    else:
+        # Threshold: fire once when the value *crosses* it, not at every update.
+        limit = rule.get("threshold")
+        value, before = _number(new), _number(old)
+        if limit is None or value is None:
+            return None
+        beyond = (lambda v: v < limit) if mode == "below" else (lambda v: v > limit)
+        if not beyond(value) or (before is not None and beyond(before)):
+            return None
     template = rule.get("message") or DEFAULT_STATE_TEXT
-    values = {"name": name, "entity_id": entity_id, "state": new, "old": old if old is not None else ""}
+    values = {
+        "name": name,
+        "entity_id": entity_id,
+        "state": new,
+        "old": old if old is not None else "",
+        "threshold": rule.get("threshold") if rule.get("threshold") is not None else "",
+    }
     try:
         text = template.format_map(_Safe(values))
     except (ValueError, IndexError):
         text = template
     text = text[:4000]
     return text if matches_text(rule, text) else None
+
+
+def _number(value: Any) -> float | None:
+    try:
+        return float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
 
 
 class _Safe(dict):
@@ -134,11 +174,43 @@ class RulesStore:
     def rules(self, entry_id: str) -> list[dict[str, Any]]:
         return list((self._data.get(entry_id) or {}).get("rules") or [])
 
+    def commands(self, entry_id: str) -> list[dict[str, Any]]:
+        return list((self._data.get(entry_id) or {}).get("commands") or [])
+
+    async def async_set_commands(self, entry_id: str, commands: list[dict[str, Any]]) -> None:
+        entry = dict(self._data.get(entry_id) or {})
+        entry["commands"] = commands[:MAX_COMMANDS]
+        entry.setdefault("rules", [])
+        self._data[entry_id] = entry
+        await self._save()
+
+    async def async_upsert_command(self, entry_id: str, raw: dict[str, Any]) -> dict[str, Any]:
+        from .commands import clean_command  # noqa: PLC0415
+
+        cmds = self.commands(entry_id)
+        existing_id = raw.get("id")
+        cmd = clean_command(raw, existing_id if any(c["id"] == existing_id for c in cmds) else None)
+        if any(c["id"] != cmd["id"] and c["command"] == cmd["command"] for c in cmds):
+            raise ValueError(f"/{cmd['command']} already exists")
+        if any(c["id"] == cmd["id"] for c in cmds):
+            cmds = [cmd if c["id"] == cmd["id"] else c for c in cmds]
+        else:
+            if len(cmds) >= MAX_COMMANDS:
+                raise ValueError("too many commands")
+            cmds.append(cmd)
+        await self.async_set_commands(entry_id, cmds)
+        return cmd
+
+    async def async_delete_command(self, entry_id: str, command_id: str) -> None:
+        await self.async_set_commands(entry_id, [c for c in self.commands(entry_id) if c["id"] != command_id])
+
     def migrated(self, entry_id: str) -> bool:
         return bool((self._data.get(entry_id) or {}).get("migrated"))
 
     async def async_set(self, entry_id: str, rules: list[dict[str, Any]], *, migrated: bool = True) -> None:
-        self._data[entry_id] = {"rules": rules[:MAX_RULES], "migrated": migrated}
+        entry = dict(self._data.get(entry_id) or {})
+        entry.update({"rules": rules[:MAX_RULES], "migrated": migrated})
+        self._data[entry_id] = entry
         await self._save()
 
     async def async_upsert(self, entry_id: str, raw: dict[str, Any]) -> dict[str, Any]:
@@ -251,11 +323,16 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
         for rule in rules:
             _fire(rule, entity_id, state_text(rule, entity_id, old.state if old else None, new.state if new else None, name))
 
-    _LOGGER.info("Notification rules active (%d rule(s))", len(store.rules(eid)))
+    from .commands import async_setup_commands  # noqa: PLC0415
+
+    _LOGGER.info(
+        "Notification rules active (%d rule(s), %d command(s))", len(store.rules(eid)), len(store.commands(eid))
+    )
     unsubs = [
         pn.async_register_callback(hass, _on_bell),
         hass.bus.async_listen("call_service", _on_service),
         hass.bus.async_listen("state_changed", _on_state),
+        async_setup_commands(hass, entry, store),
     ]
 
     def _unsub() -> None:

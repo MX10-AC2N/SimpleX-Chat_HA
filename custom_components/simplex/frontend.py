@@ -11,6 +11,7 @@ caller falls back to handing the YAML to the user.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -218,3 +219,59 @@ async def async_register_cards(hass: Any, domain_data: dict[str, Any]) -> list[s
         add_extra_js_url(hass, url)
     domain_data[_FLAG] = True
     return urls
+
+
+DASHBOARD_STATE_KEY = "simplex.dashboard"
+
+
+def _digest(config: Any) -> str:
+    return hashlib.sha1(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()
+
+
+async def async_ensure_dashboard(hass: Any, name: str = "simplex_messenger") -> str:
+    """Install the Messenger dashboard on first run and keep it current afterwards.
+
+    * first run: the dashboard is created;
+    * after an update: replaced by the shipped version **only if you never edited it**
+      (its content still matches what was installed before), so your own changes are kept;
+    * if you deleted it on purpose, it is not recreated.
+
+    Returns what happened: "created", "updated", "unchanged", "kept", "removed" or "skipped".
+    """
+    from homeassistant.helpers.storage import Store
+
+    store = Store(hass, 1, DASHBOARD_STATE_KEY)
+    state = await store.async_load() or {}
+    url_path = default_url_path(name)
+    shipped = await hass.async_add_executor_job(load_dashboard, name)
+    shipped = rewrite_navigation(shipped, url_path)
+    digest = _digest(shipped)
+    lovelace = _lovelace(hass)
+    existing = lovelace.dashboards.get(url_path)
+
+    if existing is None:
+        if state.get("installed"):
+            return "removed"  # deleted on purpose: respect it
+        await async_install_dashboard(hass, name, url_path)
+        await store.async_save({"installed": True, "digest": digest})
+        return "created"
+
+    if getattr(existing, "mode", "storage") != "storage":
+        return "skipped"
+    if state.get("digest") == digest:
+        return "unchanged"
+    try:
+        current = await existing.async_load(False)
+    except Exception:  # noqa: BLE001
+        current = None
+    if current is not None and _digest(current) == digest:  # already up to date (e.g. installed by hand)
+        await store.async_save({"installed": True, "digest": digest})
+        return "unchanged"
+    # Replace only a dashboard still identical to what this integration installed before.
+    unmodified = current is not None and bool(state.get("digest")) and _digest(current) == state["digest"]
+    if not unmodified:
+        _LOGGER.info("The SimpleX dashboard was customised: left as it is")
+        return "kept"
+    await existing.async_save(shipped)
+    await store.async_save({"installed": True, "digest": digest})
+    return "updated"

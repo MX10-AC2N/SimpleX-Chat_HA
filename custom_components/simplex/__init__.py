@@ -63,6 +63,7 @@ from .const import (
 )
 from .frontend import (
     DashboardInstallError,
+    async_ensure_dashboard,
     async_install_dashboard,
     async_register_cards,
     available_dashboards,
@@ -221,6 +222,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_on_unload(unsub_cleanup)
 
     entry.async_on_unload(await async_setup_rules(hass, entry))
+
+    async def _ensure_dashboard(_hass: HomeAssistant) -> None:
+        try:
+            result = await async_ensure_dashboard(hass)
+            _LOGGER.debug("SimpleX dashboard: %s", result)
+        except Exception:  # noqa: BLE001 - never block the integration
+            _LOGGER.warning("Could not install/update the SimpleX dashboard automatically", exc_info=True)
+
+    from homeassistant.helpers.start import async_at_started
+
+    if (unsub_started := async_at_started(hass, _ensure_dashboard)) is not None:
+        entry.async_on_unload(unsub_started)
 
     # Register the LLM / Assist tool for this entry. The `llm` helper has no
     # unregister API, so a reload (which tears down and re-runs this
