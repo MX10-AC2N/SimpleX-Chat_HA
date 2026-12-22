@@ -248,6 +248,7 @@ def install() -> None:
             _Store._mem[self.key] = data
 
     _module("homeassistant.helpers.storage", Store=_Store)
+    _module("homeassistant.helpers.start", async_at_started=lambda hass, cb: (lambda: None))
 
     class DeviceEntryType(Enum):
         SERVICE = "service"

@@ -24,9 +24,13 @@ from custom_components.simplex.frontend import (  # noqa: E402
 
 
 class _Dash:
-    def __init__(self, mode="storage"):
+    def __init__(self, mode="storage", config=None):
         self.mode = mode
         self.saved = None
+        self.config = config
+
+    async def async_load(self, force):
+        return self.config
 
     async def async_save(self, config):
         self.saved = config
@@ -62,6 +66,46 @@ class _Hass:
 
 def run(coro):
     return asyncio.run(coro)
+
+
+class TestEnsureDashboard(unittest.TestCase):
+    def setUp(self):
+        from homeassistant.helpers.storage import Store
+
+        Store._mem.clear()
+
+    def test_created_once_then_unchanged_then_respects_removal(self):
+        h = _Hass()
+        self.assertEqual(run(frontend.async_ensure_dashboard(h)), "created")
+        self.assertIn("simplex-messenger", h.dashboards)
+        h.dashboards["simplex-messenger"].config = h.dashboards["simplex-messenger"].saved
+        self.assertEqual(run(frontend.async_ensure_dashboard(h)), "unchanged")
+        del h.dashboards["simplex-messenger"]
+        self.assertEqual(run(frontend.async_ensure_dashboard(h)), "removed")
+        self.assertEqual(h.created.__len__(), 1)
+
+    def test_update_only_when_not_customised(self):
+        from homeassistant.helpers.storage import Store
+
+        h = _Hass()
+        run(frontend.async_ensure_dashboard(h))
+        d = h.dashboards["simplex-messenger"]
+        shipped = d.saved
+        # a new release ships another config: stored digest is now stale
+        Store._mem["simplex.dashboard"]["digest"] = frontend._digest({"old": 1})
+        d.config = {"old": 1}  # untouched since the previous install
+        self.assertEqual(run(frontend.async_ensure_dashboard(h)), "updated")
+        self.assertEqual(d.saved, shipped)
+        # customised dashboard is left alone
+        Store._mem["simplex.dashboard"]["digest"] = frontend._digest({"old": 2})
+        d.config = {"mine": True}
+        d.saved = None
+        self.assertEqual(run(frontend.async_ensure_dashboard(h)), "kept")
+        self.assertIsNone(d.saved)
+
+    def test_yaml_mode_is_skipped(self):
+        h = _Hass(existing={"simplex-messenger": _Dash(mode="yaml")})
+        self.assertEqual(run(frontend.async_ensure_dashboard(h)), "skipped")
 
 
 class TestBundle(unittest.TestCase):

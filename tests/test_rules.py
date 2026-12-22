@@ -175,7 +175,7 @@ class TestWs(unittest.TestCase):
         run(ws_api.ws_rules_test(hass, c, {"id": 4, "targets": ["@1"]}))
         self.assertTrue(c.result["ok"])
         self.assertIn("Test", client.sent[0][1])
-        run(ws_api.ws_rules_delete(hass, c, {"id": 5, "id_": 0, "id": rid}))
+        run(ws_api.ws_rules_delete(hass, c, {"id": 5, "rule_id": rid}))
         self.assertEqual(c.result["rules"], [])
 
     def test_admin_only(self):
