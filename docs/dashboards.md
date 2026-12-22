@@ -127,3 +127,7 @@ The *Manage* tab (next to *Chats*) gathers what used to require the integration 
 | Groups | members and roles; for administrators: change role, remove a member, add one of your contacts, rename (one word), leave |
 
 Management actions need an administrator account and the group services (`simplex.*_group_*`); the bot must be an owner or admin of the group for member changes.
+
+## Automatic installation (2.13.1)
+
+The *SimpleX* dashboard is created by the integration at first start and refreshed after updates when you did not modify it. If you edited it, your version is kept; to get the shipped one back, use the `simplex.install_dashboard` service with `overwrite: true`. If you delete the dashboard, it is not recreated. After an update, restart Home Assistant fully and reload the page (in the mobile app: *Settings → Companion app → Troubleshooting → Reset frontend cache*).

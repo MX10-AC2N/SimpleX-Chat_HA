@@ -468,3 +468,17 @@ Administrators also get a **Health** section at the bottom of the *Manage* tab (
 | An entity changing state | e.g. `binary_sensor.front_door` becoming `on`, with an optional message such as `🚪 {name} : {state}` |
 
 Each rule can have a text filter (case-insensitive), several chats and an on/off switch. **Test** sends a test message and shows the error if it fails. The chats selected in the old *Configure → Notifications* options were migrated into a first rule.
+
+## Threshold alerts and chat commands (2.14.0)
+
+**Alert on a value** — *Notifications → Alert on a value or state*: pick the entity (e.g. `sensor.temperature_exterieure`), *When the value goes below…* `-6`, a message such as `🥶 Attention grand froid : {state}°C`, and the chats. It fires once per crossing.
+
+**Commands** — *Notifications → New command*:
+
+1. name `stop_chauffage`, action *Turn off*, entity `climate.chauffage`;
+2. reply `🔥 Chauffage arrêté`;
+3. allowed contacts: yours.
+
+Then send `/stop_chauffage` to the bridge from SimpleX; Home Assistant runs `homeassistant.turn_off` and answers. `/aide` lists your commands. For anything else choose *Other service…* and give the service (`climate.set_hvac_mode`) and its data as JSON (`{"hvac_mode": "off"}`).
+
+Only the contacts you tick can use a command, groups never can, and nothing outside your list is executed.
