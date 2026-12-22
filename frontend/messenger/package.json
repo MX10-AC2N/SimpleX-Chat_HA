@@ -1,7 +1,7 @@
 {
   "name": "simplex-messenger",
   "private": true,
-  "version": "2.13.0",
+  "version": "2.14.0",
   "type": "module",
   "description": "Source of custom:simplex-messenger-card. `npm run build` writes the committed bundle into custom_components/simplex/cards/.",
   "scripts": {
