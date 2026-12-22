@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.14.0] - 2026-12-22
+
+### Added
+- **Threshold alerts.** In *Notifications → Alert on a value or state*: send a message when a numeric entity goes **below** or **above** a threshold (e.g. outside temperature below -6 °C → "🥶 Attention grand froid"). It fires once when the value crosses the threshold, not at every update. Message variables: `{name}` `{state}` `{old}` `{entity_id}` `{threshold}`.
+- **Commands from SimpleX.** In *Notifications → New command*: define `/stop_chauffage` (turn off / on / toggle an entity, run a script, activate a scene, or call any service with JSON data), the reply message, and the contacts allowed to use it. `/aide` (or `/help`) lists the commands a contact may use. A **Try** button runs a command from the dashboard.
+  - Safety: only commands you defined, only from the **direct contacts** you allowed (never groups), messages older than 5 minutes are ignored, and unknown or forbidden commands get no answer.
+- WebSocket commands `simplex/commands_list|save|delete|run` (admin).
+
+### Fixed
+- Deleting a notification rule from the dashboard did nothing (the rule id clashed with the WebSocket message id). The commands now use `rule_id` / `command_id`.
+
+## [2.13.1] - 2026-12-22
+
+### Added
+- **The Messenger dashboard is installed and kept up to date automatically.** On first start it is created; after an update it is replaced by the new shipped version **only if you never edited it** (a customised dashboard is left untouched), and it is not recreated if you deleted it on purpose. No more manual *Configure → Install dashboard* step.
+- **Quick menu on each conversation**: right-click (computer) or long-press (phone) on a row to pin, mute, archive or edit its quick replies without opening it.
+
 ## [2.13.0] - 2026-12-21
 
 ### Added
