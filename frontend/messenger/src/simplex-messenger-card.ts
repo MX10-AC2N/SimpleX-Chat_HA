@@ -5,7 +5,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import qrcode from "qrcode-generator";
 import { svg } from "lit";
 import { SimplexApi } from "./api";
-import type { GroupMember, HealthEntry, HealthFolder, NotifRule } from "./types";
+import type { GroupMember, HealthEntry, HealthFolder, NotifRule, ChatCommand } from "./types";
 import {
   MAX_REACTIONS_PER_MESSAGE,
   QUICK_REACTIONS,
@@ -96,12 +96,15 @@ export class SimplexMessengerCard extends LitElement {
     _invite: { state: true },
     _secRec: { state: true },
     _threadMenu: { state: true },
+    _rowMenu: { state: true },
     _qrEdit: { state: true },
     _health: { state: true },
     _tab: { state: true },
     _rules: { state: true },
     _rulesError: { state: true },
     _ruleEdit: { state: true },
+    _cmds: { state: true },
+    _cmdEdit: { state: true },
     _groupOpen: { state: true },
     _groupMembers: { state: true },
     _dialog: { state: true },
@@ -126,6 +129,9 @@ export class SimplexMessengerCard extends LitElement {
   private _selected: string | null = null; // "<alias>:<key>"
   private _menu = false;
   private _threadMenu = false;
+  private _rowMenu: Conversation | null = null;
+  private _pressTimer?: number;
+  private _pressed = false;
   private _qrEdit: { alias: string; text: string; busy: boolean } | null = null;
   private _health: { loading: boolean; error?: string; version?: string; entry?: HealthEntry; cleaning?: boolean } | null = null;
   private _lightbox: string | null = null;
@@ -133,6 +139,8 @@ export class SimplexMessengerCard extends LitElement {
   private _tab: "chats" | "manage" | "notifs" = "chats";
   private _rules: NotifRule[] | null = null;
   private _rulesError = "";
+  private _cmds: ChatCommand[] | null = null;
+  private _cmdEdit: { cmd: ChatCommand; preset: string; busy: boolean; error: string } | null = null;
   private _ruleEdit: { rule: NotifRule; busy: boolean; error: string } | null = null;
   private _groupOpen: string | null = null;
   private _groupMembers: Record<string, { loading: boolean; error?: string; list?: GroupMember[] }> = {};
@@ -1202,6 +1210,7 @@ export class SimplexMessengerCard extends LitElement {
   private _openNotifs(): void {
     this._tab = "notifs";
     void this._loadRules();
+    void this._loadCommands();
     void this._loadConversations();
   }
 
@@ -1220,7 +1229,7 @@ export class SimplexMessengerCard extends LitElement {
   }
 
   private _newRule(source: NotifRule["source"] = "all"): NotifRule {
-    return { name: "", enabled: true, source, contains: "", targets: [], entity_id: "", to_state: "", message: "" };
+    return { name: "", enabled: true, source, contains: "", targets: [], entity_id: "", to_state: "", message: "", mode: "change", threshold: null };
   }
 
   private async _saveRule(): Promise<void> {
@@ -1229,6 +1238,8 @@ export class SimplexMessengerCard extends LitElement {
     const t = this.t;
     if (!e.rule.targets.length) return void (this._ruleEdit = { ...e, error: t.ruleNeedTarget });
     if (e.rule.source === "state" && !e.rule.entity_id.trim()) return void (this._ruleEdit = { ...e, error: t.ruleNeedEntity });
+    if (e.rule.source === "state" && e.rule.mode !== "change" && Number.isNaN(Number(String(e.rule.threshold ?? "").replace(",", "."))))
+      return void (this._ruleEdit = { ...e, error: t.needThreshold });
     this._ruleEdit = { ...e, busy: true, error: "" };
     try {
       const res = await this.hass!.connection.sendMessagePromise<{ rules: NotifRule[] }>({
@@ -1260,7 +1271,7 @@ export class SimplexMessengerCard extends LitElement {
     try {
       const res = await this.hass!.connection.sendMessagePromise<{ rules: NotifRule[] }>({
         type: "simplex/rules_delete",
-        id: rule.id,
+        rule_id: rule.id,
       });
       this._rules = res.rules;
     } catch (err) {
@@ -1289,7 +1300,9 @@ export class SimplexMessengerCard extends LitElement {
     const t = this.t;
     const what =
       r.source === "state"
-        ? t.ruleSummaryState.replace("{e}", r.entity_id).replace("{s}", r.to_state || "*")
+        ? r.mode === "below" || r.mode === "above"
+          ? `${r.entity_id} ${r.mode === "below" ? "<" : ">"} ${r.threshold}`
+          : t.ruleSummaryState.replace("{e}", r.entity_id).replace("{s}", r.to_state || "*")
         : { all: t.srcAll, bell: t.srcBell, notify: t.srcNotify, state: "" }[r.source];
     const filter = r.contains ? ` · « ${r.contains} »` : "";
     return `${what}${filter}`;
@@ -1304,8 +1317,11 @@ export class SimplexMessengerCard extends LitElement {
         <button class="act" @click=${() => (this._ruleEdit = { rule: { ...this._newRule("all"), name: t.srcAll }, busy: false, error: "" })}>
           <span class="act-ic">${ICONS.bell}</span><span>${t.notifsAddAll}</span>
         </button>
-        <button class="act" @click=${() => (this._ruleEdit = { rule: this._newRule("state"), busy: false, error: "" })}>
-          <span class="act-ic">${ICONS.plus}</span><span>${t.notifsAdd}</span>
+        <button class="act" @click=${() => (this._ruleEdit = { rule: { ...this._newRule("state"), mode: "below" }, busy: false, error: "" })}>
+          <span class="act-ic">${ICONS.plus}</span><span>${t.notifsAlert}</span>
+        </button>
+        <button class="act" @click=${() => this._newCommand()}>
+          <span class="act-ic">${ICONS.reply}</span><span>${t.cmdAdd}</span>
         </button>
       </div>
       ${this._rulesError ? html`<p class="rec-error">${this._rulesError}</p>` : nothing}
@@ -1331,6 +1347,167 @@ export class SimplexMessengerCard extends LitElement {
                 </div>
               </div>`,
             )}
+      <div class="section-title">${t.cmdTitle}</div>
+      <p class="hint">${t.cmdIntro}</p>
+      ${this._cmds === null
+        ? nothing
+        : this._cmds.length === 0
+          ? html`<div class="empty"><span>${t.cmdEmpty}</span></div>`
+          : this._cmds.map(
+              (cm) => html`<div class=${classMap({ rule: true, off: !cm.enabled })}>
+                <div class="rule-main">
+                  <div class="rule-name">/${cm.command}${cm.enabled ? nothing : html` <small>(${t.ruleDisabled})</small>`}</div>
+                  <div class="rule-sub">${cm.description || cm.service}</div>
+                  <div class="rule-sub">${cm.service}${cm.entity_id ? ` · ${cm.entity_id}` : ""} → ${cm.allowed.map((x) => this._targetName(x)).join(", ")}</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" .checked=${cm.enabled} @change=${() => void this._saveCommand({ ...cm, enabled: !cm.enabled })} />
+                  <span></span>
+                </label>
+                <div class="rule-actions">
+                  <button class="sheet-btn" @click=${() => void this._runCommand(cm)}>${t.cmdRun}</button>
+                  <button class="sheet-btn" @click=${() => (this._cmdEdit = { cmd: { ...cm }, preset: this._presetOf(cm.service), busy: false, error: "" })}>${t.ruleEdit}</button>
+                  <button class="sheet-btn" @click=${() => void this._deleteCommand(cm)}>${t.ruleDelete}</button>
+                </div>
+              </div>`,
+            )}
+    </div>`;
+  }
+
+  private _newCommand(): void {
+    this._cmdEdit = {
+      cmd: { command: "", description: "", enabled: true, service: "homeassistant.turn_off", entity_id: "", data: "", reply: "", allowed: [] },
+      preset: "homeassistant.turn_off",
+      busy: false,
+      error: "",
+    };
+  }
+
+  private _presetOf(service: string): string {
+    return ["homeassistant.turn_off", "homeassistant.turn_on", "homeassistant.toggle", "script.turn_on", "scene.turn_on"].includes(service) ? service : "other";
+  }
+
+  private async _loadCommands(): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ commands: ChatCommand[] }>({ type: "simplex/commands_list" });
+      this._cmds = res.commands;
+    } catch {
+      this._cmds ??= [];
+    }
+  }
+
+  private async _saveCommand(cmd: ChatCommand): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ commands: ChatCommand[] }>({ type: "simplex/commands_save", command: cmd });
+      this._cmds = res.commands;
+      this._cmdEdit = null;
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err);
+      if (this._cmdEdit) this._cmdEdit = { ...this._cmdEdit, busy: false, error: msg };
+      else this._notify(msg, true);
+    }
+  }
+
+  private async _submitCommand(): Promise<void> {
+    const e = this._cmdEdit;
+    if (!e) return;
+    if (!e.cmd.allowed.length) return void (this._cmdEdit = { ...e, error: this.t.cmdNeedAllowed });
+    if (!e.cmd.service.includes(".")) return void (this._cmdEdit = { ...e, error: this.t.cmdNeedService });
+    this._cmdEdit = { ...e, busy: true, error: "" };
+    await this._saveCommand(e.cmd);
+  }
+
+  private async _deleteCommand(cmd: ChatCommand): Promise<void> {
+    if (!window.confirm(`${this.t.ruleDeleteConfirm}\n/${cmd.command}`)) return;
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ commands: ChatCommand[] }>({ type: "simplex/commands_delete", command_id: cmd.id });
+      this._cmds = res.commands;
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private async _runCommand(cmd: ChatCommand): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ ok: boolean; text: string }>({ type: "simplex/commands_run", command_id: cmd.id });
+      this._notify(res.text, !res.ok);
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private _renderCmdEdit(): TemplateResult | typeof nothing {
+    const e = this._cmdEdit;
+    if (!e) return nothing;
+    const t = this.t;
+    const cmd = e.cmd;
+    const set = (patch: Partial<ChatCommand>) => (this._cmdEdit = { ...e, cmd: { ...cmd, ...patch } });
+    const close = () => (this._cmdEdit = null);
+    const entities = Object.keys(this.hass?.states ?? {}).sort().slice(0, 4000);
+    const services = Object.entries((this.hass as unknown as { services?: Record<string, Record<string, unknown>> })?.services ?? {})
+      .flatMap(([d, s]) => Object.keys(s).map((n) => `${d}.${n}`))
+      .sort();
+    const presets: [string, string][] = [
+      ["homeassistant.turn_off", t.cmdPresetOff],
+      ["homeassistant.turn_on", t.cmdPresetOn],
+      ["homeassistant.toggle", t.cmdPresetToggle],
+      ["script.turn_on", t.cmdPresetScript],
+      ["scene.turn_on", t.cmdPresetScene],
+      ["other", t.cmdPresetOther],
+    ];
+    const contacts = this._convs.filter((c) => c.type === "contact");
+    const toggle = (ref: string) => set({ allowed: cmd.allowed.includes(ref) ? cmd.allowed.filter((x) => x !== ref) : [...cmd.allowed, ref] });
+    return html`<div class="lightbox" @click=${close}>
+      <form class="sheet" @click=${(ev: Event) => ev.stopPropagation()} @submit=${(ev: Event) => { ev.preventDefault(); void this._submitCommand(); }}>
+        <h3>${cmd.id ? t.ruleEdit : t.cmdAdd}</h3>
+        <label class="lbl">${t.cmdName}
+          <input class="field" type="text" autocapitalize="none" placeholder="stop_chauffage" .value=${cmd.command} @input=${(ev: Event) => set({ command: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <label class="lbl">${t.cmdDesc}
+          <input class="field" type="text" .value=${cmd.description} @input=${(ev: Event) => set({ description: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <label class="lbl">${t.cmdAction}
+          <select class="field" .value=${e.preset} @change=${(ev: Event) => {
+            const v = (ev.target as HTMLSelectElement).value;
+            this._cmdEdit = { ...e, preset: v, cmd: { ...cmd, service: v === "other" ? "" : v } };
+          }}>
+            ${presets.map(([v, l]) => html`<option value=${v} ?selected=${e.preset === v}>${l}</option>`)}
+          </select>
+        </label>
+        ${e.preset === "other"
+          ? html`<label class="lbl">${t.cmdService}
+              <input class="field" type="text" list="sx-services" autocapitalize="none" placeholder="climate.set_hvac_mode" .value=${cmd.service} @input=${(ev: Event) => set({ service: (ev.target as HTMLInputElement).value })} />
+              <datalist id="sx-services">${services.map((x) => html`<option value=${x}></option>`)}</datalist>
+            </label>`
+          : nothing}
+        <label class="lbl">${t.cmdEntity}
+          <input class="field" type="text" list="sx-entities2" autocapitalize="none" placeholder="climate.chauffage" .value=${cmd.entity_id} @input=${(ev: Event) => set({ entity_id: (ev.target as HTMLInputElement).value })} />
+          <datalist id="sx-entities2">${entities.map((x) => html`<option value=${x}></option>`)}</datalist>
+        </label>
+        ${e.preset === "other"
+          ? html`<label class="lbl">${t.cmdData}
+              <input class="field" type="text" autocapitalize="none" placeholder='{"hvac_mode": "off"}' .value=${cmd.data} @input=${(ev: Event) => set({ data: (ev.target as HTMLInputElement).value })} />
+            </label>`
+          : nothing}
+        <label class="lbl">${t.cmdReply}
+          <input class="field" type="text" placeholder="✅ ${cmd.command || "…"}" .value=${cmd.reply} @input=${(ev: Event) => set({ reply: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <div class="lbl">${t.cmdAllowed}
+          <div class="targets">
+            ${contacts.map(
+              (c) => html`<label class="target">
+                <input type="checkbox" .checked=${cmd.allowed.includes(c.chat_ref)} @change=${() => toggle(c.chat_ref)} />
+                <span>${c.name}</span>
+              </label>`,
+            )}
+          </div>
+        </div>
+        ${e.error ? html`<p class="rec-error">${e.error}</p>` : nothing}
+        <div class="sheet-actions">
+          <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
+          <button type="submit" class="sheet-btn primary" ?disabled=${e.busy}>${e.busy ? "…" : t.save}</button>
+        </div>
+      </form>
     </div>`;
   }
 
@@ -1359,16 +1536,27 @@ export class SimplexMessengerCard extends LitElement {
           </select>
         </label>
         ${r.source === "state"
-          ? html`<label class="lbl">${t.ruleEntity}
+          ? html`<label class="lbl">${t.modeLabel}
+                <select class="field" .value=${r.mode} @change=${(ev: Event) => set({ mode: (ev.target as HTMLSelectElement).value as NotifRule["mode"], message: r.message })}>
+                  <option value="change" ?selected=${r.mode === "change"}>${t.modeChange}</option>
+                  <option value="below" ?selected=${r.mode === "below"}>${t.modeBelow}</option>
+                  <option value="above" ?selected=${r.mode === "above"}>${t.modeAbove}</option>
+                </select>
+              </label>
+              <label class="lbl">${t.ruleEntity}
                 <input class="field" type="text" list="sx-entities" autocapitalize="none" placeholder=${t.ruleEntityPlaceholder} .value=${r.entity_id} @input=${(ev: Event) => set({ entity_id: (ev.target as HTMLInputElement).value })} />
                 <datalist id="sx-entities">${entities.map((x) => html`<option value=${x}></option>`)}</datalist>
               </label>
-              <label class="lbl">${t.ruleToState}
-                <input class="field" type="text" autocapitalize="none" placeholder=${t.ruleToStatePlaceholder} .value=${r.to_state} @input=${(ev: Event) => set({ to_state: (ev.target as HTMLInputElement).value })} />
-              </label>
+              ${r.mode === "change"
+                ? html`<label class="lbl">${t.ruleToState}
+                    <input class="field" type="text" autocapitalize="none" placeholder=${t.ruleToStatePlaceholder} .value=${r.to_state} @input=${(ev: Event) => set({ to_state: (ev.target as HTMLInputElement).value })} />
+                  </label>`
+                : html`<label class="lbl">${t.threshold}
+                    <input class="field" type="text" inputmode="decimal" placeholder="-6" .value=${String(r.threshold ?? "")} @input=${(ev: Event) => set({ threshold: (ev.target as HTMLInputElement).value })} />
+                  </label>`}
               <label class="lbl">${t.ruleMessage}
-                <input class="field" type="text" placeholder="🏠 {name}: {state}" .value=${r.message} @input=${(ev: Event) => set({ message: (ev.target as HTMLInputElement).value })} />
-                <small>${t.ruleMessageHint}</small>
+                <input class="field" type="text" placeholder=${r.mode === "below" ? t.alertTemplateBelow : r.mode === "above" ? t.alertTemplateAbove : "🏠 {name}: {state}"} .value=${r.message} @input=${(ev: Event) => set({ message: (ev.target as HTMLInputElement).value })} />
+                <small>${t.ruleMessageHint} {threshold}</small>
               </label>`
           : nothing}
         <label class="lbl">${t.ruleContains}
@@ -1495,6 +1683,29 @@ export class SimplexMessengerCard extends LitElement {
                   <button class="act" ?disabled=${h.cleaning} @click=${() => void this._cleanNow()}><span class="act-ic">${ICONS.trash}</span><span>${h.cleaning ? "…" : t.cleanNow}</span></button>
                 </div>`}
       </div>`;
+  }
+
+  private _renderRowMenu(): TemplateResult | typeof nothing {
+    const c = this._rowMenu;
+    if (!c) return nothing;
+    const t = this.t;
+    const close = () => (this._rowMenu = null);
+    const act = (patch: { pinned?: boolean; muted?: boolean; archived?: boolean }) => {
+      this._rowMenu = null;
+      void this._setPref(c, patch);
+    };
+    return html`<div class="lightbox" @click=${close}>
+      <div class="sheet" role="menu" @click=${(e: Event) => e.stopPropagation()}>
+        <h3>${c.name}</h3>
+        <div class="sheet-list">
+          <button role="menuitem" class="sheet-btn" @click=${() => act({ pinned: !c.pinned })}>${ICONS.pin} ${c.pinned ? t.unpin : t.pin}</button>
+          <button role="menuitem" class="sheet-btn" @click=${() => act({ muted: !c.muted })}>${ICONS.bellOff} ${c.muted ? t.unmute : t.mute}</button>
+          <button role="menuitem" class="sheet-btn" @click=${() => act({ archived: !c.archived })}>${ICONS.archive} ${c.archived ? t.unarchive : t.archive}</button>
+          <button role="menuitem" class="sheet-btn" @click=${() => { this._rowMenu = null; this._open(c.alias); this._qrEdit = { alias: c.alias, text: (c.replies ?? []).join("\n"), busy: false }; }}>${ICONS.reply} ${t.quickReplies}</button>
+        </div>
+        <div class="sheet-actions"><button class="sheet-btn" @click=${close}>${t.cancel}</button></div>
+      </div>
+    </div>`;
   }
 
   private _renderQrEdit(): TemplateResult | typeof nothing {
@@ -1856,7 +2067,26 @@ export class SimplexMessengerCard extends LitElement {
     return html`<button
       class=${classMap({ row: true, unread: unread > 0 && !c.muted })}
       aria-current=${this._active === c.alias ? "true" : "false"}
-      @click=${() => this._open(c.alias)}
+      @click=${() => {
+        if (this._pressed) return void (this._pressed = false);
+        this._open(c.alias);
+      }}
+      @contextmenu=${(e: Event) => {
+        e.preventDefault();
+        this._rowMenu = c;
+      }}
+      @touchstart=${() => {
+        this._pressed = false;
+        window.clearTimeout(this._pressTimer);
+        this._pressTimer = window.setTimeout(() => {
+          this._pressed = true;
+          this._rowMenu = c;
+          navigator.vibrate?.(15);
+        }, 520);
+      }}
+      @touchmove=${() => window.clearTimeout(this._pressTimer)}
+      @touchend=${() => window.clearTimeout(this._pressTimer)}
+      @touchcancel=${() => window.clearTimeout(this._pressTimer)}
     >
       ${this._avatar(c.name, c.type === "group")}
       <div class="row-main">
@@ -2244,7 +2474,9 @@ export class SimplexMessengerCard extends LitElement {
         ${this._renderInvite()}
         ${this._renderDialog()}
         ${this._renderQrEdit()}
+        ${this._renderRowMenu()}
         ${this._renderRuleEdit()}
+        ${this._renderCmdEdit()}
         ${this._voiceHelp
           ? html`<div class="lightbox" @click=${() => (this._voiceHelp = false)}>
               <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>

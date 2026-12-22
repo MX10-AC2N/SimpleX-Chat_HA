@@ -157,4 +157,18 @@ export interface NotifRule {
   entity_id: string;
   to_state: string;
   message: string;
+  mode: "change" | "below" | "above";
+  threshold: number | string | null;
+}
+
+export interface ChatCommand {
+  id?: string;
+  command: string;
+  description: string;
+  enabled: boolean;
+  service: string;
+  entity_id: string;
+  data: string;
+  reply: string;
+  allowed: string[];
 }

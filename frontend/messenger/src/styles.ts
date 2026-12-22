@@ -523,6 +523,32 @@ export const styles = css`
     font-size: 14px;
     color: var(--primary-text-color, inherit);
   }
+  .sheet-list {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .sheet-list .sheet-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .sheet-list .sheet-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .row {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
   .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);
