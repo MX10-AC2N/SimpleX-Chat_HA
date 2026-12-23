@@ -36,6 +36,15 @@ import type {
 import "./voice-player";
 
 type Layout = "wide" | "medium" | "narrow";
+interface LogEntry {
+  ts: number;
+  kind: string;
+  label: string;
+  rule: string;
+  outcome: string;
+  ok: boolean | null;
+}
+
 type Filter = "all" | "unread" | "groups" | "archived";
 
 const DEFAULT_CONNECTION = "binary_sensor.simplex_chat_connection";
@@ -105,6 +114,7 @@ export class SimplexMessengerCard extends LitElement {
     _ruleEdit: { state: true },
     _cmds: { state: true },
     _cmdEdit: { state: true },
+    _log: { state: true },
     _groupOpen: { state: true },
     _groupMembers: { state: true },
     _dialog: { state: true },
@@ -140,7 +150,8 @@ export class SimplexMessengerCard extends LitElement {
   private _rules: NotifRule[] | null = null;
   private _rulesError = "";
   private _cmds: ChatCommand[] | null = null;
-  private _cmdEdit: { cmd: ChatCommand; preset: string; busy: boolean; error: string } | null = null;
+  private _cmdEdit: { cmd: ChatCommand; q: string; touched: boolean; advanced: boolean; busy: boolean; error: string } | null = null;
+  private _log: LogEntry[] = [];
   private _ruleEdit: { rule: NotifRule; busy: boolean; error: string } | null = null;
   private _groupOpen: string | null = null;
   private _groupMembers: Record<string, { loading: boolean; error?: string; list?: GroupMember[] }> = {};
@@ -1211,6 +1222,7 @@ export class SimplexMessengerCard extends LitElement {
     this._tab = "notifs";
     void this._loadRules();
     void this._loadCommands();
+    void this._loadLog();
     void this._loadConversations();
   }
 
@@ -1366,25 +1378,120 @@ export class SimplexMessengerCard extends LitElement {
                 </label>
                 <div class="rule-actions">
                   <button class="sheet-btn" @click=${() => void this._runCommand(cm)}>${t.cmdRun}</button>
-                  <button class="sheet-btn" @click=${() => (this._cmdEdit = { cmd: { ...cm }, preset: this._presetOf(cm.service), busy: false, error: "" })}>${t.ruleEdit}</button>
+                  <button class="sheet-btn" @click=${() => (this._cmdEdit = { cmd: { ...cm }, q: "", touched: true, advanced: !this._actionsFor(cm.entity_id).some((a) => a.service === cm.service) || !!cm.data, busy: false, error: "" })}>${t.ruleEdit}</button>
                   <button class="sheet-btn" @click=${() => void this._deleteCommand(cm)}>${t.ruleDelete}</button>
                 </div>
               </div>`,
             )}
+      ${this._renderLog()}
     </div>`;
   }
 
   private _newCommand(): void {
+    const contacts = this._convs.filter((x) => x.type === "contact");
     this._cmdEdit = {
-      cmd: { command: "", description: "", enabled: true, service: "homeassistant.turn_off", entity_id: "", data: "", reply: "", allowed: [] },
-      preset: "homeassistant.turn_off",
+      cmd: { command: "", description: "", enabled: true, service: "", entity_id: "", data: "", reply: "", allowed: contacts.length === 1 ? [contacts[0].chat_ref] : [] },
+      q: "",
+      touched: false,
+      advanced: false,
       busy: false,
       error: "",
     };
   }
 
-  private _presetOf(service: string): string {
-    return ["homeassistant.turn_off", "homeassistant.turn_on", "homeassistant.toggle", "script.turn_on", "scene.turn_on"].includes(service) ? service : "other";
+  private get _fr(): boolean {
+    return (this._lang ?? "").startsWith("fr");
+  }
+
+  /** Actions offered for an entity, according to its domain. */
+  private _actionsFor(entityId: string): { service: string; label: string; word: string }[] {
+    const d = entityId.split(".")[0];
+    const fr = this._fr;
+    const A = (service: string, f: string, e: string, wf: string, we: string) => ({ service, label: fr ? f : e, word: fr ? wf : we });
+    const onoff = (dom: string) => [
+      A(`${dom}.turn_off`, "Éteindre", "Turn off", "eteindre", "turn_off"),
+      A(`${dom}.turn_on`, "Allumer", "Turn on", "allumer", "turn_on"),
+      A(`${dom}.toggle`, "Basculer", "Toggle", "basculer", "toggle"),
+    ];
+    switch (d) {
+      case "light": case "switch": case "fan": case "input_boolean": case "humidifier": case "siren":
+        return onoff(d);
+      case "climate":
+        return [A("climate.turn_off", "Éteindre", "Turn off", "eteindre", "turn_off"), A("climate.turn_on", "Allumer", "Turn on", "allumer", "turn_on")];
+      case "cover":
+        return [A("cover.open_cover", "Ouvrir", "Open", "ouvrir", "open"), A("cover.close_cover", "Fermer", "Close", "fermer", "close"), A("cover.stop_cover", "Arrêter", "Stop", "arreter", "stop")];
+      case "lock":
+        return [A("lock.lock", "Verrouiller", "Lock", "verrouiller", "lock"), A("lock.unlock", "Déverrouiller", "Unlock", "deverrouiller", "unlock")];
+      case "script":
+        return [A("script.turn_on", "Lancer", "Run", "lancer", "run")];
+      case "scene":
+        return [A("scene.turn_on", "Activer", "Activate", "activer", "activate")];
+      case "automation":
+        return [A("automation.trigger", "Déclencher", "Trigger", "declencher", "trigger"), A("automation.turn_off", "Désactiver", "Disable", "desactiver", "disable"), A("automation.turn_on", "Activer", "Enable", "activer", "enable")];
+      case "button": case "input_button":
+        return [A(`${d}.press`, "Appuyer", "Press", "appuyer", "press")];
+      case "media_player":
+        return [A("media_player.media_pause", "Pause", "Pause", "pause", "pause"), A("media_player.media_play", "Lecture", "Play", "lecture", "play"), A("media_player.media_stop", "Arrêter", "Stop", "arreter", "stop"), A("media_player.turn_off", "Éteindre", "Turn off", "eteindre", "turn_off")];
+      case "vacuum":
+        return [A("vacuum.start", "Démarrer", "Start", "demarrer", "start"), A("vacuum.return_to_base", "Retour à la base", "Return to base", "retour_base", "return_to_base"), A("vacuum.stop", "Arrêter", "Stop", "arreter", "stop")];
+      case "alarm_control_panel":
+        return [A("alarm_control_panel.alarm_arm_away", "Armer (absent)", "Arm away", "armer_absent", "arm_away"), A("alarm_control_panel.alarm_arm_home", "Armer (présent)", "Arm home", "armer_present", "arm_home")];
+      default:
+        return d ? onoff("homeassistant") : [];
+    }
+  }
+
+  private _slug(text: string): string {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+  }
+
+  private _entityName(entityId: string): string {
+    const st = (this.hass?.states as Record<string, { attributes?: Record<string, unknown> }> | undefined)?.[entityId];
+    return (st?.attributes?.friendly_name as string | undefined) ?? entityId;
+  }
+
+  /** Pick an entity: selects the first action and suggests a command name. */
+  private _pickEntity(entityId: string): void {
+    const e = this._cmdEdit;
+    if (!e) return;
+    const first = this._actionsFor(entityId)[0];
+    const cmd = { ...e.cmd, entity_id: entityId, service: first?.service ?? e.cmd.service };
+    if (!e.touched && first) cmd.command = this._slug(`${first.word}_${this._entityName(entityId)}`);
+    this._cmdEdit = { ...e, cmd, q: "" };
+  }
+
+  private _pickAction(service: string): void {
+    const e = this._cmdEdit;
+    if (!e) return;
+    const act = this._actionsFor(e.cmd.entity_id).find((a) => a.service === service);
+    const cmd = { ...e.cmd, service };
+    if (!e.touched && act) cmd.command = this._slug(`${act.word}_${this._entityName(e.cmd.entity_id)}`);
+    this._cmdEdit = { ...e, cmd };
+  }
+
+  private async _loadLog(): Promise<void> {
+    try {
+      this._log = (await this.hass!.connection.sendMessagePromise<{ log: LogEntry[] }>({ type: "simplex/rules_log" })).log;
+    } catch {
+      /* the log is only a help */
+    }
+  }
+
+  private _renderLog(): TemplateResult {
+    const t = this.t;
+    return html`<div class="section-title">${t.logTitle}</div>
+      <p class="hint">${t.logIntro}</p>
+      <div class="manage-actions"><button class="act" @click=${() => void this._loadLog()}><span class="act-ic">${ICONS.chevron}</span><span>${t.logRefresh}</span></button></div>
+      ${this._log.length === 0
+        ? html`<div class="empty"><span>${t.logEmpty}</span></div>`
+        : html`<div class="health">
+            ${this._log.slice(0, 15).map(
+              (l) => html`<div class="health-line">
+                <span>${new Date(l.ts * 1000).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${l.label}</span>
+                <span class=${classMap({ ok: l.ok === true, bad: l.ok === false })}>${l.rule ? `${l.rule} · ` : ""}${l.outcome === "sent" ? t.logSent : l.outcome === "no rule matches" ? t.logNoRule : l.outcome}</span>
+              </div>`,
+            )}
+          </div>`}`;
   }
 
   private async _loadCommands(): Promise<void> {
@@ -1411,8 +1518,9 @@ export class SimplexMessengerCard extends LitElement {
   private async _submitCommand(): Promise<void> {
     const e = this._cmdEdit;
     if (!e) return;
-    if (!e.cmd.allowed.length) return void (this._cmdEdit = { ...e, error: this.t.cmdNeedAllowed });
     if (!e.cmd.service.includes(".")) return void (this._cmdEdit = { ...e, error: this.t.cmdNeedService });
+    if (!e.cmd.command.trim()) return void (this._cmdEdit = { ...e, error: this.t.cmdNeedName });
+    if (!e.cmd.allowed.length) return void (this._cmdEdit = { ...e, error: this.t.cmdNeedAllowed });
     this._cmdEdit = { ...e, busy: true, error: "" };
     await this._saveCommand(e.cmd);
   }
@@ -1443,54 +1551,46 @@ export class SimplexMessengerCard extends LitElement {
     const cmd = e.cmd;
     const set = (patch: Partial<ChatCommand>) => (this._cmdEdit = { ...e, cmd: { ...cmd, ...patch } });
     const close = () => (this._cmdEdit = null);
-    const entities = Object.keys(this.hass?.states ?? {}).sort().slice(0, 4000);
+    const states = this.hass?.states ?? {};
+    const q = e.q.trim().toLowerCase();
+    const matches = q
+      ? Object.keys(states)
+          .filter((id) => this._actionsFor(id).length > 0 && (id.toLowerCase().includes(q) || this._entityName(id).toLowerCase().includes(q)))
+          .sort((x, y) => this._entityName(x).localeCompare(this._entityName(y)))
+          .slice(0, 8)
+      : [];
+    const actions = this._actionsFor(cmd.entity_id);
     const services = Object.entries((this.hass as unknown as { services?: Record<string, Record<string, unknown>> })?.services ?? {})
       .flatMap(([d, s]) => Object.keys(s).map((n) => `${d}.${n}`))
       .sort();
-    const presets: [string, string][] = [
-      ["homeassistant.turn_off", t.cmdPresetOff],
-      ["homeassistant.turn_on", t.cmdPresetOn],
-      ["homeassistant.toggle", t.cmdPresetToggle],
-      ["script.turn_on", t.cmdPresetScript],
-      ["scene.turn_on", t.cmdPresetScene],
-      ["other", t.cmdPresetOther],
-    ];
     const contacts = this._convs.filter((c) => c.type === "contact");
     const toggle = (ref: string) => set({ allowed: cmd.allowed.includes(ref) ? cmd.allowed.filter((x) => x !== ref) : [...cmd.allowed, ref] });
     return html`<div class="lightbox" @click=${close}>
       <form class="sheet" @click=${(ev: Event) => ev.stopPropagation()} @submit=${(ev: Event) => { ev.preventDefault(); void this._submitCommand(); }}>
         <h3>${cmd.id ? t.ruleEdit : t.cmdAdd}</h3>
-        <label class="lbl">${t.cmdName}
-          <input class="field" type="text" autocapitalize="none" placeholder="stop_chauffage" .value=${cmd.command} @input=${(ev: Event) => set({ command: (ev.target as HTMLInputElement).value })} />
-        </label>
-        <label class="lbl">${t.cmdDesc}
-          <input class="field" type="text" .value=${cmd.description} @input=${(ev: Event) => set({ description: (ev.target as HTMLInputElement).value })} />
-        </label>
-        <label class="lbl">${t.cmdAction}
-          <select class="field" .value=${e.preset} @change=${(ev: Event) => {
-            const v = (ev.target as HTMLSelectElement).value;
-            this._cmdEdit = { ...e, preset: v, cmd: { ...cmd, service: v === "other" ? "" : v } };
-          }}>
-            ${presets.map(([v, l]) => html`<option value=${v} ?selected=${e.preset === v}>${l}</option>`)}
-          </select>
-        </label>
-        ${e.preset === "other"
-          ? html`<label class="lbl">${t.cmdService}
-              <input class="field" type="text" list="sx-services" autocapitalize="none" placeholder="climate.set_hvac_mode" .value=${cmd.service} @input=${(ev: Event) => set({ service: (ev.target as HTMLInputElement).value })} />
-              <datalist id="sx-services">${services.map((x) => html`<option value=${x}></option>`)}</datalist>
+        <div class="lbl">${t.cmdStep1}
+          ${cmd.entity_id
+            ? html`<div class="picked">
+                <span><strong>${this._entityName(cmd.entity_id)}</strong><small>${cmd.entity_id}</small></span>
+                <button type="button" class="sheet-btn" @click=${() => (this._cmdEdit = { ...e, cmd: { ...cmd, entity_id: "" }, q: "" })}>${t.cmdChange}</button>
+              </div>`
+            : html`<input class="field" type="search" autocapitalize="none" placeholder=${t.cmdSearch} .value=${e.q} @input=${(ev: Event) => (this._cmdEdit = { ...e, q: (ev.target as HTMLInputElement).value })} />
+                <div class="picker">
+                  ${matches.map((id) => html`<button type="button" class="pick" @click=${() => this._pickEntity(id)}><strong>${this._entityName(id)}</strong><small>${id}</small></button>`)}
+                  ${q && !matches.length ? html`<small>${t.cmdNoMatch}</small>` : nothing}
+                </div>`}
+        </div>
+        ${cmd.entity_id && actions.length
+          ? html`<label class="lbl">${t.cmdStep2}
+              <select class="field" .value=${cmd.service} @change=${(ev: Event) => this._pickAction((ev.target as HTMLSelectElement).value)}>
+                ${actions.map((a) => html`<option value=${a.service} ?selected=${cmd.service === a.service}>${a.label}</option>`)}
+                ${actions.some((a) => a.service === cmd.service) ? nothing : html`<option value=${cmd.service} selected>${cmd.service}</option>`}
+              </select>
             </label>`
           : nothing}
-        <label class="lbl">${t.cmdEntity}
-          <input class="field" type="text" list="sx-entities2" autocapitalize="none" placeholder="climate.chauffage" .value=${cmd.entity_id} @input=${(ev: Event) => set({ entity_id: (ev.target as HTMLInputElement).value })} />
-          <datalist id="sx-entities2">${entities.map((x) => html`<option value=${x}></option>`)}</datalist>
-        </label>
-        ${e.preset === "other"
-          ? html`<label class="lbl">${t.cmdData}
-              <input class="field" type="text" autocapitalize="none" placeholder='{"hvac_mode": "off"}' .value=${cmd.data} @input=${(ev: Event) => set({ data: (ev.target as HTMLInputElement).value })} />
-            </label>`
-          : nothing}
-        <label class="lbl">${t.cmdReply}
-          <input class="field" type="text" placeholder="✅ ${cmd.command || "…"}" .value=${cmd.reply} @input=${(ev: Event) => set({ reply: (ev.target as HTMLInputElement).value })} />
+        <label class="lbl">${t.cmdStep3}
+          <input class="field" type="text" autocapitalize="none" placeholder="stop_chauffage" .value=${cmd.command} @input=${(ev: Event) => (this._cmdEdit = { ...e, touched: true, cmd: { ...cmd, command: (ev.target as HTMLInputElement).value } })} />
+          <small>${t.cmdNameHint.replace("{c}", cmd.command || "…")}</small>
         </label>
         <div class="lbl">${t.cmdAllowed}
           <div class="targets">
@@ -1502,6 +1602,22 @@ export class SimplexMessengerCard extends LitElement {
             )}
           </div>
         </div>
+        <details class="qr-more" ?open=${e.advanced}>
+          <summary>${t.cmdAdvanced}</summary>
+          <label class="lbl">${t.cmdDesc}
+            <input class="field" type="text" .value=${cmd.description} @input=${(ev: Event) => set({ description: (ev.target as HTMLInputElement).value })} />
+          </label>
+          <label class="lbl">${t.cmdReply}
+            <input class="field" type="text" placeholder="✅ /${cmd.command || "…"}" .value=${cmd.reply} @input=${(ev: Event) => set({ reply: (ev.target as HTMLInputElement).value })} />
+          </label>
+          <label class="lbl">${t.cmdService}
+            <input class="field" type="text" list="sx-services" autocapitalize="none" placeholder="climate.set_hvac_mode" .value=${cmd.service} @input=${(ev: Event) => set({ service: (ev.target as HTMLInputElement).value })} />
+            <datalist id="sx-services">${services.map((x) => html`<option value=${x}></option>`)}</datalist>
+          </label>
+          <label class="lbl">${t.cmdData}
+            <input class="field" type="text" autocapitalize="none" placeholder='{"hvac_mode": "off"}' .value=${cmd.data} @input=${(ev: Event) => set({ data: (ev.target as HTMLInputElement).value })} />
+          </label>
+        </details>
         ${e.error ? html`<p class="rec-error">${e.error}</p>` : nothing}
         <div class="sheet-actions">
           <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
