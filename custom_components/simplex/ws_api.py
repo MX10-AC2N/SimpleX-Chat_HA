@@ -762,6 +762,17 @@ async def ws_commands_run(
     connection.send_result(msg["id"], {"ok": text.startswith("✅") or not text.startswith("❌"), "text": text})
 
 
+@websocket_api.websocket_command({vol.Required("type"): "simplex/rules_log"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rules_log(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """What the notification engine saw recently and what it did with it."""
+    store = await async_get_rules(hass)
+    connection.send_result(msg["id"], {"log": list(store.log)})
+
+
 def async_register(hass: HomeAssistant) -> None:
     """Register this module's websocket commands (idempotent at the caller)."""
     websocket_api.async_register_command(hass, ws_get_history)
@@ -782,3 +793,4 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_commands_save)
     websocket_api.async_register_command(hass, ws_commands_delete)
     websocket_api.async_register_command(hass, ws_commands_run)
+    websocket_api.async_register_command(hass, ws_rules_log)

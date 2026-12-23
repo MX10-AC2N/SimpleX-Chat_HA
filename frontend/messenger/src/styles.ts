@@ -549,6 +549,41 @@ export const styles = css`
     -webkit-user-select: none;
     user-select: none;
   }
+  .picked {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
+    color: var(--primary-text-color, inherit);
+  }
+  .picked span,
+  .pick {
+    display: grid;
+    text-align: left;
+  }
+  .picked small,
+  .pick small {
+    color: var(--sx-muted);
+    font-size: 12px;
+  }
+  .picker {
+    display: grid;
+    gap: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .pick {
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
+    color: var(--primary-text-color, inherit);
+    cursor: pointer;
+    font: inherit;
+  }
   .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);

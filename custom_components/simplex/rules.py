@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import logging
 import re
+import time
+from collections import deque
 import uuid
 from typing import Any, Callable
 
@@ -162,6 +164,13 @@ class RulesStore:
     def __init__(self, hass: HomeAssistant) -> None:
         self._store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._data: dict[str, dict[str, Any]] = {}
+        # Recent activity (not persisted): what the engine saw and what it did.
+        self.log: deque[dict[str, Any]] = deque(maxlen=40)
+
+    def record(self, kind: str, label: str, outcome: str, rule: str = "", ok: bool | None = None) -> dict[str, Any]:
+        entry = {"ts": int(time.time()), "kind": kind, "label": str(label)[:80], "rule": rule, "outcome": outcome, "ok": ok}
+        self.log.appendleft(entry)
+        return entry
 
     async def async_load(self) -> None:
         stored = await self._store.async_load()
@@ -286,16 +295,24 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
     await _migrate_options(hass, entry, store)
     eid = entry.entry_id
 
-    async def _deliver(rule: dict[str, Any], label: str, text: str) -> None:
+    async def _deliver(rule: dict[str, Any], label: str, text: str, entry: dict[str, Any]) -> None:
         errors = await async_send_to_chats(hass, eid, rule["targets"], text)
         if errors:
+            entry.update(outcome="; ".join(errors), ok=False)
             _LOGGER.warning("Rule '%s' (%s) not delivered: %s", rule["name"], label, "; ".join(errors))
         else:
+            entry.update(outcome="sent", ok=True)
             _LOGGER.debug("Rule '%s' delivered (%s)", rule["name"], label)
 
-    def _fire(rule: dict[str, Any], label: str, text: str | None) -> None:
-        if text:
-            hass.async_create_task(_deliver(rule, label, text))
+    def _fire_all(kind: str, label: str, texts: list[tuple[dict[str, Any], str | None]]) -> None:
+        """Deliver every matching rule; log the event even when no rule matched."""
+        matched = [(rule, text) for rule, text in texts if text]
+        if not matched:
+            store.record(kind, label, "no rule matches", ok=None)
+            return
+        for rule, text in matched:
+            entry = store.record(kind, label, "sending…", rule["name"])
+            hass.async_create_task(_deliver(rule, label, text, entry))
 
     def _on_bell(update_type: Any, notifications: dict[str, dict[str, Any]]) -> None:
         # "updated" matters: a notification re-created with the same id is an update.
@@ -304,13 +321,18 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
         for nid, data in notifications.items():
             if str(nid).startswith(DOMAIN):  # never forward our own (a down bridge would loop)
                 continue
-            for rule in store.rules(eid):
-                _fire(rule, f"bell {nid}", bell_text(rule, data))
+            _fire_all("bell", str(nid), [(rule, bell_text(rule, data)) for rule in store.rules(eid)])
 
     def _on_service(event: Any) -> None:
         d = event.data
-        for rule in store.rules(eid):
-            _fire(rule, f"notify.{d.get('service')}", service_text(rule, d.get("domain", ""), d.get("service", ""), d.get("service_data") or {}))
+        if d.get("domain") != "notify" or str(d.get("service", "")).startswith(DOMAIN):
+            return
+        data = d.get("service_data") or {}
+        _fire_all(
+            "notify",
+            f"notify.{d.get('service')}",
+            [(rule, service_text(rule, "notify", d.get("service", ""), data)) for rule in store.rules(eid)],
+        )
 
     def _on_state(event: Any) -> None:
         d = event.data
@@ -320,8 +342,11 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
             return
         old, new = d.get("old_state"), d.get("new_state")
         name = (new.attributes.get("friendly_name") if new is not None else None) or entity_id
-        for rule in rules:
-            _fire(rule, entity_id, state_text(rule, entity_id, old.state if old else None, new.state if new else None, name))
+        _fire_all(
+            "state",
+            entity_id,
+            [(rule, state_text(rule, entity_id, old.state if old else None, new.state if new else None, name)) for rule in rules],
+        )
 
     from .commands import async_setup_commands  # noqa: PLC0415
 

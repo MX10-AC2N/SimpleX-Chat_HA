@@ -129,6 +129,25 @@ class TestEngine(unittest.TestCase):
             [("@1", "🔔 upd"), ("@1", "🔔 *T*\nM"), ("@1", "🏠 Porte: on")],
         )
 
+    def test_activity_log(self):
+        client = FakeClient()
+        hass = self._hass(client)
+        entry = types.SimpleNamespace(options={"mirror_targets": ["alice"]}, entry_id="e")
+
+        async def go():
+            await r.async_setup_rules(hass, entry)
+            store = await r.async_get_rules(hass)
+            self.cbs[0](types.SimpleNamespace(value="added"), {"n1": {"message": "hello"}})
+            await store.async_set("e", [], migrated=True)  # no rule left
+            self.cbs[0](types.SimpleNamespace(value="added"), {"n2": {"message": "bye"}})
+            for t in self.tasks:
+                await t
+            return list(store.log)
+
+        log = asyncio.run(go())
+        self.assertEqual([(e["label"], e["outcome"]) for e in log], [("n2", "no rule matches"), ("n1", "sent")])
+        self.assertTrue(log[1]["ok"])
+
     def test_migration_runs_once(self):
         hass = self._hass(FakeClient())
         entry = types.SimpleNamespace(options={"mirror_targets": ["alice"]}, entry_id="e")

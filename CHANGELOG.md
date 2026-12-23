@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.14.1] - 2026-12-23
+
+### Added
+- **Recent activity** (bottom of the *Notifications* tab): the last events the integration received from Home Assistant (sidebar bell, `notify.*` calls, watched entities) and what was done with each: sent, failed (with the reason) or *no rule matches*. It answers "why did this notification not reach SimpleX?". WebSocket command `simplex/rules_log` (admin).
+
+### Changed
+- **Creating a command is now a 3-step guided form.** Search the entity by name (no more typing ids), pick an action suited to its type (light: turn off/on/toggle; heating: turn off/on; shutter: open/close/stop; lock; script; scene; automation; media player; vacuum; alarm…), and the command name is suggested for you (`eteindre_chauffage`). Reply, description, custom service and JSON data moved under *Advanced*. If there is a single contact, it is preselected.
+
 ## [2.14.0] - 2026-12-22
 
 ### Added
