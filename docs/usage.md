@@ -482,3 +482,9 @@ Each rule can have a text filter (case-insensitive), several chats and an on/off
 Then send `/stop_chauffage` to the bridge from SimpleX; Home Assistant runs `homeassistant.turn_off` and answers. `/aide` lists your commands. For anything else choose *Other service…* and give the service (`climate.set_hvac_mode`) and its data as JSON (`{"hvac_mode": "off"}`).
 
 Only the contacts you tick can use a command, groups never can, and nothing outside your list is executed.
+
+## Recent activity and the command wizard (2.14.1)
+
+*Notifications → Recent activity* lists what Home Assistant handed to the integration and the outcome. If a notification you see in Home Assistant is **not** in this list, it is not a notification the integration can observe (for example a device-discovery card or a Repairs item, which are not persistent notifications): use an *Alert on a value or state* rule on the matching entity (e.g. an `update.*` entity) instead. If it is listed as *no rule matches*, check the rule's source and text filter; if it is listed with an error, the message explains why the delivery failed.
+
+*New command* is now: 1) search the entity, 2) pick the action, 3) confirm the suggested name, tick the contact, save.
