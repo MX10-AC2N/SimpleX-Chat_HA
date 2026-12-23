@@ -106,6 +106,7 @@ export class SimplexMessengerCard extends LitElement {
     _secRec: { state: true },
     _threadMenu: { state: true },
     _rowMenu: { state: true },
+    _contactSheet: { state: true },
     _qrEdit: { state: true },
     _health: { state: true },
     _tab: { state: true },
@@ -140,6 +141,7 @@ export class SimplexMessengerCard extends LitElement {
   private _menu = false;
   private _threadMenu = false;
   private _rowMenu: Conversation | null = null;
+  private _contactSheet: Conversation | null = null;
   private _pressTimer?: number;
   private _pressed = false;
   private _qrEdit: { alias: string; text: string; busy: boolean } | null = null;
@@ -1801,6 +1803,49 @@ export class SimplexMessengerCard extends LitElement {
       </div>`;
   }
 
+  private _openContact(c: Conversation): void {
+    this._contactSheet = c;
+    if (this._isAdmin) {
+      void this._loadRules();
+      void this._loadCommands();
+    }
+  }
+
+  private _renderContactSheet(): TemplateResult | typeof nothing {
+    const c = this._contactSheet;
+    if (!c) return nothing;
+    const t = this.t;
+    const close = () => (this._contactSheet = null);
+    const rules = (this._rules ?? []).filter((r) => r.targets.includes(c.chat_ref));
+    const cmds = (this._cmds ?? []).filter((x) => x.allowed.includes(c.chat_ref));
+    const act = (patch: { pinned?: boolean; muted?: boolean; archived?: boolean }) => void this._setPref(c, patch);
+    return html`<div class="lightbox" @click=${close}>
+      <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
+        <div class="contact-head">
+          ${this._avatar(c.name, false)}
+          <div><h3>${c.name}</h3><small>@${c.alias} · ${c.connected === false ? t.disconnected : t.contactOk}</small></div>
+        </div>
+        <div class="sheet-list">
+          <button class="sheet-btn primary" @click=${() => { this._contactSheet = null; this._tab = "chats"; this._open(c.alias); }}>${ICONS.chat} ${t.openChat}</button>
+          <button class="sheet-btn" @click=${() => act({ pinned: !c.pinned })}>${ICONS.pin} ${c.pinned ? t.unpin : t.pin}</button>
+          <button class="sheet-btn" @click=${() => act({ muted: !c.muted })}>${ICONS.bellOff} ${c.muted ? t.unmute : t.mute}</button>
+          <button class="sheet-btn" @click=${() => act({ archived: !c.archived })}>${ICONS.archive} ${c.archived ? t.unarchive : t.archive}</button>
+          <button class="sheet-btn" @click=${() => { this._contactSheet = null; this._qrEdit = { alias: c.alias, text: (c.replies ?? []).join("\n"), busy: false }; }}>${ICONS.reply} ${t.quickReplies}</button>
+        </div>
+        ${this._isAdmin
+          ? html`<div class="lbl">${t.contactNotifs}
+                ${rules.length ? rules.map((r) => html`<div class="rule-sub">• ${r.name}${r.enabled ? "" : ` (${t.ruleDisabled})`}</div>`) : html`<div class="rule-sub">${t.contactNone}</div>`}
+              </div>
+              <div class="lbl">${t.contactCmds}
+                ${cmds.length ? cmds.map((x) => html`<div class="rule-sub">• /${x.command}${x.enabled ? "" : ` (${t.ruleDisabled})`}</div>`) : html`<div class="rule-sub">${t.contactNone}</div>`}
+              </div>
+              <button class="sheet-btn" @click=${() => { this._contactSheet = null; this._openNotifs(); }}>${t.contactEdit}</button>`
+          : nothing}
+        <div class="sheet-actions"><button class="sheet-btn" @click=${close}>${t.close}</button></div>
+      </div>
+    </div>`;
+  }
+
   private _renderRowMenu(): TemplateResult | typeof nothing {
     const c = this._rowMenu;
     if (!c) return nothing;
@@ -1980,7 +2025,7 @@ export class SimplexMessengerCard extends LitElement {
       <div class="section-title">${t.contacts} · ${contacts.length}</div>
       ${contacts.length
         ? contacts.map(
-            (c) => html`<button class="row" @click=${() => this._open(c.alias)}>
+            (c) => html`<button class="row" @click=${() => this._openContact(c)}>
               ${this._avatar(c.name, false)}
               <div class="row-main">
                 <div class="row-top"><span class="row-name">${c.name}</span></div>
@@ -2591,6 +2636,7 @@ export class SimplexMessengerCard extends LitElement {
         ${this._renderDialog()}
         ${this._renderQrEdit()}
         ${this._renderRowMenu()}
+        ${this._renderContactSheet()}
         ${this._renderRuleEdit()}
         ${this._renderCmdEdit()}
         ${this._voiceHelp

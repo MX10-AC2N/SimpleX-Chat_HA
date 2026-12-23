@@ -584,6 +584,18 @@ export const styles = css`
     cursor: pointer;
     font: inherit;
   }
+  .contact-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .contact-head h3 {
+    margin: 0;
+  }
+  .contact-head small {
+    color: var(--sx-muted);
+  }
   .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);
