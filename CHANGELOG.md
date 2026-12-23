@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.14.2] - 2026-12-23
+
+### Fixed
+- ***Manage* tab: touching a contact opened the conversation.** It now opens the contact's own sheet: open the chat, pin, mute, archive, edit quick replies, and (administrators) the notification rules and commands that concern this contact, with a shortcut to edit them.
+
 ## [2.14.1] - 2026-12-23
 
 ### Added
