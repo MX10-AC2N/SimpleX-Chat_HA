@@ -50,6 +50,14 @@ class TestPrefs(unittest.TestCase):
         p = run(prefs_mod.async_get_prefs(self.hass))
         self.assertFalse(p.get("@3")["muted"])
 
+    def test_display_name(self):
+        conn = _Conn()
+        run(ws_api.ws_prefs_set(self.hass, conn, {"id": 1, "chat_ref": "@3", "display_name": "  Papa "}))
+        self.assertEqual(conn.result["display_name"], "Papa")
+        run(ws_api.ws_prefs_set(self.hass, conn, {"id": 2, "chat_ref": "@3", "display_name": ""}))
+        p = run(prefs_mod.async_get_prefs(self.hass))
+        self.assertEqual(p.all(), {})
+
     def test_defaults_are_dropped(self):
         conn = _Conn()
         run(ws_api.ws_prefs_set(self.hass, conn, {"id": 1, "chat_ref": "#2", "muted": True}))

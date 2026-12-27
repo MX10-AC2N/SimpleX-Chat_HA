@@ -154,6 +154,38 @@ class TestEngine(unittest.TestCase):
         self.assertTrue(texts[0].startswith("❌ /go"))
         self.assertIn("/go — Go", texts[1])
 
+    def test_activity_log_explains_ignored_commands(self):
+        entry = self._setup()
+        asyncio.run(self.store.async_upsert_command("e", {"command": "go", "service": "script.turn_on", "allowed": ["@1"]}))
+        cm.async_setup_commands(self.hass, entry, self.store)
+        self._msg("/go", ref="@9")
+        self._msg("/nope")
+        self._drain()
+        outcomes = [e["outcome"] for e in self.store.log]
+        self.assertTrue(any("n'est pas autorisé" in o for o in outcomes))
+        self.assertTrue(any("inconnue" in o for o in outcomes))
+        self._msg("/go")
+        self._drain()
+        self.assertTrue(self.store.log[0]["ok"])
+
+    def test_timeout_is_reported(self):
+        entry = self._setup()
+        asyncio.run(self.store.async_upsert_command("e", {"command": "slow", "service": "script.turn_on", "allowed": ["@1"]}))
+
+        async def hang(*a, **k):
+            await asyncio.sleep(5)
+
+        self.hass.services.async_call = hang
+        old = cm.CALL_TIMEOUT
+        cm.CALL_TIMEOUT = 0.05
+        try:
+            cm.async_setup_commands(self.hass, entry, self.store)
+            self._msg("/slow")
+            self._drain()
+        finally:
+            cm.CALL_TIMEOUT = old
+        self.assertIn("délai dépassé", self.client.sent[0][1])
+
     def test_duplicate_command_rejected(self):
         self._setup()
         asyncio.run(self.store.async_upsert_command("e", {"command": "a", "service": "x.y", "allowed": ["@1"]}))
