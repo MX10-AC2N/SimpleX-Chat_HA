@@ -596,7 +596,10 @@ export const styles = css`
   .contact-head small {
     color: var(--sx-muted);
   }
-  .badge.quiet {
+  .inline-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+    .inline-row .grow, .inline-row .field { flex: 1; min-width: 0; }
+    .sheet-btn.danger { color: var(--error-color, #db4437); }
+    .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);
   }

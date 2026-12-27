@@ -85,6 +85,9 @@ function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
+type CmdParam = { key: string; kind: "select" | "number"; label: string; options?: { value: string; label: string }[]; min?: number; max?: number; step?: number; def: string | number; unit?: string; scale?: number };
+type CmdAction = { service: string; label: string; word: string; param?: CmdParam };
+
 export class SimplexMessengerCard extends LitElement {
   static styles = styles;
 
@@ -107,6 +110,7 @@ export class SimplexMessengerCard extends LitElement {
     _threadMenu: { state: true },
     _rowMenu: { state: true },
     _contactSheet: { state: true },
+    _cstate: { state: true },
     _qrEdit: { state: true },
     _health: { state: true },
     _tab: { state: true },
@@ -142,6 +146,7 @@ export class SimplexMessengerCard extends LitElement {
   private _threadMenu = false;
   private _rowMenu: Conversation | null = null;
   private _contactSheet: Conversation | null = null;
+  private _cstate: { groups: { group_id: number; name: string; member_id: number | null }[] | null; busy: boolean; name: string; confirm: boolean; error: string } = { groups: null, busy: false, name: "", confirm: false, error: "" };
   private _pressTimer?: number;
   private _pressed = false;
   private _qrEdit: { alias: string; text: string; busy: boolean } | null = null;
@@ -1406,22 +1411,47 @@ export class SimplexMessengerCard extends LitElement {
   }
 
   /** Actions offered for an entity, according to its domain. */
-  private _actionsFor(entityId: string): { service: string; label: string; word: string }[] {
+  private _actionsFor(entityId: string): CmdAction[] {
     const d = entityId.split(".")[0];
     const fr = this._fr;
-    const A = (service: string, f: string, e: string, wf: string, we: string) => ({ service, label: fr ? f : e, word: fr ? wf : we });
+    const st = (this.hass?.states as Record<string, { attributes?: Record<string, unknown> }> | undefined)?.[entityId];
+    const attrs = st?.attributes ?? {};
+    const A = (service: string, f: string, e: string, wf: string, we: string, param?: CmdParam): CmdAction => ({ service, label: fr ? f : e, word: fr ? wf : we, param });
+    const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+    const num = (v: unknown, dflt: number): number => (typeof v === "number" && Number.isFinite(v) ? v : dflt);
+    const HVAC_FR: Record<string, string> = { off: "Arrêt", heat: "Chauffage", cool: "Climatisation", heat_cool: "Chaud/froid auto", auto: "Auto", dry: "Déshumidification", fan_only: "Ventilation" };
+    const opts = (list: string[], map?: Record<string, string>) => list.map((v) => ({ value: v, label: fr && map?.[v] ? map[v] : v }));
+    const pct = (key: string, f: string, e: string, def: number): CmdParam => ({ key, kind: "number", label: fr ? f : e, min: 0, max: 100, step: 1, def, unit: "%" });
     const onoff = (dom: string) => [
       A(`${dom}.turn_off`, "Éteindre", "Turn off", "eteindre", "turn_off"),
       A(`${dom}.turn_on`, "Allumer", "Turn on", "allumer", "turn_on"),
       A(`${dom}.toggle`, "Basculer", "Toggle", "basculer", "toggle"),
     ];
     switch (d) {
-      case "light": case "switch": case "fan": case "input_boolean": case "humidifier": case "siren":
+      case "light":
+        return [...onoff(d), A("light.turn_on", "Régler la luminosité", "Set brightness", "luminosite", "brightness", pct("brightness_pct", "Luminosité", "Brightness", 50))];
+      case "fan":
+        return [...onoff(d), A("fan.set_percentage", "Régler la vitesse", "Set speed", "vitesse", "speed", pct("percentage", "Vitesse", "Speed", 50))];
+      case "switch": case "input_boolean": case "humidifier": case "siren":
         return onoff(d);
-      case "climate":
-        return [A("climate.turn_off", "Éteindre", "Turn off", "eteindre", "turn_off"), A("climate.turn_on", "Allumer", "Turn on", "allumer", "turn_on")];
+      case "climate": {
+        const modes = strs(attrs.hvac_modes);
+        const presets = strs(attrs.preset_modes);
+        const out: CmdAction[] = [];
+        if (modes.length) out.push(A("climate.set_hvac_mode", "Changer le mode", "Set mode", "mode", "mode", { key: "hvac_mode", kind: "select", label: fr ? "Mode" : "Mode", options: opts(modes, HVAC_FR), def: modes.includes("off") ? "off" : modes[0] }));
+        out.push(A("climate.set_temperature", "Régler la température", "Set temperature", "temperature", "temperature", { key: "temperature", kind: "number", label: fr ? "Température" : "Temperature", min: num(attrs.min_temp, 5), max: num(attrs.max_temp, 35), step: num(attrs.target_temp_step, 0.5), def: num(attrs.temperature, 19), unit: "°" }));
+        if (presets.length) out.push(A("climate.set_preset_mode", "Changer le préréglage", "Set preset", "preset", "preset", { key: "preset_mode", kind: "select", label: fr ? "Préréglage" : "Preset", options: opts(presets), def: presets[0] }));
+        out.push(A("climate.turn_off", "Éteindre", "Turn off", "eteindre", "turn_off"), A("climate.turn_on", "Allumer", "Turn on", "allumer", "turn_on"));
+        return out;
+      }
+      case "select": case "input_select": {
+        const o = strs(attrs.options);
+        return [A(`${d}.select_option`, "Choisir une option", "Select option", "option", "option", { key: "option", kind: "select", label: fr ? "Option" : "Option", options: opts(o), def: o[0] ?? "" })];
+      }
+      case "number": case "input_number":
+        return [A(`${d}.set_value`, "Régler la valeur", "Set value", "valeur", "value", { key: "value", kind: "number", label: fr ? "Valeur" : "Value", min: num(attrs.min, 0), max: num(attrs.max, 100), step: num(attrs.step, 1), def: num(st && Number((st as { state?: string }).state), 0), unit: String(attrs.unit_of_measurement ?? "") })];
       case "cover":
-        return [A("cover.open_cover", "Ouvrir", "Open", "ouvrir", "open"), A("cover.close_cover", "Fermer", "Close", "fermer", "close"), A("cover.stop_cover", "Arrêter", "Stop", "arreter", "stop")];
+        return [A("cover.open_cover", "Ouvrir", "Open", "ouvrir", "open"), A("cover.close_cover", "Fermer", "Close", "fermer", "close"), A("cover.set_cover_position", "Régler l'ouverture", "Set position", "position", "position", pct("position", "Ouverture", "Position", 50)), A("cover.stop_cover", "Arrêter", "Stop", "arreter", "stop")];
       case "lock":
         return [A("lock.lock", "Verrouiller", "Lock", "verrouiller", "lock"), A("lock.unlock", "Déverrouiller", "Unlock", "deverrouiller", "unlock")];
       case "script":
@@ -1433,7 +1463,7 @@ export class SimplexMessengerCard extends LitElement {
       case "button": case "input_button":
         return [A(`${d}.press`, "Appuyer", "Press", "appuyer", "press")];
       case "media_player":
-        return [A("media_player.media_pause", "Pause", "Pause", "pause", "pause"), A("media_player.media_play", "Lecture", "Play", "lecture", "play"), A("media_player.media_stop", "Arrêter", "Stop", "arreter", "stop"), A("media_player.turn_off", "Éteindre", "Turn off", "eteindre", "turn_off")];
+        return [A("media_player.media_pause", "Pause", "Pause", "pause", "pause"), A("media_player.media_play", "Lecture", "Play", "lecture", "play"), A("media_player.media_stop", "Arrêter", "Stop", "arreter", "stop"), A("media_player.volume_set", "Régler le volume", "Set volume", "volume", "volume", { key: "volume_level", kind: "number", label: fr ? "Volume" : "Volume", min: 0, max: 100, step: 1, def: 30, unit: "%", scale: 0.01 }), A("media_player.turn_off", "Éteindre", "Turn off", "eteindre", "turn_off")];
       case "vacuum":
         return [A("vacuum.start", "Démarrer", "Start", "demarrer", "start"), A("vacuum.return_to_base", "Retour à la base", "Return to base", "retour_base", "return_to_base"), A("vacuum.stop", "Arrêter", "Stop", "arreter", "stop")];
       case "alarm_control_panel":
@@ -1457,8 +1487,9 @@ export class SimplexMessengerCard extends LitElement {
     const e = this._cmdEdit;
     if (!e) return;
     const first = this._actionsFor(entityId)[0];
-    const cmd = { ...e.cmd, entity_id: entityId, service: first?.service ?? e.cmd.service };
-    if (!e.touched && first) cmd.command = this._slug(`${first.word}_${this._entityName(entityId)}`);
+    const cmd = { ...e.cmd, entity_id: entityId, service: first?.service ?? e.cmd.service, data: "" };
+    if (first?.param) cmd.data = this._paramData(first.param, first.param.def);
+    if (!e.touched && first) cmd.command = this._commandName(first, entityId, cmd.data);
     this._cmdEdit = { ...e, cmd, q: "" };
   }
 
@@ -1466,9 +1497,45 @@ export class SimplexMessengerCard extends LitElement {
     const e = this._cmdEdit;
     if (!e) return;
     const act = this._actionsFor(e.cmd.entity_id).find((a) => a.service === service);
-    const cmd = { ...e.cmd, service };
-    if (!e.touched && act) cmd.command = this._slug(`${act.word}_${this._entityName(e.cmd.entity_id)}`);
+    const cmd = { ...e.cmd, service, data: act?.param ? this._paramData(act.param, act.param.def) : "" };
+    if (!e.touched && act) cmd.command = this._commandName(act, e.cmd.entity_id, cmd.data);
     this._cmdEdit = { ...e, cmd };
+  }
+
+  /** JSON `data` for one parameter value (numbers are scaled when the service wants 0-1). */
+  private _paramData(p: CmdParam, value: string | number): string {
+    if (p.kind === "number") {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "";
+      return JSON.stringify({ [p.key]: p.scale ? Math.round(n * p.scale * 100) / 100 : n });
+    }
+    return value === "" ? "" : JSON.stringify({ [p.key]: String(value) });
+  }
+
+  private _paramValue(p: CmdParam, data: string): string {
+    try {
+      const v = (JSON.parse(data || "{}") as Record<string, unknown>)[p.key];
+      if (v === undefined || v === null) return String(p.def);
+      return String(p.scale && typeof v === "number" ? Math.round(v / p.scale) : v);
+    } catch {
+      return String(p.def);
+    }
+  }
+
+  private _setParam(value: string): void {
+    const e = this._cmdEdit;
+    if (!e) return;
+    const act = this._actionsFor(e.cmd.entity_id).find((a) => a.service === e.cmd.service);
+    if (!act?.param) return;
+    const data = this._paramData(act.param, value);
+    const cmd = { ...e.cmd, data };
+    if (!e.touched) cmd.command = this._commandName(act, e.cmd.entity_id, data);
+    this._cmdEdit = { ...e, cmd };
+  }
+
+  private _commandName(act: CmdAction, entityId: string, data: string): string {
+    const extra = act.param ? this._paramValue(act.param, data) : "";
+    return this._slug(`${act.word}_${this._entityName(entityId)}${extra ? `_${extra}` : ""}`);
   }
 
   private async _loadLog(): Promise<void> {
@@ -1590,6 +1657,21 @@ export class SimplexMessengerCard extends LitElement {
               </select>
             </label>`
           : nothing}
+        ${(() => {
+          const act = actions.find((a) => a.service === cmd.service);
+          const p = act?.param;
+          if (!p) return nothing;
+          const val = this._paramValue(p, cmd.data);
+          return p.kind === "select"
+            ? html`<label class="lbl">${p.label}
+                <select class="field" .value=${val} @change=${(ev: Event) => this._setParam((ev.target as HTMLSelectElement).value)}>
+                  ${(p.options ?? []).map((o) => html`<option value=${o.value} ?selected=${o.value === val}>${o.label}</option>`)}
+                </select>
+              </label>`
+            : html`<label class="lbl">${p.label}${p.unit ? ` (${p.unit})` : ""}
+                <input class="field" type="number" min=${p.min ?? 0} max=${p.max ?? 100} step=${p.step ?? 1} .value=${val} @change=${(ev: Event) => this._setParam((ev.target as HTMLInputElement).value)} />
+              </label>`;
+        })()}
         <label class="lbl">${t.cmdStep3}
           <input class="field" type="text" autocapitalize="none" placeholder="stop_chauffage" .value=${cmd.command} @input=${(ev: Event) => (this._cmdEdit = { ...e, touched: true, cmd: { ...cmd, command: (ev.target as HTMLInputElement).value } })} />
           <small>${t.cmdNameHint.replace("{c}", cmd.command || "…")}</small>
@@ -1805,10 +1887,46 @@ export class SimplexMessengerCard extends LitElement {
 
   private _openContact(c: Conversation): void {
     this._contactSheet = c;
+    this._cstate = { groups: null, busy: false, name: c.name, confirm: false, error: "" };
     if (this._isAdmin) {
       void this._loadRules();
       void this._loadCommands();
+      void this._loadContactGroups(c);
     }
+  }
+
+  private async _loadContactGroups(c: Conversation): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ groups: { group_id: number; name: string; member_id: number | null }[] }>({ type: "simplex/contact_groups", contact_ref: c.chat_ref });
+      if (this._contactSheet === c) this._cstate = { ...this._cstate, groups: res.groups };
+    } catch (err) {
+      if (this._contactSheet === c) this._cstate = { ...this._cstate, groups: [], error: String((err as Error)?.message ?? err) };
+    }
+  }
+
+  private async _contactAction(c: Conversation, action: "group_add" | "group_remove" | "delete", groupId?: number): Promise<void> {
+    this._cstate = { ...this._cstate, busy: true, error: "" };
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ groups?: { group_id: number; name: string; member_id: number | null }[]; deleted?: boolean }>({ type: "simplex/contact_manage", action, contact_ref: c.chat_ref, ...(groupId ? { group_id: groupId } : {}) });
+      if (res.deleted) {
+        this._contactSheet = null;
+        void this._loadConversations();
+        return;
+      }
+      this._cstate = { ...this._cstate, busy: false, groups: res.groups ?? this._cstate.groups };
+    } catch (err) {
+      this._cstate = { ...this._cstate, busy: false, confirm: false, error: String((err as Error)?.message ?? err) };
+    }
+  }
+
+  private async _renameContact(c: Conversation): Promise<void> {
+    const name = this._cstate.name.trim();
+    if (name === c.name) return;
+    const fallback = c.original_name ?? c.name;
+    const patch = { display_name: name === fallback ? "" : name };
+    Object.assign(c, { name: name || fallback, display_name: patch.display_name });
+    await this._setPref(c, patch as never);
+    this._cstate = { ...this._cstate, name: c.name };
   }
 
   private _renderContactSheet(): TemplateResult | typeof nothing {
@@ -1833,13 +1951,40 @@ export class SimplexMessengerCard extends LitElement {
           <button class="sheet-btn" @click=${() => { this._contactSheet = null; this._qrEdit = { alias: c.alias, text: (c.replies ?? []).join("\n"), busy: false }; }}>${ICONS.reply} ${t.quickReplies}</button>
         </div>
         ${this._isAdmin
-          ? html`<div class="lbl">${t.contactNotifs}
+          ? html`<label class="lbl">${t.contactRename}
+                <div class="inline-row">
+                  <input class="field" type="text" maxlength="40" .value=${this._cstate.name} @input=${(ev: Event) => (this._cstate = { ...this._cstate, name: (ev.target as HTMLInputElement).value })} />
+                  <button class="sheet-btn" ?disabled=${!this._cstate.name.trim() || this._cstate.name.trim() === c.name} @click=${() => void this._renameContact(c)}>${t.save}</button>
+                </div>
+                <small>${t.contactRenameHint}</small>
+              </label>
+              <div class="lbl">${t.contactGroups}
+                ${this._cstate.groups === null
+                  ? html`<span class="spinner"></span>`
+                  : this._cstate.groups.length
+                    ? this._cstate.groups.map(
+                        (g) => html`<div class="inline-row">
+                          <span class="grow">${g.member_id ? "✓ " : ""}${g.name}</span>
+                          <button class="sheet-btn" ?disabled=${this._cstate.busy} @click=${() => void this._contactAction(c, g.member_id ? "group_remove" : "group_add", g.group_id)}>${g.member_id ? t.contactRemoveGroup : t.contactAddGroup}</button>
+                        </div>`,
+                      )
+                    : html`<div class="rule-sub">${t.contactNoGroups}</div>`}
+              </div>
+              ${this._cstate.error ? html`<p class="rec-error">${this._cstate.error}</p>` : nothing}
+              <div class="lbl">${t.contactNotifs}
                 ${rules.length ? rules.map((r) => html`<div class="rule-sub">• ${r.name}${r.enabled ? "" : ` (${t.ruleDisabled})`}</div>`) : html`<div class="rule-sub">${t.contactNone}</div>`}
               </div>
               <div class="lbl">${t.contactCmds}
                 ${cmds.length ? cmds.map((x) => html`<div class="rule-sub">• /${x.command}${x.enabled ? "" : ` (${t.ruleDisabled})`}</div>`) : html`<div class="rule-sub">${t.contactNone}</div>`}
               </div>
-              <button class="sheet-btn" @click=${() => { this._contactSheet = null; this._openNotifs(); }}>${t.contactEdit}</button>`
+              <button class="sheet-btn" @click=${() => { this._contactSheet = null; this._openNotifs(); }}>${t.contactEdit}</button>
+              ${this._cstate.confirm
+                ? html`<div class="lbl"><p class="rec-error">${t.contactDeleteConfirm.replace("{n}", c.name)}</p>
+                    <div class="inline-row">
+                      <button class="sheet-btn" @click=${() => (this._cstate = { ...this._cstate, confirm: false })}>${t.cancel}</button>
+                      <button class="sheet-btn danger" ?disabled=${this._cstate.busy} @click=${() => void this._contactAction(c, "delete")}>${t.contactDelete}</button>
+                    </div></div>`
+                : html`<button class="sheet-btn danger" @click=${() => (this._cstate = { ...this._cstate, confirm: true })}>${t.contactDelete}</button>`}`
           : nothing}
         <div class="sheet-actions"><button class="sheet-btn" @click=${close}>${t.close}</button></div>
       </div>

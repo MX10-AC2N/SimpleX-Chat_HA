@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.14.3] - 2026-12-26
+
+### Added
+- **Command wizard with the entity's own settings.** After choosing the entity, the actions and their parameters come from its attributes: a heating/climate offers *Set mode* (the modes it really supports, e.g. Off), *Set temperature* (min/max/step), *Set preset*; lights (brightness), covers (position), fans (speed), media players (volume), `select`/`input_select` (options), `number`/`input_number` (value). The service `data` is built for you.
+- **Contact sheet (*Manage* tab, administrators):** rename (display name stored in Home Assistant), add to / remove from a group, delete the contact (with confirmation). WebSocket commands `simplex/contact_groups`, `simplex/contact_manage`; `simplex/prefs_set` accepts `display_name`.
+- Commands appear in **Recent activity** with the reason when ignored (unknown, disabled, contact not allowed, too old) and the result of the service call.
+
+### Fixed
+- A command whose service never returns no longer hangs: after 25 s the chat gets "❌ … délai dépassé".
+
 ## [2.14.2] - 2026-12-23
 
 ### Fixed

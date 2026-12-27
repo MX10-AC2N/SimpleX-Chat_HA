@@ -240,6 +240,9 @@ async def ws_get_conversations(
     prefs = await async_get_prefs(hass)
     for row in conversations:
         row.update(prefs.get(row["chat_ref"]))
+        if row.get("display_name"):
+            row["original_name"] = row["name"]
+            row["name"] = row["display_name"]
 
     connection.send_result(msg["id"], {"conversations": conversations})
 
@@ -498,6 +501,7 @@ async def ws_recorder_link(
         vol.Optional("muted"): bool,
         vol.Optional("archived"): bool,
         vol.Optional("replies"): [str],
+        vol.Optional("display_name"): str,
     }
 )
 @websocket_api.async_response
@@ -506,7 +510,7 @@ async def ws_prefs_set(
 ) -> None:
     """Pin / mute / archive a conversation and edit its text quick replies (stored in HA)."""
     prefs = await async_get_prefs(hass)
-    changes = {k: msg[k] for k in ("pinned", "muted", "archived", "replies") if k in msg}
+    changes = {k: msg[k] for k in ("pinned", "muted", "archived", "replies", "display_name") if k in msg}
     result = await prefs.async_update(msg["chat_ref"], changes)
     connection.send_result(msg["id"], {"chat_ref": msg["chat_ref"], **result})
 
@@ -773,6 +777,110 @@ async def ws_rules_log(
     connection.send_result(msg["id"], {"log": list(store.log)})
 
 
+def _contact_id(ref: str) -> int:
+    return int(ref[1:])
+
+
+def _group_name(group: dict[str, Any]) -> str:
+    return str(
+        (group.get("groupProfile") or {}).get("displayName") or group.get("localDisplayName") or f"#{group.get('groupId')}"
+    )
+
+
+async def _memberships(client: SimplexWsClient, contact_id: int) -> list[dict[str, Any]]:
+    """Every group, flagged with the contact's groupMemberId when it belongs to it."""
+    out: list[dict[str, Any]] = []
+    for group in await client.list_groups():
+        info = group.get("groupInfo") if isinstance(group.get("groupInfo"), dict) else group
+        gid = info.get("groupId")
+        if not isinstance(gid, int):
+            continue
+        member_id = None
+        try:
+            for m in await client.list_group_members(gid):
+                if m.get("memberContactId") == contact_id:
+                    member_id = m.get("groupMemberId")
+                    break
+        except SimplexWsError:
+            pass
+        out.append({"group_id": gid, "name": _group_name(info), "member_id": member_id})
+    return out
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/contact_groups",
+        vol.Required("contact_ref"): vol.Match(r"^@\d+$"),
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_contact_groups(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Groups of the bot, with whether the contact is a member of each."""
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    try:
+        groups = await _memberships(hass.data[DOMAIN][eid]["client"], _contact_id(msg["contact_ref"]))
+    except SimplexWsError as err:
+        connection.send_error(msg["id"], "simplex_error", str(err))
+        return
+    connection.send_result(msg["id"], {"groups": groups})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "simplex/contact_manage",
+        vol.Required("action"): vol.In(["group_add", "group_remove", "delete"]),
+        vol.Required("contact_ref"): vol.Match(r"^@\d+$"),
+        vol.Optional("group_id"): int,
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_contact_manage(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Add a contact to a group, remove it from one, or delete it (rename is `prefs_set`)."""
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    client: SimplexWsClient = hass.data[DOMAIN][eid]["client"]
+    cid = _contact_id(msg["contact_ref"])
+    action = msg["action"]
+    try:
+        if action == "delete":
+            await client.delete_contact(cid)
+            prefs = await async_get_prefs(hass)
+            await prefs.async_update(
+                msg["contact_ref"],
+                {"pinned": False, "muted": False, "archived": False, "replies": [], "display_name": ""},
+            )
+            connection.send_result(msg["id"], {"deleted": True})
+            return
+        gid = msg.get("group_id")
+        if not isinstance(gid, int) or gid < 1:
+            connection.send_error(msg["id"], "invalid_format", "group_id is required")
+            return
+        if action == "group_add":
+            await client.add_group_member(gid, cid)
+        else:
+            member_id = next((g["member_id"] for g in await _memberships(client, cid) if g["group_id"] == gid), None)
+            if not member_id:
+                connection.send_error(msg["id"], "not_member", "This contact is not in that group")
+                return
+            await client.remove_group_member(gid, member_id)
+        connection.send_result(msg["id"], {"groups": await _memberships(client, cid)})
+    except SimplexWsError as err:
+        connection.send_error(msg["id"], "simplex_error", str(err))
+
+
 def async_register(hass: HomeAssistant) -> None:
     """Register this module's websocket commands (idempotent at the caller)."""
     websocket_api.async_register_command(hass, ws_get_history)
@@ -794,3 +902,5 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_commands_delete)
     websocket_api.async_register_command(hass, ws_commands_run)
     websocket_api.async_register_command(hass, ws_rules_log)
+    websocket_api.async_register_command(hass, ws_contact_groups)
+    websocket_api.async_register_command(hass, ws_contact_manage)

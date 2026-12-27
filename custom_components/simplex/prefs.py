@@ -20,6 +20,7 @@ DATA_KEY = f"{DOMAIN}_prefs"
 
 MAX_REPLIES = 12
 MAX_REPLY_LEN = 500
+MAX_NAME_LEN = 40
 FLAGS = ("pinned", "muted", "archived")
 
 
@@ -50,6 +51,7 @@ class ConversationPrefs:
                 ref: {
                     **{flag: bool(p.get(flag)) for flag in FLAGS},
                     "replies": _clean_replies(p.get("replies")),
+                    "display_name": str(p.get("display_name") or "").strip()[:MAX_NAME_LEN],
                 }
                 for ref, p in (stored.get("conversations") or {}).items()
                 if isinstance(p, dict)
@@ -62,6 +64,7 @@ class ConversationPrefs:
             "muted": bool(p.get("muted")),
             "archived": bool(p.get("archived")),
             "replies": list(p.get("replies") or []),
+            "display_name": str(p.get("display_name") or ""),
         }
 
     def all(self) -> dict[str, dict[str, Any]]:
@@ -74,7 +77,9 @@ class ConversationPrefs:
                 p[flag] = bool(changes[flag])
         if "replies" in changes:
             p["replies"] = _clean_replies(changes["replies"])
-        if any(p[f] for f in FLAGS) or p["replies"]:
+        if "display_name" in changes:
+            p["display_name"] = str(changes["display_name"] or "").strip()[:MAX_NAME_LEN]
+        if any(p[f] for f in FLAGS) or p["replies"] or p["display_name"]:
             self._data[chat_ref] = p
         else:
             self._data.pop(chat_ref, None)

@@ -827,6 +827,11 @@ class SimplexWsClient:
         )
         return await self._rpc_cmd(cmd, timeout=timeout)
 
+    async def delete_contact(self, contact_id: int, timeout: float = 30.0) -> dict[str, Any]:
+        """Delete a contact and its conversation: `/_delete @<contactId> full notify=off`."""
+        cmd = f"/_delete @{self._positive_id(contact_id, 'contact_id')} full notify=off"
+        return await self._rpc_cmd(cmd, timeout=timeout)
+
     async def leave_group(self, group_id: int, timeout: float = 30.0) -> dict[str, Any]:
         """Leave a group: `/_leave #<groupId>`."""
         return await self._rpc_cmd(
