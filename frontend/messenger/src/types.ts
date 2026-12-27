@@ -98,6 +98,8 @@ export interface Conversation {
   muted?: boolean;
   archived?: boolean;
   replies?: string[];
+  display_name?: string;
+  original_name?: string;
 }
 
 export interface HealthEntry {
