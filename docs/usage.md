@@ -488,3 +488,9 @@ Only the contacts you tick can use a command, groups never can, and nothing outs
 *Notifications → Recent activity* lists what Home Assistant handed to the integration and the outcome. If a notification you see in Home Assistant is **not** in this list, it is not a notification the integration can observe (for example a device-discovery card or a Repairs item, which are not persistent notifications): use an *Alert on a value or state* rule on the matching entity (e.g. an `update.*` entity) instead. If it is listed as *no rule matches*, check the rule's source and text filter; if it is listed with an error, the message explains why the delivery failed.
 
 *New command* is now: 1) search the entity, 2) pick the action, 3) confirm the suggested name, tick the contact, save.
+
+## Commands and contacts (2.14.3)
+
+- In the command wizard, pick the entity first: the offered actions follow its type and attributes (e.g. a heating offers *Set mode* with its real modes, so `/chauffage_off` = `climate.set_hvac_mode` with `{"hvac_mode": "off"}`).
+- If a command does nothing, open *Notifications → Recent activity*: every `/command` received is listed with the reason it was ignored or the result of the call.
+- *Manage → contact*: rename (shown in Home Assistant only), add to / remove from a group, delete the contact. Deleting uses the CLI command `/_delete @id full notify=off`; its result is reported in the sheet.
