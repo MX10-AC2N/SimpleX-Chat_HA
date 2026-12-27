@@ -12,6 +12,7 @@ dashboard. A command only runs when
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -31,6 +32,7 @@ _SERVICE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 _CHAT_REF = re.compile(r"^@\d+$")
 MAX_AGE_SECONDS = 300
 DEBOUNCE_SECONDS = 2.0
+CALL_TIMEOUT = 25.0
 HELP_WORDS = ("aide", "help")
 
 
@@ -120,7 +122,12 @@ async def async_run_command(hass: Any, command: dict[str, Any]) -> str:
         domain, service, data = service_payload(command)
         if not hass.services.has_service(domain, service):
             return f"❌ Service {command['service']} introuvable"
-        await hass.services.async_call(domain, service, data, blocking=True)
+        await asyncio.wait_for(
+            hass.services.async_call(domain, service, data, blocking=True), CALL_TIMEOUT
+        )
+    except asyncio.TimeoutError:
+        _LOGGER.warning("Command /%s timed out", command["command"])
+        return f"❌ /{command['command']} : délai dépassé ({int(CALL_TIMEOUT)} s)"
     except Exception as err:  # noqa: BLE001 - any failure is reported in the chat
         _LOGGER.warning("Command /%s failed: %s", command["command"], err)
         return f"❌ /{command['command']} : {err}"
@@ -135,33 +142,62 @@ def async_setup_commands(hass: Any, entry: Any, store: Any) -> Callable[[], None
         runtime = hass.data.get(DOMAIN, {}).get(eid) or {}
         client = runtime.get("client")
         if client is None:
+            _log("réponse", "impossible : client SimpleX indisponible", False)
             return
         try:
             await send_with_auto_mentions(client, chat_ref, text)
         except SimplexWsError as err:
             _LOGGER.warning("Could not answer %s: %s", chat_ref, err)
+            _log("réponse", f"échec d'envoi à {chat_ref} : {err}", False)
+
+    def _log(label: str, outcome: str, ok: bool | None = None) -> None:
+        record = getattr(store, "record", None)
+        if record is not None:
+            record("command", label, outcome, ok=ok)
 
     async def _handle(chat_ref: str, word: str) -> None:
         commands = store.commands(eid)
         if word in HELP_WORDS:
             if any(chat_ref in c["allowed"] for c in commands):
                 await _answer(chat_ref, help_text(commands, chat_ref))
+                _log(f"/{word}", "liste envoyée", True)
+            else:
+                _log(f"/{word}", f"ignorée : aucune commande autorisée pour {chat_ref}", False)
             return
-        command = next((c for c in commands if c["command"] == word and c["enabled"]), None)
-        if command is None or chat_ref not in command["allowed"]:
-            return  # unknown or not allowed for this contact: stay silent
+        command = next((c for c in commands if c["command"] == word), None)
+        if command is None:
+            known = ", ".join(f"/{c['command']}" for c in commands) or "aucune"
+            _log(f"/{word}", f"ignorée : commande inconnue (définies : {known})", False)
+            return
+        if not command["enabled"]:
+            _log(f"/{word}", "ignorée : commande désactivée", False)
+            return
+        if chat_ref not in command["allowed"]:
+            _log(
+                f"/{word}",
+                f"ignorée : {chat_ref} n'est pas autorisé (autorisés : {', '.join(command['allowed'])})",
+                False,
+            )
+            return
         _LOGGER.info("Running command /%s requested by %s", word, chat_ref)
-        await _answer(chat_ref, await async_run_command(hass, command))
+        reply = await async_run_command(hass, command)
+        _log(f"/{word}", f"{command['service']} → {reply}", not reply.startswith("❌"))
+        await _answer(chat_ref, reply)
 
     def _on_message(event: Any) -> None:
         d = event.data
-        if d.get("entry_id") != eid or d.get("direction") != "incoming" or d.get("type") == "group":
-            return
-        chat_ref = str(d.get("chat_ref") or "")
-        if not _CHAT_REF.match(chat_ref):
+        if d.get("entry_id") != eid or d.get("direction") != "incoming":
             return
         word = parse_command(d.get("text") or "")
-        if word is None or not is_fresh(d.get("timestamp")):
+        if word is None:
+            return
+        chat_ref = str(d.get("chat_ref") or "")
+        _LOGGER.info("Chat command /%s received from %s (%s)", word, chat_ref, d.get("type"))
+        if d.get("type") == "group" or not _CHAT_REF.match(chat_ref):
+            _log(f"/{word}", f"ignorée : seuls les contacts directs sont acceptés ({chat_ref})", False)
+            return
+        if not is_fresh(d.get("timestamp")):
+            _log(f"/{word}", "ignorée : message trop ancien (> 5 min)", False)
             return
         now = time.monotonic()
         if now - last_run.get((chat_ref, word), -1e9) < DEBOUNCE_SECONDS:
