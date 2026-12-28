@@ -164,9 +164,14 @@ class TestEngine(unittest.TestCase):
         outcomes = [e["outcome"] for e in self.store.log]
         self.assertTrue(any("n'est pas autorisé" in o for o in outcomes))
         self.assertTrue(any("inconnue" in o for o in outcomes))
+        self.assertTrue(any(o.startswith("reçue de") for o in outcomes))
         self._msg("/go")
         self._drain()
         self.assertTrue(self.store.log[0]["ok"])
+
+    def test_invisible_characters_are_ignored(self):
+        self.assertEqual(cm.parse_command("\u200b/Chauffage_off\u200b"), "chauffage_off")
+        self.assertEqual(cm.parse_command("／stop"), "stop")
 
     def test_timeout_is_reported(self):
         entry = self._setup()
