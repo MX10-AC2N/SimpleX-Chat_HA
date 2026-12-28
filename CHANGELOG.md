@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.15.0] - 2026-12-28
+
+### Added
+- **Quiet hours per rule** (*Notifications → rule → Timing*): a window such as 22:00 → 07:00 (it may cross midnight, in the Home Assistant time zone). During it the rule either **holds** the notifications and sends **one summary** when the window ends, or **ignores** them.
+- **Urgent rules** bypass the quiet hours (alarm, smoke, water leak).
+- **Grouping of identical repeats**: the same message from the same rule is sent once per chosen period (minutes); the next one tells how many identical ones were skipped.
+- *Recent activity* shows *held*, *ignored (quiet hours)* and *grouped* outcomes, plus the summaries sent.
+- **Scheduled summaries** (*Notifications → Scheduled summaries*): a message listing the state of chosen entities (with unit), sent at a set time on chosen weekdays (none = every day) to the chats you pick, e.g. every morning at 8:00. Sent at most once a day, within 30 minutes after the set time (a restart at noon does not send the morning summary). *Run* sends it now to try it; results appear in *Recent activity*.
+- WebSocket commands `simplex/summaries_list|save|delete|run` (admin). Stored in `.storage/simplex.rules`.
+- **README** (English and French) rewritten with screenshots (fictional data) and ready-made recipes; screenshots in `docs/img/`.
+
+Held notifications are kept in memory: a Home Assistant restart during the quiet window drops them.
+
 ## [2.14.3] - 2026-12-26
 
 ### Added
