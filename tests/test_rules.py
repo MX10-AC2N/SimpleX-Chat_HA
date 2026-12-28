@@ -129,6 +129,83 @@ class TestEngine(unittest.TestCase):
             [("@1", "🔔 upd"), ("@1", "🔔 *T*\nM"), ("@1", "🏠 Porte: on")],
         )
 
+    def test_quiet_window_helpers(self):
+        from datetime import datetime
+
+        rule = {"quiet_start": "22:00", "quiet_end": "07:00"}
+        at = lambda h, m=0: datetime(2026, 1, 1, h, m)
+        self.assertTrue(r.in_quiet(rule, at(23)))
+        self.assertTrue(r.in_quiet(rule, at(6, 59)))
+        self.assertFalse(r.in_quiet(rule, at(7)))
+        self.assertFalse(r.in_quiet(rule, at(12)))
+        self.assertFalse(r.in_quiet({"quiet_start": "08:00", "quiet_end": "08:00"}, at(8)))
+        self.assertTrue(r.in_quiet({"quiet_start": "13:00", "quiet_end": "14:00"}, at(13, 30)))
+        with self.assertRaises(ValueError):
+            r.clean_rule({"targets": ["@1"], "quiet_start": "25:00", "quiet_end": "07:00"})
+        self.assertEqual(r.clean_rule({"targets": ["@1"], "cooldown": "9999"})["cooldown"], r.MAX_COOLDOWN)
+
+    def test_quiet_hours_hold_urgent_and_digest(self):
+        from datetime import datetime
+
+        client = FakeClient()
+        hass = self._hass(client)
+        entry = types.SimpleNamespace(options={}, entry_id="e")
+        ticks = []
+        evmod = sys.modules["homeassistant.helpers.event"]
+        saved = evmod.async_track_time_interval
+        evmod.async_track_time_interval = lambda h, action, interval: ticks.append(action) or (lambda: None)
+        clock = {"now": datetime(2026, 1, 1, 23, 0)}
+        saved_now, r._now = r._now, lambda: clock["now"]
+
+        async def go():
+            await r.async_setup_rules(hass, entry)
+            store = await r.async_get_rules(hass)
+            await store.async_set("e", [
+                r.clean_rule({"id": "calm", "name": "calm", "targets": ["@1"], "contains": "froid", "quiet_start": "22:00", "quiet_end": "07:00"}),
+                r.clean_rule({"id": "urg", "name": "urg", "targets": ["@1"], "contains": "alarme", "quiet_start": "22:00", "quiet_end": "07:00", "urgent": True}),
+                r.clean_rule({"id": "drop", "name": "drop", "targets": ["@1"], "contains": "bruit", "quiet_start": "22:00", "quiet_end": "07:00", "quiet_mode": "drop"}),
+            ], migrated=True)
+            cb = self.cbs[0]
+            for i, msg in enumerate(["froid 1", "froid 2", "alarme", "bruit"]):
+                cb(types.SimpleNamespace(value="added"), {f"n{i}": {"message": msg}})
+            for t in self.tasks:
+                await t
+            self.tasks.clear()
+            sent_at_night = list(client.sent)
+            await ticks[0]()  # still quiet: nothing
+            clock["now"] = datetime(2026, 1, 2, 7, 1)
+            await ticks[0]()  # morning: digest
+            return sent_at_night
+
+        try:
+            night = asyncio.run(go())
+        finally:
+            evmod.async_track_time_interval = saved
+            r._now = saved_now
+        self.assertEqual(night, [("@1", "🔔 alarme")])
+        self.assertEqual(len(client.sent), 2)
+        self.assertIn("2 notifications", client.sent[1][1])
+        self.assertIn("froid 1", client.sent[1][1])
+
+    def test_repeat_grouping(self):
+        client = FakeClient()
+        hass = self._hass(client)
+        entry = types.SimpleNamespace(options={}, entry_id="e")
+
+        async def go():
+            await r.async_setup_rules(hass, entry)
+            store = await r.async_get_rules(hass)
+            await store.async_set("e", [r.clean_rule({"id": "a", "name": "a", "targets": ["@1"], "cooldown": 10})], migrated=True)
+            for _ in range(3):
+                self.cbs[0](types.SimpleNamespace(value="added"), {"n": {"message": "porte"}})
+            for t in self.tasks:
+                await t
+            return list(store.log)
+
+        log = asyncio.run(go())
+        self.assertEqual(client.sent, [("@1", "🔔 porte")])
+        self.assertTrue(log[0]["outcome"].startswith("regroupée"))
+
     def test_activity_log(self):
         client = FakeClient()
         hass = self._hass(client)

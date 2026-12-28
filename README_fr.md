@@ -12,7 +12,19 @@ SimpleX Chat est une messagerie **sans identifiants utilisateur**, chiffrée de
 bout en bout et avec un minimum de métadonnées. Cette intégration l'amène dans
 Home Assistant comme un citoyen à part entière : un canal de notification
 sécurisé pour la maison, une interface de messagerie pour une tablette
-murale, et une cible pour les assistants vocaux et les agents IA.
+murale, un outil d'automatisation sans YAML (alertes, commandes par chat,
+résumés), et une cible pour les assistants vocaux et les agents IA.
+
+---
+
+<p align="center">
+  <img src="docs/img/chats.png" width="190" alt="Liste des conversations">
+  <img src="docs/img/thread.png" width="190" alt="Une conversation">
+  <img src="docs/img/notifications.png" width="190" alt="Notifications, commandes et résumés">
+  <img src="docs/img/command-wizard.png" width="190" alt="Assistant de commande">
+</p>
+
+*Les captures utilisent des données fictives.*
 
 ---
 
@@ -20,11 +32,24 @@ murale, et une cible pour les assistants vocaux et les agents IA.
 
 **Messagerie**
 - 🔎 Auto-découverte — les contacts et les groupes apparaissent d'eux-mêmes, plus de lien d'invitation à coller pour chacun
-- 🔔 Une entité `notify.*` par contact ou groupe
+- 🔔 Une entité `notify.*` par contact ou groupe, `@mentions` dans les groupes
 - 💬 Messages entrants sous forme d'événements et de capteurs
 - 👥 Gestion de groupes : créer, inviter, rôles, renommer, retirer, quitter — et `@mentions`
 - 😀 Réactions et 🎤 messages vocaux, envoyés et reçus
 - ⚡ Suivi de connexion en direct — un contact accepté pendant que HA tourne apparaît immédiatement
+
+**Automatiser depuis le tableau de bord — sans YAML**
+- 🚨 **Règles de notification** : transmettez la cloche, les appels `notify.*` ou l'état d'une entité vers les discussions de votre choix
+- 🥶 **Alertes de seuil** : « si la température extérieure passe sous -6 °C, envoyer *grand froid* » (une seule fois, quand la valeur franchit la limite)
+- 🎛 **Commandes depuis le chat** : envoyez `/chauffage_off` et Home Assistant exécute le service ; l'assistant propose les réglages de l'entité elle-même (modes du chauffage, température, luminosité, position d'un volet…)
+- 🌙 **Heures calmes** : les notifications de la nuit sont retenues et résumées en un message le matin ; une règle *urgente* passe toujours ; les répétitions identiques sont regroupées
+- 📋 **Résumés planifiés** : chaque matin à 8:00, l'état des entités de votre choix
+- 🔍 **Activité récente** : ce qui a été reçu, et pourquoi quelque chose a été envoyé ou non
+
+**Tableau de bord Messenger**
+- 📌 Épingler, mettre en sourdine et archiver des conversations, réponses rapides par conversation
+- 👤 Fiche contact : renommer, ajouter à un groupe / retirer d'un groupe, supprimer
+- 🩺 Panneau de santé, installé et mis à jour automatiquement avec l'intégration
 
 **Contenu**
 - 🖼️ Images, audio et vidéo, envoyés comme du vrai contenu SimpleX et affichés en ligne
@@ -35,7 +60,6 @@ murale, et une cible pour les assistants vocaux et les agents IA.
 - 📇 Un device par contact : dernier message, compteur de non-lus, connectivité
 - 🧩 21 services : envoi (avec @mentions), vocaux, réactions, fichiers, recherche, statistiques, invitations, gestion de groupes…
 - 🤖 Deux outils Assist/LLM : `send_simplex_message` et `search_simplex_messages`
-- 📦 Un tableau de bord façon appli de messagerie pour PC, tablette et téléphone
 - 🌍 Français et anglais
 
 ---
@@ -64,8 +88,7 @@ Home Assistant tourne en Docker ? Le CLI tourne dans un conteneur séparé :
 - **SimpleX Chat CLI** en mode WebSocket (`simplex-chat -p 5225`)
 - Home Assistant **2025.8+**
 
-Les tableaux de bord ont en plus besoin de deux cartes Lovelace de la
-communauté — voir ci-dessous.
+Les trois cartes Lovelace SimpleX (avec éditeur visuel) et le tableau de bord sont fournis avec l'intégration — installation en un clic depuis *Configurer → Tableau de bord Messenger*.
 
 ---
 
@@ -80,6 +103,29 @@ Installez-le depuis *Configurer → Tableau de bord Messenger* (ou
 `simplex.install_dashboard`).
 
 Détails : **[docs/dashboards.md](docs/dashboards.md)**.
+
+---
+
+## Recettes
+
+Tout se règle depuis l'onglet **Notifications** du tableau de bord.
+
+| Je veux… | Comment |
+|---|---|
+| Un message quand il gèle | *Alerte sur une valeur ou un état* → entité `sensor.temperature_exterieure`, déclencheur **passe sous**, seuil `-6`, message `🥶 Grand froid : {state} °C` |
+| Savoir quand la porte d'entrée s'ouvre | *Alerte…* → entité `binary_sensor.porte_entree`, déclencheur **change**, état `on` |
+| Arrêter le chauffage depuis mon téléphone | *Nouvelle commande* → choisir le chauffage, action **Changer le mode**, mode **Arrêt** → envoyer `/chauffage_off` |
+| Toutes les notifications HA sur mon téléphone | *Envoyer toutes les notifs HA…* → choisir la discussion |
+| Pas de bruit la nuit, mais jamais une alarme ratée | Règle → *Horaires* : heures calmes `22:00 → 07:00`, **Retenir** ; cocher **Urgent** sur la règle d'alarme |
+| Un point météo chaque matin | *Nouveau résumé* → 08:00, les entités température, chauffage et porte |
+
+Détails de chaque écran : **[docs/usage.md](docs/usage.md)**.
+
+<p align="center">
+  <img src="docs/img/rule-editor.png" width="230" alt="Éditeur de règle avec heures calmes">
+  <img src="docs/img/summary-editor.png" width="230" alt="Résumé planifié">
+  <img src="docs/img/contact.png" width="230" alt="Fiche contact">
+</p>
 
 ---
 

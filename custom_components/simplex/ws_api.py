@@ -29,7 +29,7 @@ from .const import (
 )
 from .prefs import async_get_prefs
 from .commands import async_run_command
-from .rules import async_get_rules, async_send_to_chats, clean_rule
+from .rules import SUMMARY_RUNNERS, async_get_rules, async_send_to_chats, clean_rule
 from .websocket_client import SimplexWsClient, SimplexWsError
 
 _LOGGER = logging.getLogger(__name__)
@@ -881,6 +881,76 @@ async def ws_contact_manage(
         connection.send_error(msg["id"], "simplex_error", str(err))
 
 
+@websocket_api.websocket_command({vol.Required("type"): "simplex/summaries_list", vol.Optional("entry_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_summaries_list(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    store = await async_get_rules(hass)
+    connection.send_result(msg["id"], {"summaries": store.summaries(eid)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "simplex/summaries_save", vol.Required("summary"): dict, vol.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_summaries_save(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    store = await async_get_rules(hass)
+    try:
+        await store.async_upsert_summary(eid, msg["summary"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_summary", str(err))
+        return
+    connection.send_result(msg["id"], {"summaries": store.summaries(eid)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "simplex/summaries_delete", vol.Required("summary_id"): str, vol.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_summaries_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    eid = _entry_for(hass, msg.get("entry_id"))
+    if eid is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    store = await async_get_rules(hass)
+    await store.async_delete_summary(eid, msg["summary_id"])
+    connection.send_result(msg["id"], {"summaries": store.summaries(eid)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "simplex/summaries_run", vol.Required("summary_id"): str, vol.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_summaries_run(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send a summary now (to try it); returns the outcome."""
+    eid = _entry_for(hass, msg.get("entry_id"))
+    runner = (hass.data.get(SUMMARY_RUNNERS) or {}).get(eid) if eid else None
+    if runner is None:
+        connection.send_error(msg["id"], "unknown_alias", "No configured SimpleX entry")
+        return
+    outcome = await runner(msg["summary_id"])
+    connection.send_result(msg["id"], {"ok": outcome == "sent", "outcome": outcome})
+
+
 def async_register(hass: HomeAssistant) -> None:
     """Register this module's websocket commands (idempotent at the caller)."""
     websocket_api.async_register_command(hass, ws_get_history)
@@ -902,5 +972,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_commands_delete)
     websocket_api.async_register_command(hass, ws_commands_run)
     websocket_api.async_register_command(hass, ws_rules_log)
+    for _cmd in (ws_summaries_list, ws_summaries_save, ws_summaries_delete, ws_summaries_run):
+        websocket_api.async_register_command(hass, _cmd)
     websocket_api.async_register_command(hass, ws_contact_groups)
     websocket_api.async_register_command(hass, ws_contact_manage)
