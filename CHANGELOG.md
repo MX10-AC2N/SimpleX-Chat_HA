@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.15.1] - 2026-12-28
+
+### Fixed
+- Chat commands: every message starting with `/` now leaves a line in *Recent activity* ("received from @N", or "not a valid command" with the exact text received), so a command that does nothing can be diagnosed. Invisible characters (zero-width, non-breaking space) and a full-width `／` are ignored when reading the command.
+
 ## [2.15.0] - 2026-12-28
 
 ### Added
