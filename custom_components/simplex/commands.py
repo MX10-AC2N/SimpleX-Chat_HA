@@ -27,6 +27,7 @@ from .websocket_client import SimplexWsError
 
 _LOGGER = logging.getLogger(__name__)
 
+_INVISIBLE = {c: None for c in (0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF)}
 _SLUG = re.compile(r"^[a-z0-9_]{1,32}$")
 _SERVICE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 _CHAT_REF = re.compile(r"^@\d+$")
@@ -78,7 +79,7 @@ def clean_command(raw: dict[str, Any], command_id: str | None = None) -> dict[st
 
 def parse_command(text: str) -> str | None:
     """`/Stop_Chauffage now` -> `stop_chauffage`; anything else -> None."""
-    text = (text or "").strip()
+    text = (text or "").translate(_INVISIBLE).replace("\u00a0", " ").replace("／", "/").strip()
     if not text.startswith("/") or len(text) < 2 or text[1].isspace():
         return None
     word = text[1:].split(None, 1)[0].lower()
@@ -188,11 +189,15 @@ def async_setup_commands(hass: Any, entry: Any, store: Any) -> Callable[[], None
         d = event.data
         if d.get("entry_id") != eid or d.get("direction") != "incoming":
             return
-        word = parse_command(d.get("text") or "")
-        if word is None:
-            return
+        raw_text = d.get("text") or ""
+        word = parse_command(raw_text)
         chat_ref = str(d.get("chat_ref") or "")
+        if word is None:
+            if raw_text.strip().startswith(("/", "／")):
+                _log("reçu", f"{chat_ref} : {raw_text.strip()[:60]!r} n'est pas une commande valide (lettres, chiffres, _ seulement)", False)
+            return
         _LOGGER.info("Chat command /%s received from %s (%s)", word, chat_ref, d.get("type"))
+        _log(f"/{word}", f"reçue de {chat_ref} ({d.get('type')})", None)
         if d.get("type") == "group" or not _CHAT_REF.match(chat_ref):
             _log(f"/{word}", f"ignorée : seuls les contacts directs sont acceptés ({chat_ref})", False)
             return
