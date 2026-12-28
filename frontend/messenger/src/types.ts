@@ -161,6 +161,11 @@ export interface NotifRule {
   message: string;
   mode: "change" | "below" | "above";
   threshold: number | string | null;
+  quiet_start?: string;
+  quiet_end?: string;
+  quiet_mode?: "hold" | "drop";
+  urgent?: boolean;
+  cooldown?: number;
 }
 
 export interface ChatCommand {
@@ -173,4 +178,15 @@ export interface ChatCommand {
   data: string;
   reply: string;
   allowed: string[];
+}
+
+export interface Summary {
+  id?: string;
+  name: string;
+  enabled: boolean;
+  time: string;
+  days: number[];
+  entities: string[];
+  header: string;
+  targets: string[];
 }

@@ -5,7 +5,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import qrcode from "qrcode-generator";
 import { svg } from "lit";
 import { SimplexApi } from "./api";
-import type { GroupMember, HealthEntry, HealthFolder, NotifRule, ChatCommand } from "./types";
+import type { GroupMember, HealthEntry, HealthFolder, NotifRule, ChatCommand, Summary } from "./types";
 import {
   MAX_REACTIONS_PER_MESSAGE,
   QUICK_REACTIONS,
@@ -118,6 +118,8 @@ export class SimplexMessengerCard extends LitElement {
     _rulesError: { state: true },
     _ruleEdit: { state: true },
     _cmds: { state: true },
+    _sums: { state: true },
+    _sumEdit: { state: true },
     _cmdEdit: { state: true },
     _log: { state: true },
     _groupOpen: { state: true },
@@ -157,6 +159,8 @@ export class SimplexMessengerCard extends LitElement {
   private _rules: NotifRule[] | null = null;
   private _rulesError = "";
   private _cmds: ChatCommand[] | null = null;
+  private _sums: Summary[] | null = null;
+  private _sumEdit: { sum: Summary; q: string; busy: boolean; error: string } | null = null;
   private _cmdEdit: { cmd: ChatCommand; q: string; touched: boolean; advanced: boolean; busy: boolean; error: string } | null = null;
   private _log: LogEntry[] = [];
   private _ruleEdit: { rule: NotifRule; busy: boolean; error: string } | null = null;
@@ -1229,6 +1233,7 @@ export class SimplexMessengerCard extends LitElement {
     this._tab = "notifs";
     void this._loadRules();
     void this._loadCommands();
+    void this._loadSummaries();
     void this._loadLog();
     void this._loadConversations();
   }
@@ -1248,7 +1253,7 @@ export class SimplexMessengerCard extends LitElement {
   }
 
   private _newRule(source: NotifRule["source"] = "all"): NotifRule {
-    return { name: "", enabled: true, source, contains: "", targets: [], entity_id: "", to_state: "", message: "", mode: "change", threshold: null };
+    return { name: "", enabled: true, source, contains: "", targets: [], entity_id: "", to_state: "", message: "", mode: "change", threshold: null, quiet_start: "", quiet_end: "", quiet_mode: "hold", urgent: false, cooldown: 0 };
   }
 
   private async _saveRule(): Promise<void> {
@@ -1390,6 +1395,7 @@ export class SimplexMessengerCard extends LitElement {
                 </div>
               </div>`,
             )}
+      ${this._renderSummaries()}
       ${this._renderLog()}
     </div>`;
   }
@@ -1561,6 +1567,134 @@ export class SimplexMessengerCard extends LitElement {
               </div>`,
             )}
           </div>`}`;
+  }
+
+  private async _loadSummaries(): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ summaries: Summary[] }>({ type: "simplex/summaries_list" });
+      this._sums = res.summaries;
+    } catch {
+      this._sums ??= [];
+    }
+  }
+
+  private async _saveSummary(sum: Summary): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ summaries: Summary[] }>({ type: "simplex/summaries_save", summary: sum });
+      this._sums = res.summaries;
+      this._sumEdit = null;
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err);
+      if (this._sumEdit) this._sumEdit = { ...this._sumEdit, busy: false, error: msg };
+      else this._notify(msg, true);
+    }
+  }
+
+  private async _deleteSummary(sum: Summary): Promise<void> {
+    if (!window.confirm(`${this.t.ruleDeleteConfirm}\n${sum.name}`)) return;
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ summaries: Summary[] }>({ type: "simplex/summaries_delete", summary_id: sum.id });
+      this._sums = res.summaries;
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private async _runSummary(sum: Summary): Promise<void> {
+    try {
+      const res = await this.hass!.connection.sendMessagePromise<{ ok: boolean; outcome: string }>({ type: "simplex/summaries_run", summary_id: sum.id });
+      this._notify(res.ok ? this.t.logSent : res.outcome, !res.ok);
+      void this._loadLog();
+    } catch (err) {
+      this._notify(String((err as Error)?.message ?? err), true);
+    }
+  }
+
+  private _newSummary(): void {
+    this._sumEdit = { sum: { name: "", enabled: true, time: "08:00", days: [], entities: [], header: "", targets: [] }, q: "", busy: false, error: "" };
+  }
+
+  private _daysLabel(days: number[]): string {
+    const names = this._fr ? ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    return days.length === 0 || days.length === 7 ? this.t.sumEveryDay : days.map((d) => names[d]).join(" ");
+  }
+
+  private _renderSummaries(): TemplateResult {
+    const t = this.t;
+    const sums = this._sums;
+    return html`<div class="section-title">${t.sumTitle}</div>
+      <p class="hint">${t.sumIntro}</p>
+      <div class="manage-actions"><button class="act" @click=${() => this._newSummary()}><span class="act-ic">${ICONS.plus}</span><span>${t.sumAdd}</span></button></div>
+      ${sums === null
+        ? nothing
+        : sums.length === 0
+          ? html`<div class="empty"><span>${t.sumEmpty}</span></div>`
+          : sums.map(
+              (x) => html`<div class=${classMap({ rule: true, off: !x.enabled })}>
+                <div class="rule-main">
+                  <div class="rule-name">${x.name}${x.enabled ? nothing : html` <small>(${t.ruleDisabled})</small>`}</div>
+                  <div class="rule-sub">${x.time} · ${this._daysLabel(x.days)} · ${x.entities.length} ${t.sumEntities}</div>
+                  <div class="rule-sub">→ ${x.targets.map((r) => this._targetName(r)).join(", ")}</div>
+                </div>
+                <label class="switch"><input type="checkbox" .checked=${x.enabled} @change=${() => void this._saveSummary({ ...x, enabled: !x.enabled })} /><span></span></label>
+                <div class="rule-actions">
+                  <button class="sheet-btn" @click=${() => void this._runSummary(x)}>${t.cmdRun}</button>
+                  <button class="sheet-btn" @click=${() => (this._sumEdit = { sum: { ...x }, q: "", busy: false, error: "" })}>${t.ruleEdit}</button>
+                  <button class="sheet-btn" @click=${() => void this._deleteSummary(x)}>${t.ruleDelete}</button>
+                </div>
+              </div>`,
+            )}`;
+  }
+
+  private _renderSumEdit(): TemplateResult | typeof nothing {
+    const e = this._sumEdit;
+    if (!e) return nothing;
+    const t = this.t;
+    const x = e.sum;
+    const set = (patch: Partial<Summary>) => (this._sumEdit = { ...e, sum: { ...x, ...patch } });
+    const close = () => (this._sumEdit = null);
+    const states = (this.hass?.states ?? {}) as Record<string, unknown>;
+    const q = e.q.trim().toLowerCase();
+    const matches = q
+      ? Object.keys(states)
+          .filter((id) => !x.entities.includes(id) && (id.toLowerCase().includes(q) || this._entityName(id).toLowerCase().includes(q)))
+          .sort((a, b) => this._entityName(a).localeCompare(this._entityName(b)))
+          .slice(0, 8)
+      : [];
+    const dayNames = this._fr ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"];
+    const toggleDay = (d: number) => set({ days: x.days.includes(d) ? x.days.filter((v) => v !== d) : [...x.days, d].sort() });
+    const toggleTarget = (ref: string) => set({ targets: x.targets.includes(ref) ? x.targets.filter((v) => v !== ref) : [...x.targets, ref] });
+    return html`<div class="lightbox" @click=${close}>
+      <form class="sheet" @click=${(ev: Event) => ev.stopPropagation()} @submit=${(ev: Event) => { ev.preventDefault(); if (!x.targets.length) return void (this._sumEdit = { ...e, error: t.ruleNeedTarget }); this._sumEdit = { ...e, busy: true, error: "" }; void this._saveSummary(x); }}>
+        <h3>${x.id ? t.ruleEdit : t.sumAdd}</h3>
+        <label class="lbl">${t.ruleName}
+          <input class="field" type="text" .value=${x.name} @input=${(ev: Event) => set({ name: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <div class="lbl">${t.sumWhen}
+          <div class="inline-row">
+            <input class="field" type="time" required .value=${x.time} @change=${(ev: Event) => set({ time: (ev.target as HTMLInputElement).value })} />
+          </div>
+          <div class="inline-row">${dayNames.map((n, d) => html`<button type="button" class=${classMap({ "sheet-btn": true, primary: x.days.includes(d) })} @click=${() => toggleDay(d)}>${n}</button>`)}</div>
+          <small>${t.sumDaysHint}</small>
+        </div>
+        <label class="lbl">${t.sumHeader}
+          <input class="field" type="text" placeholder=${t.sumHeaderPh} .value=${x.header} @input=${(ev: Event) => set({ header: (ev.target as HTMLInputElement).value })} />
+        </label>
+        <div class="lbl">${t.sumEntitiesLbl}
+          ${x.entities.map((id) => html`<div class="picked"><span><strong>${this._entityName(id)}</strong><small>${id}</small></span><button type="button" class="sheet-btn" @click=${() => set({ entities: x.entities.filter((v) => v !== id) })}>✕</button></div>`)}
+          <input class="field" type="search" autocapitalize="none" placeholder=${t.cmdSearch} .value=${e.q} @input=${(ev: Event) => (this._sumEdit = { ...e, q: (ev.target as HTMLInputElement).value })} />
+          <div class="picker">${matches.map((id) => html`<button type="button" class="pick" @click=${() => (this._sumEdit = { ...e, q: "", sum: { ...x, entities: [...x.entities, id] } })}><strong>${this._entityName(id)}</strong><small>${id}</small></button>`)}</div>
+        </div>
+        <div class="lbl">${t.ruleTargets}
+          <div class="targets">${this._convs.map((c) => html`<label class="target"><input type="checkbox" .checked=${x.targets.includes(c.chat_ref)} @change=${() => toggleTarget(c.chat_ref)} /><span>${c.type === "group" ? "👥 " : ""}${c.name}</span></label>`)}</div>
+        </div>
+        ${e.error ? html`<p class="rec-error">${e.error}</p>` : nothing}
+        <div class="sheet-actions">
+          <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
+          <button type="submit" class="sheet-btn primary" ?disabled=${e.busy}>${e.busy ? "…" : t.save}</button>
+        </div>
+      </form>
+    </div>`;
   }
 
   private async _loadCommands(): Promise<void> {
@@ -1772,6 +1906,30 @@ export class SimplexMessengerCard extends LitElement {
             )}
           </div>
         </div>
+        <details class="qr-more" ?open=${!!(r.quiet_start || r.cooldown || r.urgent)}>
+          <summary>${t.ruleTiming}</summary>
+          <div class="lbl">${t.quietHours}
+            <div class="inline-row">
+              <input class="field" type="time" .value=${r.quiet_start ?? ""} @change=${(ev: Event) => set({ quiet_start: (ev.target as HTMLInputElement).value })} />
+              <span>→</span>
+              <input class="field" type="time" .value=${r.quiet_end ?? ""} @change=${(ev: Event) => set({ quiet_end: (ev.target as HTMLInputElement).value })} />
+            </div>
+            <small>${t.quietHint}</small>
+          </div>
+          ${r.quiet_start && r.quiet_end
+            ? html`<label class="lbl">${t.quietMode}
+                  <select class="field" .value=${r.quiet_mode ?? "hold"} @change=${(ev: Event) => set({ quiet_mode: (ev.target as HTMLSelectElement).value as NotifRule["quiet_mode"] })}>
+                    <option value="hold" ?selected=${(r.quiet_mode ?? "hold") === "hold"}>${t.quietHold}</option>
+                    <option value="drop" ?selected=${r.quiet_mode === "drop"}>${t.quietDrop}</option>
+                  </select>
+                </label>
+                <label class="target"><input type="checkbox" .checked=${!!r.urgent} @change=${() => set({ urgent: !r.urgent })} /><span>${t.urgentRule}</span></label>`
+            : nothing}
+          <label class="lbl">${t.cooldownLabel}
+            <input class="field" type="number" min="0" max="1440" step="1" .value=${String(r.cooldown ?? 0)} @change=${(ev: Event) => set({ cooldown: Number((ev.target as HTMLInputElement).value) || 0 })} />
+            <small>${t.cooldownHint}</small>
+          </label>
+        </details>
         ${e.error ? html`<p class="rec-error">${e.error}</p>` : nothing}
         <div class="sheet-actions">
           <button type="button" class="sheet-btn" @click=${close}>${t.cancel}</button>
@@ -2784,6 +2942,7 @@ export class SimplexMessengerCard extends LitElement {
         ${this._renderContactSheet()}
         ${this._renderRuleEdit()}
         ${this._renderCmdEdit()}
+        ${this._renderSumEdit()}
         ${this._voiceHelp
           ? html`<div class="lightbox" @click=${() => (this._voiceHelp = false)}>
               <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
