@@ -494,3 +494,21 @@ Only the contacts you tick can use a command, groups never can, and nothing outs
 - In the command wizard, pick the entity first: the offered actions follow its type and attributes (e.g. a heating offers *Set mode* with its real modes, so `/chauffage_off` = `climate.set_hvac_mode` with `{"hvac_mode": "off"}`).
 - If a command does nothing, open *Notifications → Recent activity*: every `/command` received is listed with the reason it was ignored or the result of the call.
 - *Manage → contact*: rename (shown in Home Assistant only), add to / remove from a group, delete the contact. Deleting uses the CLI command `/_delete @id full notify=off`; its result is reported in the sheet.
+
+## Quiet hours and repeats (2.15.0)
+
+In a rule, open *Timing: quiet hours and repeats*. Set a window (e.g. 22:00 → 07:00) and choose *Hold* (one summary at the end) or *Ignore*; tick *Urgent* on the rules that must always get through. *Group identical repeats* sends the same message once per period, then mentions how many were skipped. Notifications held during the night are lost if Home Assistant restarts before the window ends.
+
+## Scheduled summaries (2.16.0)
+
+*Notifications → Scheduled summaries → New summary*: pick a time, optional weekdays, the entities to list and the chats. Example: 08:00 every day, "Bonjour, voici la maison", outside temperature + heating + door sensors. The message looks like `📋 *Title*` followed by `• Name : state unit` lines. The time uses the Home Assistant time zone.
+
+## Screens
+
+| Notifications tab | Rule with quiet hours | Command wizard |
+|---|---|---|
+| ![](img/notifications.png) | ![](img/rule-editor.png) | ![](img/command-wizard.png) |
+
+| Scheduled summary | Contact sheet | Manage tab |
+|---|---|---|
+| ![](img/summary-editor.png) | ![](img/contact.png) | ![](img/manage.png) |
