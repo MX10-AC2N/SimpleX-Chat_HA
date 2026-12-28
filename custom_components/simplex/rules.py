@@ -23,6 +23,7 @@ import re
 import time
 from collections import deque
 import uuid
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from homeassistant.core import HomeAssistant
@@ -38,6 +39,7 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_KEY = f"{DOMAIN}.rules"
 STORAGE_VERSION = 1
 DATA_KEY = f"{DOMAIN}_rules"
+SUMMARY_RUNNERS = f"{DOMAIN}_summary_runners"
 
 SOURCES = ("all", "bell", "notify", "state")
 MAX_RULES = 50
@@ -46,6 +48,40 @@ MAX_TEXT = 500
 _CHAT_REF = re.compile(r"^[@#]\d+$")
 _IGNORED_STATES = {"unknown", "unavailable", ""}
 DEFAULT_STATE_TEXT = "🏠 {name}: {state}"
+MAX_COOLDOWN = 1440
+MAX_HELD = 30
+_HHMM = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
+
+
+def parse_hhmm(value: Any) -> int | None:
+    """`"22:30"` -> minutes since midnight; anything else -> None."""
+    m = _HHMM.match(str(value or "").strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def in_quiet(rule: dict[str, Any], now: datetime) -> bool:
+    """True when `now` falls in the rule's quiet hours (the window may cross midnight)."""
+    start, end = parse_hhmm(rule.get("quiet_start")), parse_hhmm(rule.get("quiet_end"))
+    if start is None or end is None or start == end:
+        return False
+    minute = now.hour * 60 + now.minute
+    return start <= minute < end if start < end else minute >= start or minute < end
+
+
+def digest_text(items: list[str]) -> str:
+    if len(items) == 1:
+        return f"🌙 {items[0]}"
+    lines = "\n".join(f"• {i}" for i in items)
+    return f"🌙 {len(items)} notifications pendant les heures calmes :\n{lines}"
+
+
+def _now() -> datetime:
+    try:
+        from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+        return dt_util.now()
+    except Exception:  # noqa: BLE001 - tests / very old cores
+        return datetime.now()
 
 
 def clean_rule(raw: dict[str, Any], rule_id: str | None = None) -> dict[str, Any]:
@@ -68,7 +104,22 @@ def clean_rule(raw: dict[str, Any], rule_id: str | None = None) -> dict[str, Any
         "message": "",
         "mode": "change",
         "threshold": None,
+        "quiet_start": "",
+        "quiet_end": "",
+        "quiet_mode": "hold",
+        "urgent": bool(raw.get("urgent", False)),
+        "cooldown": 0,
     }
+    start, end = str(raw.get("quiet_start") or "").strip(), str(raw.get("quiet_end") or "").strip()
+    if start or end:
+        if parse_hhmm(start) is None or parse_hhmm(end) is None:
+            raise ValueError("quiet hours need a start and an end such as 22:00 and 07:00")
+        rule["quiet_start"], rule["quiet_end"] = start, end
+        rule["quiet_mode"] = "drop" if raw.get("quiet_mode") == "drop" else "hold"
+    try:
+        rule["cooldown"] = max(0, min(MAX_COOLDOWN, int(raw.get("cooldown") or 0)))
+    except (TypeError, ValueError):
+        raise ValueError("the repeat delay must be a number of minutes") from None
     if source == "state":
         entity = str(raw.get("entity_id") or "").strip().lower()
         if not re.match(r"^[a-z_]+\.[a-z0-9_]+$", entity):
@@ -186,6 +237,41 @@ class RulesStore:
     def commands(self, entry_id: str) -> list[dict[str, Any]]:
         return list((self._data.get(entry_id) or {}).get("commands") or [])
 
+    def summaries(self, entry_id: str) -> list[dict[str, Any]]:
+        return list((self._data.get(entry_id) or {}).get("summaries") or [])
+
+    async def async_set_summaries(self, entry_id: str, items: list[dict[str, Any]]) -> None:
+        from .summaries import MAX_SUMMARIES  # noqa: PLC0415
+
+        entry = dict(self._data.get(entry_id) or {})
+        entry["summaries"] = items[:MAX_SUMMARIES]
+        entry.setdefault("rules", [])
+        self._data[entry_id] = entry
+        await self._save()
+
+    async def async_upsert_summary(self, entry_id: str, raw: dict[str, Any]) -> dict[str, Any]:
+        from .summaries import MAX_SUMMARIES, clean_summary  # noqa: PLC0415
+
+        items = self.summaries(entry_id)
+        existing = next((i for i in items if i["id"] == raw.get("id")), None)
+        item = clean_summary(raw, existing["id"] if existing else None, existing.get("last", "") if existing else "")
+        if existing:
+            items = [item if i["id"] == item["id"] else i for i in items]
+        else:
+            if len(items) >= MAX_SUMMARIES:
+                raise ValueError("too many summaries")
+            items.append(item)
+        await self.async_set_summaries(entry_id, items)
+        return item
+
+    async def async_delete_summary(self, entry_id: str, summary_id: str) -> None:
+        await self.async_set_summaries(entry_id, [i for i in self.summaries(entry_id) if i["id"] != summary_id])
+
+    async def async_mark_summary_sent(self, entry_id: str, summary_id: str, day: str) -> None:
+        await self.async_set_summaries(
+            entry_id, [{**i, "last": day} if i["id"] == summary_id else i for i in self.summaries(entry_id)]
+        )
+
     async def async_set_commands(self, entry_id: str, commands: list[dict[str, Any]]) -> None:
         entry = dict(self._data.get(entry_id) or {})
         entry["commands"] = commands[:MAX_COMMANDS]
@@ -290,6 +376,7 @@ async def async_send_to_chats(hass: HomeAssistant, entry_id: str, chat_refs: lis
 async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
     """Listen to bell notifications, `notify.*` calls and state changes; apply the rules."""
     from homeassistant.components import persistent_notification as pn  # lazy: needs HA
+    from homeassistant.helpers.event import async_track_time_interval  # lazy: needs HA
 
     store = await async_get_rules(hass)
     await _migrate_options(hass, entry, store)
@@ -304,6 +391,59 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
             entry.update(outcome="sent", ok=True)
             _LOGGER.debug("Rule '%s' delivered (%s)", rule["name"], label)
 
+    held: dict[str, list[str]] = {}
+    last_sent: dict[tuple[str, str], float] = {}
+    suppressed: dict[tuple[str, str], int] = {}
+
+    def _route(rule: dict[str, Any], label: str, text: str, entry: dict[str, Any]) -> None:
+        """Apply repeat grouping and quiet hours, then deliver."""
+        key = (rule["id"], text)
+        cooldown = int(rule.get("cooldown") or 0) * 60
+        now = time.monotonic()
+        if cooldown and now - last_sent.get(key, -1e9) < cooldown:
+            suppressed[key] = suppressed.get(key, 0) + 1
+            entry.update(outcome=f"regroupée ({suppressed[key]} doublon(s) en attente)", ok=None)
+            return
+        if not rule.get("urgent") and in_quiet(rule, _now()):
+            if rule.get("quiet_mode") == "drop":
+                entry.update(outcome="ignorée (heures calmes)", ok=None)
+            else:
+                queue = held.setdefault(rule["id"], [])
+                if len(queue) < MAX_HELD:
+                    queue.append(text.replace("\n", " ")[:200])
+                entry.update(outcome="retenue jusqu'à la fin des heures calmes", ok=None)
+            return
+        last_sent[key] = now
+        extra = suppressed.pop(key, 0)
+        if extra:
+            text = f"{text}\n🔁 +{extra} identique(s)"
+        hass.async_create_task(_deliver(rule, label, text, entry))
+
+    async def _tick(_now_arg: Any = None) -> None:
+        """Once a minute: send the digest of rules whose quiet hours are over."""
+        from .summaries import is_due  # noqa: PLC0415
+
+        now = _now()
+        for summary in store.summaries(eid):
+            if is_due(summary, now):
+                await _send_summary(summary, now)
+        current = {r["id"]: r for r in store.rules(eid)}
+        for rid in list(held):
+            rule = current.get(rid)
+            if rule is None or not rule.get("enabled"):
+                held.pop(rid, None)
+            elif not in_quiet(rule, _now()):
+                items = held.pop(rid)
+                entry = store.record("digest", f"{len(items)} retenue(s)", "sending…", rule["name"])
+                await _deliver(rule, "digest", digest_text(items), entry)
+
+    async def _send_summary(summary: dict[str, Any], now: datetime) -> None:
+        from .summaries import build_text  # noqa: PLC0415
+
+        await store.async_mark_summary_sent(eid, summary["id"], now.date().isoformat())
+        entry = store.record("summary", summary["name"], "sending…", summary["name"])
+        await _deliver(summary, "summary", build_text(summary, hass.states), entry)
+
     def _fire_all(kind: str, label: str, texts: list[tuple[dict[str, Any], str | None]]) -> None:
         """Deliver every matching rule; log the event even when no rule matched."""
         matched = [(rule, text) for rule, text in texts if text]
@@ -312,7 +452,7 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
             return
         for rule, text in matched:
             entry = store.record(kind, label, "sending…", rule["name"])
-            hass.async_create_task(_deliver(rule, label, text, entry))
+            _route(rule, label, text, entry)
 
     def _on_bell(update_type: Any, notifications: dict[str, dict[str, Any]]) -> None:
         # "updated" matters: a notification re-created with the same id is an update.
@@ -353,11 +493,23 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
     _LOGGER.info(
         "Notification rules active (%d rule(s), %d command(s))", len(store.rules(eid)), len(store.commands(eid))
     )
+    async def _run_summary(summary_id: str) -> str:
+        summary = next((i for i in store.summaries(eid) if i["id"] == summary_id), None)
+        if summary is None:
+            return "unknown summary"
+        from .summaries import build_text  # noqa: PLC0415
+
+        entry = store.record("summary", summary["name"], "sending…", summary["name"])
+        await _deliver(summary, "summary", build_text(summary, hass.states), entry)
+        return entry["outcome"]
+
+    hass.data.setdefault(SUMMARY_RUNNERS, {})[eid] = _run_summary
     unsubs = [
         pn.async_register_callback(hass, _on_bell),
         hass.bus.async_listen("call_service", _on_service),
         hass.bus.async_listen("state_changed", _on_state),
         async_setup_commands(hass, entry, store),
+        async_track_time_interval(hass, _tick, timedelta(minutes=1)),
     ]
 
     def _unsub() -> None:
