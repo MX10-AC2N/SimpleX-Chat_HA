@@ -1,9 +1,11 @@
 # Changelog
 
-## [2.15.1] - 2026-12-28
+## [2.15.1] - 2026-12-29
 
 ### Fixed
-- Chat commands: every message starting with `/` now leaves a line in *Recent activity* ("received from @N", or "not a valid command" with the exact text received), so a command that does nothing can be diagnosed. Invisible characters (zero-width, non-breaking space) and a full-width `／` are ignored when reading the command.
+- **Chat commands and forwarded notifications did nothing from real events** (the *Test* buttons worked). The Home Assistant listeners (notification bell, `notify.*` calls, state changes, messages received) were not marked `@callback`, so Home Assistant ran them in a worker thread where scheduling the delivery is refused. They now run in the event loop: `/chauffage_off` from SimpleX runs the action and answers, and rules fire on real notifications.
+- Phone layout: the rule / command / summary editors no longer overflow the screen with long entity names.
+- Chat commands: every message starting with `/` leaves a line in *Recent activity* (received, or "not a valid command" with the exact text). Invisible characters and a full-width `／` are ignored when reading the command.
 
 ## [2.15.0] - 2026-12-28
 
