@@ -26,7 +26,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .const import CONF_MIRROR_SERVICES, CONF_MIRROR_TARGETS, DOMAIN
@@ -454,6 +454,7 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
             entry = store.record(kind, label, "sending…", rule["name"])
             _route(rule, label, text, entry)
 
+    @callback
     def _on_bell(update_type: Any, notifications: dict[str, dict[str, Any]]) -> None:
         # "updated" matters: a notification re-created with the same id is an update.
         if str(getattr(update_type, "value", update_type)) not in ("added", "updated"):
@@ -463,6 +464,7 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
                 continue
             _fire_all("bell", str(nid), [(rule, bell_text(rule, data)) for rule in store.rules(eid)])
 
+    @callback
     def _on_service(event: Any) -> None:
         d = event.data
         if d.get("domain") != "notify" or str(d.get("service", "")).startswith(DOMAIN):
@@ -474,6 +476,7 @@ async def async_setup_rules(hass: Any, entry: Any) -> Callable[[], None]:
             [(rule, service_text(rule, "notify", d.get("service", ""), data)) for rule in store.rules(eid)],
         )
 
+    @callback
     def _on_state(event: Any) -> None:
         d = event.data
         entity_id = d.get("entity_id", "")
