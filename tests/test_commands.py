@@ -262,3 +262,19 @@ class TestWs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestListenersAreCallbacks(unittest.TestCase):
+    """A bus/dispatcher listener that is a plain `def` runs in an executor thread,
+    where `hass.async_create_task` is forbidden: every sync listener needs @callback."""
+
+    def test_sync_listeners_are_decorated(self):
+        import pathlib
+        import re
+
+        base = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "simplex"
+        for name in ("rules.py", "commands.py"):
+            lines = (base / name).read_text().splitlines()
+            for i, line in enumerate(lines):
+                if re.match(r"\s+def _on_\w+\(", line):
+                    self.assertIn("@callback", lines[i - 1], f"{name}:{i + 1} {line.strip()}")

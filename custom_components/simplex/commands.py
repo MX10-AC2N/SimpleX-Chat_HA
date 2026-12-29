@@ -21,6 +21,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from homeassistant.core import callback
+
 from .const import DOMAIN, EVENT_MESSAGE_RECEIVED
 from .notifications import send_with_auto_mentions
 from .websocket_client import SimplexWsError
@@ -185,6 +187,7 @@ def async_setup_commands(hass: Any, entry: Any, store: Any) -> Callable[[], None
         _log(f"/{word}", f"{command['service']} → {reply}", not reply.startswith("❌"))
         await _answer(chat_ref, reply)
 
+    @callback
     def _on_message(event: Any) -> None:
         d = event.data
         if d.get("entry_id") != eid or d.get("direction") != "incoming":
