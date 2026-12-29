@@ -3131,6 +3131,13 @@ const $i = _t`
   .inline-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
     .inline-row .grow, .inline-row .field { flex: 1; min-width: 0; }
     .sheet-btn.danger { color: var(--error-color, #db4437); }
+    .sheet { max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+    .sheet * { min-width: 0; }
+    .sheet .lbl, .sheet .picked, .sheet .pick, .sheet .picked span, .sheet .pick strong, .sheet .picked small, .sheet .pick small { overflow-wrap: anywhere; word-break: break-word; }
+    .sheet select.field, .sheet input.field { width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+    .sheet .picked { flex-wrap: nowrap; }
+    .sheet .picked > span { flex: 1; }
+    .sheet .picked .sheet-btn { flex: none; }
     .badge.quiet {
     background: var(--sx-surface);
     color: var(--sx-muted);
